@@ -565,6 +565,9 @@
                 },
                 "credential": {
                   "$ref": "#/$defs/credential"
+                },
+                "provider": {
+                  "$ref": "#/$defs/providerSignature"
                 }
               }
             }
@@ -742,6 +745,9 @@
                 },
                 "credential": {
                   "$ref": "#/$defs/credential"
+                },
+                "provider": {
+                  "$ref": "#/$defs/providerSignature"
                 }
               }
             }
@@ -1553,8 +1559,161 @@
                   }
                 }
               }
+            },
+            "basis": {
+              "enum": [
+                "OFFICIAL_CERTIFICATES",
+                "OPERATOR_PINNED"
+              ]
+            },
+            "revocation": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "status",
+                "checkedAt"
+              ],
+              "properties": {
+                "status": {
+                  "enum": [
+                    "GOOD",
+                    "REVOKED",
+                    "UNDETERMINED"
+                  ]
+                },
+                "method": {
+                  "enum": [
+                    "OCSP",
+                    "CRL"
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "maxLength": 81,
+                  "pattern": "^[A-Z][A-Z0-9_]{1,80}$"
+                },
+                "checkedAt": {
+                  "type": "string",
+                  "maxLength": 24,
+                  "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+                },
+                "source": {
+                  "type": "string",
+                  "maxLength": 508,
+                  "pattern": "^https?://\\S{1,500}$"
+                },
+                "responseDigest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "thisUpdate": {
+                  "type": "string",
+                  "maxLength": 24,
+                  "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+                },
+                "nextUpdate": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 24,
+                      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "revokedAt": {
+                  "type": "string",
+                  "maxLength": 24,
+                  "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+                }
+              }
             }
           }
+        },
+        "issuerCheck": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "result",
+            "checkedAt"
+          ],
+          "properties": {
+            "result": {
+              "enum": [
+                "CHAINS_TO_PUBLISHED_ISSUER",
+                "DOES_NOT_CHAIN",
+                "UNDETERMINED"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "maxLength": 81,
+              "pattern": "^[A-Z][A-Z0-9_]{1,80}$"
+            },
+            "checkedAt": {
+              "type": "string",
+              "maxLength": 24,
+              "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+            },
+            "anchor": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "subject",
+                "sha256",
+                "source"
+              ],
+              "properties": {
+                "subject": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "sha256": {
+                  "type": "string",
+                  "maxLength": 71,
+                  "pattern": "^sha256:[a-f0-9]{64}$"
+                },
+                "source": {
+                  "type": "string",
+                  "maxLength": 500,
+                  "pattern": "^https?://\\S+$"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "providerSignature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "service",
+        "transactionId",
+        "originalDigest"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "service": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "transactionId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{1,200}$"
+        },
+        "originalDigest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
         }
       }
     }

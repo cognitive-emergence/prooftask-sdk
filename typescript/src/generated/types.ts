@@ -1707,9 +1707,10 @@ export type SigningLevel = "ACCOUNT_CONFIRMATION" | "PARTY_HELD_KEY" | "EXTERNAL
 export type SigningMethods = {
   methods: Array<{
     jurisdiction: string;
-    kind: "NAMED_ACCOUNT" | "PARTY_HELD_KEY";
+    kind: "NAMED_ACCOUNT" | "PARTY_HELD_KEY" | "PARTY_CERTIFICATE";
     level: SigningLevel;
     method: Record<string, unknown>;
+    scheme?: string;
   }>;
   note: string;
   schema: "prooftask.agent-signing-methods/v1";

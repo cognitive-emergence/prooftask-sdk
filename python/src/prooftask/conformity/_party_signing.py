@@ -59,6 +59,23 @@ def check_signing_members(record, language_tag, _demand):
                     _demand(("reason" in c if c["result"] == "UNDETERMINED" else snapshot is not None)
                             and (c["result"] != "QUALIFIED" or "reason" not in c)
                             and (snapshot is None or snapshot["fetchedAt"] <= c["checkedAt"]), "INVALID_PARTY_CREDENTIAL")
+                    # Operator-pinned roots are not an official list: a check on that basis never states a definite result.
+                    _demand(c.get("basis") != "OPERATOR_PINNED" or c["result"] == "UNDETERMINED", "INVALID_PARTY_CREDENTIAL_BASIS")
+                    r = c.get("revocation")
+                    if r is not None:
+                        facts = ("method", "source", "responseDigest", "thisUpdate", "nextUpdate")
+                        if r["status"] == "UNDETERMINED":
+                            ok = "reason" in r and not any(k in r for k in facts + ("revokedAt",))
+                        else:
+                            ok = "reason" not in r and all(k in r for k in facts) and ("revokedAt" not in r or r["status"] == "REVOKED")
+                        _demand(ok, "INVALID_PARTY_CREDENTIAL_REVOCATION")
+                    issuer = credential.get("issuerCheck")
+                    # A chain to a published issuer names the certificate it reached and no reason; any other result says why.
+                    if issuer is not None:
+                        chained = issuer["result"] == "CHAINS_TO_PUBLISHED_ISSUER"
+                        _demand(chained == ("anchor" in issuer) and chained == ("reason" not in issuer), "INVALID_PARTY_CREDENTIAL")
+                # A qualified level rests on the official list: only with a credential the list check found QUALIFIED.
+                _demand(s["level"] != "QUALIFIED_SIGNATURE" or (s.get("credential") or {}).get("trustListCheck", {}).get("result") == "QUALIFIED", "INVALID_PARTY_SIGNATURE_LEVEL")
 
     check(record["deliveries"], "AGREEMENT")
     check(record["decisions"], "ACCEPTANCE")
@@ -113,6 +130,9 @@ def party_signing_report(record):
             entry = {"stage": stage, "status": "RECORDED", "objectId": row["reference"]["id"], "achievedLevel": achieved}
             if found:
                 entry["evidenceRef"] = found["evidenceRef"]
+                if "provider" in found:
+                    p = found["provider"]
+                    entry["provider"] = {"name": p["name"], "service": p["service"], "transactionId": p["transactionId"], "originalDigest": p["originalDigest"]}
             entry.update(_met(achieved, r))
             stages.append(entry)
         applicable = [s for s in stages if s["status"] != "NOT_APPLICABLE"]
@@ -152,6 +172,11 @@ def credentials_report(record):
                 entry["reason"] = c["reason"]
             entry["checkedAt"] = c["checkedAt"]
             entry["checkedFor"] = c["checkedFor"]
+            if "basis" in c:
+                entry["basis"] = c["basis"]
+            if "revocation" in c:
+                r = c["revocation"]
+                entry["revocation"] = {k: r[k] for k in ("status", "method", "reason", "checkedAt", "source", "responseDigest", "thisUpdate", "nextUpdate", "revokedAt") if k in r}
             if "snapshot" in c:
                 snap = c["snapshot"]
                 # The JSON reader keeps numbers as floats; the schema admits integers only, reported as integers.
@@ -161,6 +186,15 @@ def credentials_report(record):
                     member = snap["memberList"]
                     copy["memberList"] = {"territory": member["territory"], "sequenceNumber": int(member["sequenceNumber"]), "digest": member["digest"]}
                 entry["snapshot"] = copy
+            issuer = s["credential"].get("issuerCheck")
+            if issuer is not None:
+                found = {"result": issuer["result"]}
+                if "reason" in issuer:
+                    found["reason"] = issuer["reason"]
+                found["checkedAt"] = issuer["checkedAt"]
+                if "anchor" in issuer:
+                    found["anchor"] = {k: issuer["anchor"][k] for k in ("subject", "sha256", "source")}
+                entry["issuer"] = found
             out.append(entry)
     return {"credentials": out} if out else {}
 

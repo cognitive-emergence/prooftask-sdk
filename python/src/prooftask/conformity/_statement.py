@@ -267,9 +267,20 @@ def party_signing_section(w, report, record):
         for c in items(g(report, "credentials")):
             if g(c, "partyId") == g(party, "partyId"):
                 body += credential_block(w, c)
+        for s in items(g(party, "stages")):
+            if is_object(g(s, "provider")):
+                body += provider_block(w, s)
         body += "</div>"
     body += p(w.t("signing.notMetNote"), "note")
     return section("signing", w.t("signing.heading"), body)
+
+
+def provider_block(w, s):
+    v = g(s, "provider")
+    return ('<div class="credential"><h4>' + w.t("provider.heading", {"stage": w.label("stage", g(s, "stage"))}) + "</h4>"
+            + facts([w.row("provider.name", w.v(g(v, "name")) + " · " + w.v(g(v, "service"))), w.row("provider.transaction", w.v(g(v, "transactionId"))),
+                     w.row("provider.original", w.v(g(v, "originalDigest")))])
+            + p(w.t("provider.note"), "note") + "</div>")
 
 
 def credential_block(w, c):
@@ -287,10 +298,36 @@ def credential_block(w, c):
         if is_object(member):
             rows.append(w.row("credential.memberList", w.t("credential.memberListValue", {"territory": w.v(member.get("territory")),
                                                                                           "sequence": w.v(member.get("sequenceNumber")), "digest": w.v(member.get("digest"))})))
+    if isinstance(g(c, "basis"), str):
+        rows.insert(4, w.row("credential.basis", w.label("basis", c["basis"])))
+    r = g(c, "revocation")
+    if is_object(r):
+        status = w.label("revocation", r.get("status"))
+        if r.get("status") == "UNDETERMINED":
+            value = w.t("credential.revocationUndetermined", {"status": status, "reason": w.v(r.get("reason")), "checked": w.v(r.get("checkedAt"))})
+        else:
+            value = w.t("credential.revocationValue", {"status": status, "method": w.v(r.get("method")), "source": w.v(r.get("source")), "thisUpdate": w.v(r.get("thisUpdate")),
+                                                      "next": w.t("value.none") if "nextUpdate" in r and r["nextUpdate"] is None else w.v(r.get("nextUpdate")),
+                                                      "checked": w.v(r.get("checkedAt"))})
+            if isinstance(r.get("revokedAt"), str):
+                value += " · " + w.v(r["revokedAt"])
+        rows.append(w.row("credential.revocation", value))
+        if isinstance(r.get("responseDigest"), str):
+            rows.append(w.row("credential.revocationResponse", w.v(r["responseDigest"])))
+    # Government signing services without a trust list: the certificate authority check and the published certificate reached.
+    issuer = g(c, "issuer")
+    if is_object(issuer):
+        rows.append(w.row("credential.authorityResult", w.label("authorityCheck", issuer.get("result"))
+                          + (" · " + w.v(issuer["reason"]) if isinstance(issuer.get("reason"), str) else "")))
+        anchor = issuer.get("anchor")
+        if is_object(anchor):
+            rows.append(w.row("credential.authorityCertificate", w.t("credential.authorityCertificateValue", {
+                "subject": w.v(anchor.get("subject")), "source": w.v(anchor.get("source")), "digest": w.v(anchor.get("sha256"))})))
     result = g(c, "trustListResult")
-    meaning = result if result in ("QUALIFIED", "NOT_QUALIFIED", "UNDETERMINED") else "UNDETERMINED"
+    meaning = "OPERATOR_PINNED" if g(c, "basis") == "OPERATOR_PINNED" else result if result in ("QUALIFIED", "NOT_QUALIFIED", "UNDETERMINED") else "UNDETERMINED"
     return ('<div class="credential"><h4>' + w.t("credential.heading", {"stage": w.label("stage", g(c, "stage"))}) + "</h4>" + facts(rows)
-            + p(w.t("credentialMeaning." + meaning) + " " + w.t("credential.notRefetched"), "note") + "</div>")
+            + p(w.t("credentialMeaning." + meaning) + " " + w.t("credential.notRefetchedRevocation" if is_object(r) else "credential.notRefetched"), "note")
+            + (p(w.t("credential.authorityMeaning"), "note") if is_object(issuer) else "") + "</div>")
 
 
 def regions_section(w, report, record):
@@ -464,6 +501,8 @@ def proofs_section(w, report):
         rows.append("bitcoin")
     if items(g(report, "credentials")):
         rows.append("trustList")
+    if any(is_object(g(c, "issuer")) for c in items(g(report, "credentials"))):
+        rows.append("authority")
     if items(g(report, "regions")):
         rows.append("regions")
     return section("proofs", w.t("proofs.heading"), table(w, ["proofs.proof", "proofs.shows", "proofs.notShows"],

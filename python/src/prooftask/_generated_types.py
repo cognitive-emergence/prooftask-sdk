@@ -2181,11 +2181,14 @@ class SigningMethods(TypedDict):
     workspaceSigningPolicy: "Union[SigningMethodsWorkspaceSigningPolicyOption1, None]"
 
 
-class SigningMethodsMethodsItem(TypedDict):
+class _SigningMethodsMethodsItemRequired(TypedDict):
     jurisdiction: "str"
-    kind: "Literal[\"NAMED_ACCOUNT\", \"PARTY_HELD_KEY\"]"
+    kind: "Literal[\"NAMED_ACCOUNT\", \"PARTY_HELD_KEY\", \"PARTY_CERTIFICATE\"]"
     level: "SigningLevel"
     method: "Dict[str, Any]"
+
+class SigningMethodsMethodsItem(_SigningMethodsMethodsItemRequired, total=False):
+    scheme: "str"
 
 
 class SigningMethodsWorkspaceSigningPolicyOption1(TypedDict):
