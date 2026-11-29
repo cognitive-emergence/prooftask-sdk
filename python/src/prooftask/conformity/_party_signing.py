@@ -1,0 +1,127 @@
+"""Per-party signing requirements, party signatures and language versions.
+
+The report member ``partySigning`` states recorded facts only: what each party agreed, what was recommended, and the level
+recorded for each signing act, stage by stage.
+"""
+
+LEVELS = ("ACCOUNT_CONFIRMATION", "PARTY_HELD_KEY", "EXTERNAL_SIGNATURE", "QUALIFIED_SIGNATURE")
+_BINDING = ("PARTIES_AGREED", "WORKSPACE_POLICY")
+
+
+def _rank(level):
+    return LEVELS.index(level) if level in LEVELS else -1
+
+
+def _highest(levels):
+    high = "ACCOUNT_CONFIRMATION"
+    for level in levels:
+        if _rank(level) > _rank(high):
+            high = level
+    return high
+
+
+def check_signing_members(record, language_tag, _demand):
+    """Semantic rules beyond the schema shape; ``_demand(ok, code)`` raises the verifier's failure."""
+    spec = record["specification"]
+    roles = {p["id"]: p["role"] for p in spec["parties"]}
+    required = spec.get("signingRequirements")
+    if required is not None:
+        seen = set()
+        for r in required:
+            _demand(r["partyId"] in roles and roles[r["partyId"]] != "THIRD_PARTY" and r["partyId"] not in seen, "INVALID_PARTY_SIGNING_REQUIREMENT")
+            seen.add(r["partyId"])
+            for name, binding in (("agreed", True), ("recommended", False)):
+                part = r.get(name)
+                if part is None:
+                    continue
+                _demand(len(part["sources"]) > 0 and part["level"] == _highest([s["level"] for s in part["sources"]])
+                        and all((s["kind"] in _BINDING) == binding for s in part["sources"]), "INVALID_PARTY_SIGNING_REQUIREMENT")
+            method = r["methodLevel"]
+            _demand((method is None or _rank(method) >= 0)
+                    and ("agreed" not in r or _rank(method or "ACCOUNT_CONFIRMATION") >= _rank(r["agreed"]["level"])), "INVALID_PARTY_SIGNING_REQUIREMENT")
+
+    def check(rows, stage):
+        for row in rows:
+            if "partySignatures" not in row:
+                continue
+            _demand(required is not None, "INVALID_PARTY_SIGNATURE")
+            parties = set()
+            for s in row["partySignatures"]:
+                entry = next((r for r in required if r["partyId"] == s["partyId"]), None)
+                _demand(s["stage"] == stage and entry is not None and entry["methodLevel"] is not None and s["partyId"] not in parties
+                        and (stage == "AGREEMENT" or roles.get(s["partyId"]) == "SECOND_PARTY"), "INVALID_PARTY_SIGNATURE")
+                parties.add(s["partyId"])
+
+    check(record["deliveries"], "AGREEMENT")
+    check(record["decisions"], "ACCEPTANCE")
+    versions = spec.get("languageVersions")
+    if versions is not None:
+        languages = [v["language"] for v in versions["versions"]]
+        # Ascending order of UTF-16 code units, as JavaScript compares strings; language tags are ASCII.
+        _demand(all(language_tag(l) for l in languages) and len(set(languages)) == len(languages)
+                and all(languages[i - 1] < languages[i] for i in range(1, len(languages))) and versions["precedence"] in languages
+                and (spec["textLanguage"] is None or spec["textLanguage"] in languages), "INVALID_LANGUAGE_VERSIONS")
+
+
+def _copy_part(part):
+    return {"level": part["level"], "sources": [dict({"kind": s["kind"], "level": s["level"]},
+                                                     **({"profile": {k: s["profile"][k] for k in ("id", "version", "digest")}} if "profile" in s else {}))
+                                                for s in part["sources"]]}
+
+
+def _met(achieved, r):
+    out = {}
+    if "agreed" in r:
+        out["agreedMet"] = _rank(achieved) >= _rank(r["agreed"]["level"])
+    if "recommended" in r:
+        out["recommendedMet"] = _rank(achieved) >= _rank(r["recommended"]["level"])
+    return out
+
+
+def party_signing_report(record):
+    spec = record["specification"]
+    required = spec.get("signingRequirements")
+    if required is None:
+        return {}
+    roles = {p["id"]: p["role"] for p in spec["parties"]}
+    last_delivery = record["deliveries"][-1] if record["deliveries"] else None
+    finals = [d for d in record["decisions"] if d["action"] in ("ACCEPT", "REJECT")]
+    last_final = finals[-1] if finals else None
+    rows = []
+    for r in required:
+        role = roles[r["partyId"]]
+        agreement = next((a for a in record["agreements"] if a["party"] == role), None)
+        stages = []
+        for stage in ("AGREEMENT", "ACCEPTANCE"):
+            if r["methodLevel"] is None or (stage == "ACCEPTANCE" and role != "SECOND_PARTY"):
+                stages.append({"stage": stage, "status": "NOT_APPLICABLE"})
+                continue
+            row = last_delivery if stage == "AGREEMENT" else last_final
+            if row is None:
+                stages.append({"stage": stage, "status": "NOT_YET_RECORDED"})
+                continue
+            found = next((s for s in row.get("partySignatures", []) if s["partyId"] == r["partyId"] and s["stage"] == stage), None)
+            achieved = found["level"] if found else "ACCOUNT_CONFIRMATION"
+            entry = {"stage": stage, "status": "RECORDED", "objectId": row["reference"]["id"], "achievedLevel": achieved}
+            if found:
+                entry["evidenceRef"] = found["evidenceRef"]
+            entry.update(_met(achieved, r))
+            stages.append(entry)
+        applicable = [s for s in stages if s["status"] != "NOT_APPLICABLE"]
+        if agreement is None:
+            overall = {"status": "NOT_DETERMINABLE", "reason": "PARTY_AGREEMENT_NOT_RECORDED"}
+        elif any(s["status"] == "NOT_YET_RECORDED" for s in applicable):
+            overall = {"status": "NOT_DETERMINABLE", "reason": "SIGNING_STAGE_NOT_YET_RECORDED"}
+        else:
+            achieved = min((s["achievedLevel"] for s in applicable), key=_rank) if applicable else "ACCOUNT_CONFIRMATION"
+            overall = dict({"status": "DETERMINED", "achievedLevel": achieved}, **_met(achieved, r))
+        out = {"partyId": r["partyId"], "role": role, "methodLevel": r["methodLevel"]}
+        for name in ("agreed", "recommended"):
+            if name in r:
+                out[name] = _copy_part(r[name])
+        if agreement is not None:
+            out["agreementObjectId"] = agreement["id"]
+        out["stages"] = stages
+        out["overall"] = overall
+        rows.append(out)
+    return {"partySigning": rows}

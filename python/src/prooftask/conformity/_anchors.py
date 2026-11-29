@@ -190,7 +190,7 @@ def verify_anchors(presentation, record, events, read, trust=None):
         return report, ["ANCHOR_SUBJECT_MISMATCH"], paths, typed
     trust = DEFAULT_TRUST if trust is None else trust
     roots, oids = restricted_tsa(trust, record)
-    times, blocks, unbound, independent = [], [], [], []
+    times, blocks, unbound, independent, record_times = [], [], [], [], []
     signatures, matches = {}, {}
     heads = event_heads(events) if typed or required else []
     by_id = {h["eventId"]: h for h in heads}
@@ -262,8 +262,15 @@ def verify_anchors(presentation, record, events, read, trust=None):
                 if typed:
                     result["assurance"] = item["assurance"]
                 entries.append(result)
+                if not party:
+                    entry = result.copy()
+                    if not typed:
+                        entry.pop("latestTime")
+                    record_times.append(entry)
             except PROOF_ERRORS:
                 failures.add("SIGNATURE_TIME_ANCHOR_NOT_VERIFIED" if party else "TIME_ANCHOR_NOT_VERIFIED")
+                if not party:
+                    record_times.append(failed.copy())
         else:
             try:
                 agreement = native_agreement(record)
@@ -284,6 +291,8 @@ def verify_anchors(presentation, record, events, read, trust=None):
                 entries.append(dict(head, time=absent))
                 reasons.append("EVENT_HEAD_TIME_ANCHOR_NOT_PRESENT")
         report["eventHeads"] = entries + unbound
+    if record_times:
+        report["recordTimes"] = record_times
     if times:
         chosen = select_time(times).copy()
         if not typed:

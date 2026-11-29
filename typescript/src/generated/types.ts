@@ -668,6 +668,13 @@ export type CreateProject = {
     id: "urn:prooftask:jurisdiction-profile:generic";
     version: "1";
   };
+  languageVersions?: {
+    precedence: string;
+    versions: Array<{
+      digest: string;
+      language: string;
+    }>;
+  };
   legalContext: LegalContext;
   materialPolicy: "FILE_DIGESTS";
   providerName: string;
@@ -1292,6 +1299,13 @@ export type ProposalTerms = {
     digest: "sha256:19070c25b90aa00ab5125a09920780f150734d6058f79ec826596aa6dd920c99";
     id: "urn:prooftask:jurisdiction-profile:generic";
     version: "1";
+  };
+  languageVersions?: {
+    precedence: string;
+    versions: Array<{
+      digest: string;
+      language: string;
+    }>;
   };
   legalContext: LegalContext;
   materialPolicy: "FILE_DIGESTS";

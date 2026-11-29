@@ -203,6 +203,205 @@
               }
             }
           }
+        },
+        "signingRequirements": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "partyId",
+              "methodLevel"
+            ],
+            "properties": {
+              "partyId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "methodLevel": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/signingLevel"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "agreed": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "level",
+                  "sources"
+                ],
+                "properties": {
+                  "level": {
+                    "$ref": "#/$defs/signingLevel"
+                  },
+                  "sources": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind",
+                        "level"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "PARTY_LOCATION",
+                            "GOVERNING_LAW",
+                            "TRANSACTION_TYPE",
+                            "PARTIES_AGREED",
+                            "WORKSPACE_POLICY"
+                          ]
+                        },
+                        "level": {
+                          "$ref": "#/$defs/signingLevel"
+                        },
+                        "profile": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "id",
+                            "version",
+                            "digest"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 256
+                            },
+                            "version": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 128
+                            },
+                            "digest": {
+                              "type": "string",
+                              "pattern": "^sha256:[a-f0-9]{64}$"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "recommended": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "level",
+                  "sources"
+                ],
+                "properties": {
+                  "level": {
+                    "$ref": "#/$defs/signingLevel"
+                  },
+                  "sources": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind",
+                        "level"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "PARTY_LOCATION",
+                            "GOVERNING_LAW",
+                            "TRANSACTION_TYPE",
+                            "PARTIES_AGREED",
+                            "WORKSPACE_POLICY"
+                          ]
+                        },
+                        "level": {
+                          "$ref": "#/$defs/signingLevel"
+                        },
+                        "profile": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "id",
+                            "version",
+                            "digest"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 256
+                            },
+                            "version": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 128
+                            },
+                            "digest": {
+                              "type": "string",
+                              "pattern": "^sha256:[a-f0-9]{64}$"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "languageVersions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "precedence",
+            "versions"
+          ],
+          "properties": {
+            "precedence": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 35
+            },
+            "versions": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "language",
+                  "digest"
+                ],
+                "properties": {
+                  "language": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 35
+                  },
+                  "digest": {
+                    "type": "string",
+                    "pattern": "^sha256:[a-f0-9]{64}$"
+                  }
+                }
+              }
+            }
+          }
         }
       },
       "required": [
@@ -331,6 +530,41 @@
             },
             "uniqueItems": true,
             "maxItems": 100
+          },
+          "partySignatures": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "partyId",
+                "stage",
+                "level",
+                "evidenceRef"
+              ],
+              "properties": {
+                "partyId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "stage": {
+                  "enum": [
+                    "AGREEMENT",
+                    "ACCEPTANCE"
+                  ]
+                },
+                "level": {
+                  "$ref": "#/$defs/signingLevel"
+                },
+                "evidenceRef": {
+                  "type": "string",
+                  "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                }
+              }
+            }
           }
         },
         "required": [
@@ -470,6 +704,41 @@
               "ACCEPTANCE",
               "EVALUATION"
             ]
+          },
+          "partySignatures": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "partyId",
+                "stage",
+                "level",
+                "evidenceRef"
+              ],
+              "properties": {
+                "partyId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "stage": {
+                  "enum": [
+                    "AGREEMENT",
+                    "ACCEPTANCE"
+                  ]
+                },
+                "level": {
+                  "$ref": "#/$defs/signingLevel"
+                },
+                "evidenceRef": {
+                  "type": "string",
+                  "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                }
+              }
+            }
           }
         },
         "required": [
@@ -1151,6 +1420,14 @@
         "critical"
       ],
       "additionalProperties": false
+    },
+    "signingLevel": {
+      "enum": [
+        "ACCOUNT_CONFIRMATION",
+        "PARTY_HELD_KEY",
+        "EXTERNAL_SIGNATURE",
+        "QUALIFIED_SIGNATURE"
+      ]
     }
   }
 }

@@ -17,7 +17,7 @@ import os
 import re
 from datetime import datetime, timedelta, timezone
 
-from . import _anchors, _ed25519
+from . import _anchors, _ed25519, _party_signing
 from ._json import InputError, canonical, canonical_bytes, decode_utf8, is_integer, parse_bytes, parse_text, same
 
 RECORD_10 = "https://humanjudgment.org/ns/conformity-record/1.0"
@@ -570,6 +570,7 @@ def validate_record(record, handlers):
     check_schema(record, SCHEMAS[record["schema"]])
     check_limitations(record)
     check_reporters(record)
+    _party_signing.check_signing_members(record, language_tag, demand)
     demand(_URI.match(record["identity"]["resultId"]) is not None, "INVALID_RECORD_IDENTITY")
     issuer_did(record["identity"]["issuer"])
     demand(_PROFILE.match(record["profile"]) is not None or _URI.match(record["profile"]) is not None, "INVALID_PROFILE")
@@ -1119,6 +1120,7 @@ def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessi
     report.update(operation_attributions(record, True))
     if profile:
         report["jurisdictionProfile"] = profile
+    report.update(_party_signing.party_signing_report(record))
     if statements:
         report["reporterStatements"] = [{k: s[k] for k in ("objectId", "reporter", "kid", "publicKey")} for s in statements]
     if anchors:
@@ -1228,6 +1230,7 @@ def verify_presentation(presentation, trust, handlers):
     record, disclosed, total, _closure = verify_record_jwt(presentation, keys, False, handlers)
     demand(not _leaks(record), "PARTIAL_PRESENTATION_LEAKS_COMMITTED_CONTENT")
     supplemented = record["schema"] in SUPPLEMENTED
+    _party_signing.check_signing_members(record, language_tag, demand)
     demand(supplemented or not keys.revoked_uses, "ISSUER_KEY_NOT_VALID_AT_ISSUANCE")
     status, key_reasons = revoked_decision(keys.revoked_uses)
     limitations = check_limitations(record)
@@ -1242,6 +1245,7 @@ def verify_presentation(presentation, trust, handlers):
     reference = record["specification"].get("legalContext", {}).get("jurisdictionProfile")
     if reference:
         report["jurisdictionProfile"] = jurisdiction_profile(reference)
+    report.update(_party_signing.party_signing_report(record))
     report.update(operation_attributions(record, False))
     report["reasons"] = _unique(["PARTIAL_DISCLOSURE", "JEP_ORIGIN_EVIDENCE_NOT_INCLUDED", "ACTOR_ATTRIBUTION_RECORDER_ASSERTION"] + limitations + key_reasons)
     report["commitments"] = record["commitments"]

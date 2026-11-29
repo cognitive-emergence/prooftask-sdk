@@ -845,6 +845,7 @@ class CreateProject(_CreateProjectRequired, total=False):
     commercialReference: "str"
     historyReference: "CreateProjectHistoryReference"
     jurisdictionProfile: "CreateProjectJurisdictionProfile"
+    languageVersions: "CreateProjectLanguageVersions"
     publicRegistration: "Literal[True]"
     relatedReferences: "List[RelatedReference]"
     subjectRequirements: "SubjectRequirements"
@@ -864,6 +865,11 @@ class CreateProjectJurisdictionProfile(TypedDict):
     version: "Literal[\"1\"]"
 
 
+class CreateProjectLanguageVersions(TypedDict):
+    precedence: "str"
+    versions: "List[CreateProjectLanguageVersionsVersionsItem]"
+
+
 class _CreateProjectTemplateBindingRequired(TypedDict):
     customized: "bool"
     schema: "Literal[\"prooftask.result-template-binding/v1\"]"
@@ -873,6 +879,11 @@ class _CreateProjectTemplateBindingRequired(TypedDict):
 class CreateProjectTemplateBinding(_CreateProjectTemplateBindingRequired, total=False):
     locale: "Literal[\"en\", \"zh-CN\", \"ja\", \"ko\", \"ar\", \"es\", \"pt-BR\"]"
     translation: "CreateProjectTemplateBindingTranslation"
+
+
+class CreateProjectLanguageVersionsVersionsItem(TypedDict):
+    digest: "str"
+    language: "str"
 
 
 class _CreateProjectTemplateBindingTemplateRequired(TypedDict):
@@ -1622,6 +1633,7 @@ class ProposalTerms(_ProposalTermsRequired, total=False):
     commercialReference: "str"
     historyReference: "ProposalTermsHistoryReference"
     jurisdictionProfile: "ProposalTermsJurisdictionProfile"
+    languageVersions: "ProposalTermsLanguageVersions"
     publicRegistration: "Literal[True]"
     relatedReferences: "List[RelatedReference]"
     subjectRequirements: "SubjectRequirements"
@@ -1641,6 +1653,11 @@ class ProposalTermsJurisdictionProfile(TypedDict):
     version: "Literal[\"1\"]"
 
 
+class ProposalTermsLanguageVersions(TypedDict):
+    precedence: "str"
+    versions: "List[ProposalTermsLanguageVersionsVersionsItem]"
+
+
 class _ProposalTermsTemplateBindingRequired(TypedDict):
     customized: "bool"
     schema: "Literal[\"prooftask.result-template-binding/v1\"]"
@@ -1650,6 +1667,11 @@ class _ProposalTermsTemplateBindingRequired(TypedDict):
 class ProposalTermsTemplateBinding(_ProposalTermsTemplateBindingRequired, total=False):
     locale: "Literal[\"en\", \"zh-CN\", \"ja\", \"ko\", \"ar\", \"es\", \"pt-BR\"]"
     translation: "ProposalTermsTemplateBindingTranslation"
+
+
+class ProposalTermsLanguageVersionsVersionsItem(TypedDict):
+    digest: "str"
+    language: "str"
 
 
 class _ProposalTermsTemplateBindingTemplateRequired(TypedDict):
