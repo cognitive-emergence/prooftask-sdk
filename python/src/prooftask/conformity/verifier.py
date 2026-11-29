@@ -1095,10 +1095,20 @@ def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessi
     reference = record["specification"].get("legalContext", {}).get("jurisdictionProfile")
     profile_path = "profiles/jurisdiction.json"
     profile = None
+    region_documents = {}
     if reference:
         profile = jurisdiction_profile(reference, files.get(profile_path))
         if profile_path in files:
             accepted.add(profile_path)
+            region_documents[reference["digest"]] = parse_bytes(_file_bytes(files[profile_path]), max_bytes=65536)
+    # Regional rule documents cited by requirement sources: optional; a supplied one must match its signed reference.
+    for ref in _party_signing.regional_profiles(record):
+        path = "profiles/regions/" + ref["digest"][len("sha256:"):] + ".json"
+        if path not in files or ref["digest"] in region_documents:
+            continue
+        jurisdiction_profile(ref, files[path])
+        region_documents[ref["digest"]] = parse_bytes(_file_bytes(files[path]), max_bytes=65536)
+        accepted.add(path)
     ignored = [path for path in files if path not in accepted]
     uses = keys.revoked_uses + (origin_keys.revoked_uses if origin_keys is not keys else [])
     status, key_reasons = revoked_decision(uses, anchors["earliestIndependentTime"] if anchors else None)
@@ -1121,6 +1131,8 @@ def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessi
     if profile:
         report["jurisdictionProfile"] = profile
     report.update(_party_signing.party_signing_report(record))
+    report.update(_party_signing.credentials_report(record))
+    report.update(_party_signing.regions_report(record, lambda ref: region_documents.get(ref["digest"])))
     if statements:
         report["reporterStatements"] = [{k: s[k] for k in ("objectId", "reporter", "kid", "publicKey")} for s in statements]
     if anchors:
@@ -1246,6 +1258,8 @@ def verify_presentation(presentation, trust, handlers):
     if reference:
         report["jurisdictionProfile"] = jurisdiction_profile(reference)
     report.update(_party_signing.party_signing_report(record))
+    report.update(_party_signing.credentials_report(record))
+    report.update(_party_signing.regions_report(record, lambda ref: None))
     report.update(operation_attributions(record, False))
     report["reasons"] = _unique(["PARTIAL_DISCLOSURE", "JEP_ORIGIN_EVIDENCE_NOT_INCLUDED", "ACTOR_ATTRIBUTION_RECORDER_ASSERTION"] + limitations + key_reasons)
     report["commitments"] = record["commitments"]

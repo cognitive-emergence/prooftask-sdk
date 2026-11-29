@@ -189,5 +189,29 @@ class ApiTest(unittest.TestCase):
             self.assertEqual(verify_record(value, {"issuers": {}})["status"], "INVALID")
 
 
+class EvidenceStatementTest(unittest.TestCase):
+    def test_every_locale_has_the_reference_keys_and_an_invalid_file_shows_no_content(self):
+        from prooftask.conformity._statement import STATEMENT_LOCALES, TEXT, evidence_statement
+        for locale in STATEMENT_LOCALES:
+            self.assertEqual(set(TEXT[locale]), set(TEXT["en"]), locale)
+        for value in [b"", b"{", b"not-a-jwt"]:
+            status, html = evidence_statement(value, {"issuers": {}}, checked_at="2026-11-29T00:00:00.000Z", locale="ar")
+            self.assertEqual(status, "INVALID")
+            self.assertIn('dir="rtl"', html)
+            self.assertNotIn("<section", html)
+
+    @NEEDS_SPECIFICATION
+    def test_event_heads_give_an_upper_bound_per_chronology_row(self):
+        from prooftask.conformity._statement import evidence_statement
+        case = os.path.join(ROOT, "conformance", "conformity-1", "cases", "anchor-1.3-mixed")
+        with open(os.path.join(case, "artifact.json"), "rb") as artifact, open(os.path.join(case, "trust.json"), "rb") as trust, \
+                open(os.path.join(case, "options.json"), "rb") as options:
+            settings = json.load(options)
+            status, html = evidence_statement(artifact.read(), json.load(trust), checked_at="2026-11-29T00:00:00.000Z", anchor_trust=settings.get("anchorTrust"))
+        self.assertEqual(status, "VERIFIED_WITH_LIMITATIONS")
+        self.assertIn("Covered through the event chain by the time-stamp on a later event", html)
+        self.assertEqual(html.count("(trusted time-stamp by "), 3)
+
+
 if __name__ == "__main__":
     unittest.main()

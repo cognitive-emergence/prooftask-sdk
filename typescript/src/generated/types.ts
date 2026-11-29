@@ -58,6 +58,18 @@ export type AgentStatus = {
 
 export type AgentStatusExport = (AgentStatus | ConformityStatus);
 
+export type AgreementPartyRequirements = {
+  buyer: {
+    location?: string;
+    requirement: SigningRequirement;
+  };
+  provider: {
+    location?: string;
+    requirement: SigningRequirement;
+  };
+  schema: "prooftask.party-requirements/v1";
+};
+
 export type AutomationContinuation = {
   acceptedForSavedSubmission: boolean;
   humanUrl: (string | null);
@@ -576,6 +588,7 @@ export type CreateDraft = {
       schema: "prooftask.result-template/v1";
       scope: string;
       templateId: string;
+      transactionType?: "GENERAL_DELIVERY_ACCEPTANCE" | "REGULATED_SECTOR" | "STATUTORY_WRITTEN_FORM" | "OTHER";
       translations?: {
         [key: string]: string;
       };
@@ -657,6 +670,7 @@ export type CreateProject = {
   confirmationDigest: string;
   criteria: Array<Criterion>;
   deadline: string;
+  externalSigning?: DeliverySigningPolicy;
   historyReference?: {
     adoptedArrangement: string;
     digest: string;
@@ -677,6 +691,7 @@ export type CreateProject = {
   };
   legalContext: LegalContext;
   materialPolicy: "FILE_DIGESTS";
+  partyRequirements?: AgreementPartyRequirements;
   providerName: string;
   publicRegistration?: true;
   relatedReferences?: Array<RelatedReference>;
@@ -757,6 +772,7 @@ export type CreateProject = {
       schema: "prooftask.result-template/v1";
       scope: string;
       templateId: string;
+      transactionType?: "GENERAL_DELIVERY_ACCEPTANCE" | "REGULATED_SECTOR" | "STATUTORY_WRITTEN_FORM" | "OTHER";
       translations?: {
         [key: string]: string;
       };
@@ -819,6 +835,7 @@ export type CreateProject = {
     workDigest: string;
   };
   termsPolicy: TermsPolicy;
+  transactionType?: "GENERAL_DELIVERY_ACCEPTANCE" | "REGULATED_SECTOR" | "STATUTORY_WRITTEN_FORM" | "OTHER";
 };
 
 export type CreateProposal = {
@@ -896,6 +913,15 @@ export type DecisionAction = {
   requiredHumanAction?: string;
 };
 
+export type DeliverySigningPolicy = {
+  acceptanceSignBy: string;
+  agreementSignBy: string;
+  buyer: PartySigning;
+  decisionMode: "FINAL_ONLY";
+  provider: PartySigning;
+  schema: "prooftask.delivery-signing-policy/v2";
+};
+
 export type Documents = {
   acceptanceEffect: TextSnapshot;
   acceptanceNotice: (TextSnapshot | null);
@@ -957,6 +983,9 @@ export type Grant = {
     revision: number;
   };
   tenantId: string;
+  workspaceSigningPolicy?: ({
+    level: SigningLevel;
+  } | null);
 };
 
 export type Handoff = {
@@ -1054,6 +1083,16 @@ export type NonceRequest = {
 export type PartyRequirements = {
   checks: Array<"REGISTRATION" | "PERSON_IDENTITY" | "DOMAIN_CONTROL" | "REPRESENTATION">;
   humanRequired: boolean;
+};
+
+export type PartySigning = {
+  email: string;
+  holderKey?: string;
+  jurisdiction: string;
+  location?: string;
+  method: (Record<string, unknown> | null);
+  principalId?: string;
+  requirement: SigningRequirement;
 };
 
 export type PreparedDraft = {
@@ -1252,6 +1291,7 @@ export type ProjectView = {
   };
   recordIssuance?: RecordIssuance;
   replayed?: boolean;
+  signing?: SigningWait;
 };
 
 export type ProposalHandoffCommand = {
@@ -1289,6 +1329,7 @@ export type ProposalTerms = {
   commercialReference?: string;
   criteria: Array<Criterion>;
   deadline: string;
+  externalSigning?: DeliverySigningPolicy;
   historyReference?: {
     adoptedArrangement: string;
     digest: string;
@@ -1309,6 +1350,7 @@ export type ProposalTerms = {
   };
   legalContext: LegalContext;
   materialPolicy: "FILE_DIGESTS";
+  partyRequirements?: AgreementPartyRequirements;
   providerName: string;
   publicRegistration?: true;
   relatedReferences?: Array<RelatedReference>;
@@ -1388,6 +1430,7 @@ export type ProposalTerms = {
       schema: "prooftask.result-template/v1";
       scope: string;
       templateId: string;
+      transactionType?: "GENERAL_DELIVERY_ACCEPTANCE" | "REGULATED_SECTOR" | "STATUTORY_WRITTEN_FORM" | "OTHER";
       translations?: {
         [key: string]: string;
       };
@@ -1450,6 +1493,7 @@ export type ProposalTerms = {
     workDigest: string;
   };
   termsPolicy: TermsPolicy;
+  transactionType?: "GENERAL_DELIVERY_ACCEPTANCE" | "REGULATED_SECTOR" | "STATUTORY_WRITTEN_FORM" | "OTHER";
 };
 
 export type ProposalUpdateCommand = {
@@ -1545,6 +1589,19 @@ export type RelatedReference = {
   note?: string;
   schema: "prooftask.related-reference/v1";
   subject: "AGREEMENT" | "RESULT_RECORD";
+};
+
+export type RequirementPart = {
+  level: SigningLevel;
+  sources: Array<{
+    kind: "PARTIES_AGREED" | "WORKSPACE_POLICY" | "PARTY_LOCATION" | "TRANSACTION_TYPE" | "GOVERNING_LAW";
+    level: SigningLevel;
+    profile?: {
+      digest: string;
+      id: string;
+      version: string;
+    };
+  }>;
 };
 
 export type Respond = {
@@ -1643,6 +1700,36 @@ export type SignedStatus = {
   };
   record: NativeRecord;
   signature: Signature;
+};
+
+export type SigningLevel = "ACCOUNT_CONFIRMATION" | "PARTY_HELD_KEY" | "EXTERNAL_SIGNATURE" | "QUALIFIED_SIGNATURE";
+
+export type SigningMethods = {
+  methods: Array<{
+    jurisdiction: string;
+    kind: "NAMED_ACCOUNT" | "PARTY_HELD_KEY";
+    level: SigningLevel;
+    method: Record<string, unknown>;
+  }>;
+  note: string;
+  schema: "prooftask.agent-signing-methods/v1";
+  workspaceSigningPolicy: ({
+    level: SigningLevel;
+  } | null);
+};
+
+export type SigningRequirement = {
+  agreed?: RequirementPart;
+  recommended?: RequirementPart;
+};
+
+export type SigningWait = {
+  humanUrl?: string;
+  status: "WAIT_FOR_HUMAN" | "NO_HUMAN_STEP_PENDING" | "NO_SIGNING_STEP";
+  waitingFor: Array<{
+    role: "BUYER" | "PROVIDER";
+    step: "BIND_SIGNER" | "SIGN_AGREEMENT" | "SIGN_DECISION";
+  }>;
 };
 
 export type SubjectRequirements = {
@@ -1755,6 +1842,7 @@ export type TemplateBinding = {
     schema: "prooftask.result-template/v1";
     scope: string;
     templateId: string;
+    transactionType?: "GENERAL_DELIVERY_ACCEPTANCE" | "REGULATED_SECTOR" | "STATUTORY_WRITTEN_FORM" | "OTHER";
     translations?: {
       [key: string]: string;
     };
@@ -1954,6 +2042,7 @@ export type TemplateSnapshot = {
   schema: "prooftask.result-template/v1";
   scope: string;
   templateId: string;
+  transactionType?: "GENERAL_DELIVERY_ACCEPTANCE" | "REGULATED_SECTOR" | "STATUTORY_WRITTEN_FORM" | "OTHER";
   translations?: {
     [key: string]: string;
   };
@@ -2041,6 +2130,7 @@ export type TemplateUseResult = {
       schema: "prooftask.result-template/v1";
       scope: string;
       templateId: string;
+      transactionType?: "GENERAL_DELIVERY_ACCEPTANCE" | "REGULATED_SECTOR" | "STATUTORY_WRITTEN_FORM" | "OTHER";
       translations?: {
         [key: string]: string;
       };
@@ -2209,6 +2299,7 @@ export type TemplateUseResult = {
     schema: "prooftask.result-template/v1";
     scope: string;
     templateId: string;
+    transactionType?: "GENERAL_DELIVERY_ACCEPTANCE" | "REGULATED_SECTOR" | "STATUTORY_WRITTEN_FORM" | "OTHER";
     translations?: {
       [key: string]: string;
     };

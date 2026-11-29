@@ -27,6 +27,8 @@ print(report["status"], report["reasons"])   # INVALID, INDETERMINATE, PARTIAL_D
 ```
 
 or `python -m prooftask.conformity ARTIFACT TRUST [OPTIONS.json]` (exit 0 verified, 1 INVALID, 3 INDETERMINATE, 2 usage).
+`python -m prooftask.conformity --statement LOCALE ARTIFACT TRUST [OPTIONS.json]` prints the evidence statement, a
+printable HTML reading of the record (the same document the browser and command-line verifiers produce).
 You supply the trusted issuer keys. Package verification checks RFC 3161 tokens and OpenTimestamps proofs offline
 against the bundled Sectigo root and Bitcoin checkpoint. You can supply your own `anchor_trust` (CLI option
 `anchorTrust`) with `timeStampRoots`, `bitcoin` and optional `timeStampPolicyOids`. ECDSA timestamp signatures

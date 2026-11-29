@@ -71,6 +71,26 @@ class AgentStatusBodyIssuer(TypedDict):
 AgentStatusExport = Union["AgentStatus", "ConformityStatus"]
 
 
+class AgreementPartyRequirements(TypedDict):
+    buyer: "AgreementPartyRequirementsBuyer"
+    provider: "AgreementPartyRequirementsProvider"
+    schema: "Literal[\"prooftask.party-requirements/v1\"]"
+
+
+class _AgreementPartyRequirementsBuyerRequired(TypedDict):
+    requirement: "SigningRequirement"
+
+class AgreementPartyRequirementsBuyer(_AgreementPartyRequirementsBuyerRequired, total=False):
+    location: "str"
+
+
+class _AgreementPartyRequirementsProviderRequired(TypedDict):
+    requirement: "SigningRequirement"
+
+class AgreementPartyRequirementsProvider(_AgreementPartyRequirementsProviderRequired, total=False):
+    location: "str"
+
+
 class AutomationContinuation(TypedDict):
     acceptedForSavedSubmission: "bool"
     humanUrl: "Union[str, None]"
@@ -626,6 +646,7 @@ class CreateDraftTemplateBindingTemplate(_CreateDraftTemplateBindingTemplateRequ
     locale: "Literal[\"en\", \"zh-CN\", \"ja\", \"ko\", \"ar\", \"es\", \"pt-BR\"]"
     provenance: "CreateDraftTemplateBindingTemplateProvenance"
     referenceSlots: "List[CreateDraftTemplateBindingTemplateReferenceSlotsItem]"
+    transactionType: "Literal[\"GENERAL_DELIVERY_ACCEPTANCE\", \"REGULATED_SECTOR\", \"STATUTORY_WRITTEN_FORM\", \"OTHER\"]"
     translations: "Dict[str, str]"
 
 
@@ -843,13 +864,16 @@ class _CreateProjectRequired(TypedDict):
 class CreateProject(_CreateProjectRequired, total=False):
     bitcoinTimeProof: "bool"
     commercialReference: "str"
+    externalSigning: "DeliverySigningPolicy"
     historyReference: "CreateProjectHistoryReference"
     jurisdictionProfile: "CreateProjectJurisdictionProfile"
     languageVersions: "CreateProjectLanguageVersions"
+    partyRequirements: "AgreementPartyRequirements"
     publicRegistration: "Literal[True]"
     relatedReferences: "List[RelatedReference]"
     subjectRequirements: "SubjectRequirements"
     templateBinding: "CreateProjectTemplateBinding"
+    transactionType: "Literal[\"GENERAL_DELIVERY_ACCEPTANCE\", \"REGULATED_SECTOR\", \"STATUTORY_WRITTEN_FORM\", \"OTHER\"]"
 
 
 class CreateProjectHistoryReference(TypedDict):
@@ -903,6 +927,7 @@ class CreateProjectTemplateBindingTemplate(_CreateProjectTemplateBindingTemplate
     locale: "Literal[\"en\", \"zh-CN\", \"ja\", \"ko\", \"ar\", \"es\", \"pt-BR\"]"
     provenance: "CreateProjectTemplateBindingTemplateProvenance"
     referenceSlots: "List[CreateProjectTemplateBindingTemplateReferenceSlotsItem]"
+    transactionType: "Literal[\"GENERAL_DELIVERY_ACCEPTANCE\", \"REGULATED_SECTOR\", \"STATUTORY_WRITTEN_FORM\", \"OTHER\"]"
     translations: "Dict[str, str]"
 
 
@@ -1162,6 +1187,15 @@ class DecisionAction(_DecisionActionRequired, total=False):
     requiredHumanAction: "str"
 
 
+class DeliverySigningPolicy(TypedDict):
+    acceptanceSignBy: "str"
+    agreementSignBy: "str"
+    buyer: "PartySigning"
+    decisionMode: "Literal[\"FINAL_ONLY\"]"
+    provider: "PartySigning"
+    schema: "Literal[\"prooftask.delivery-signing-policy/v2\"]"
+
+
 class Documents(TypedDict):
     acceptanceEffect: "TextSnapshot"
     acceptanceNotice: "Union[TextSnapshot, None]"
@@ -1227,11 +1261,16 @@ class Grant(_GrantRequired, total=False):
     linkedProjectIds: "List[str]"
     proposalIds: "List[str]"
     subjectRequirements: "GrantSubjectRequirements"
+    workspaceSigningPolicy: "Union[GrantWorkspaceSigningPolicyOption1, None]"
 
 
 class GrantSubjectRequirements(TypedDict):
     requirements: "SubjectRequirements"
     revision: "int"
+
+
+class GrantWorkspaceSigningPolicyOption1(TypedDict):
+    level: "SigningLevel"
 
 
 class Handoff(TypedDict):
@@ -1345,6 +1384,18 @@ class NonceRequest(TypedDict):
 class PartyRequirements(TypedDict):
     checks: "List[Literal[\"REGISTRATION\", \"PERSON_IDENTITY\", \"DOMAIN_CONTROL\", \"REPRESENTATION\"]]"
     humanRequired: "bool"
+
+
+class _PartySigningRequired(TypedDict):
+    email: "str"
+    jurisdiction: "str"
+    method: "Union[Dict[str, Any], None]"
+    requirement: "SigningRequirement"
+
+class PartySigning(_PartySigningRequired, total=False):
+    holderKey: "str"
+    location: "str"
+    principalId: "str"
 
 
 class PreparedDraft(TypedDict):
@@ -1543,6 +1594,7 @@ class ProjectView(_ProjectViewRequired, total=False):
     privateContent: "PrivateContentMode"
     recordIssuance: "RecordIssuance"
     replayed: "bool"
+    signing: "SigningWait"
 
 
 class ProjectViewAutomation(TypedDict):
@@ -1631,13 +1683,16 @@ class _ProposalTermsRequired(TypedDict):
 class ProposalTerms(_ProposalTermsRequired, total=False):
     bitcoinTimeProof: "bool"
     commercialReference: "str"
+    externalSigning: "DeliverySigningPolicy"
     historyReference: "ProposalTermsHistoryReference"
     jurisdictionProfile: "ProposalTermsJurisdictionProfile"
     languageVersions: "ProposalTermsLanguageVersions"
+    partyRequirements: "AgreementPartyRequirements"
     publicRegistration: "Literal[True]"
     relatedReferences: "List[RelatedReference]"
     subjectRequirements: "SubjectRequirements"
     templateBinding: "ProposalTermsTemplateBinding"
+    transactionType: "Literal[\"GENERAL_DELIVERY_ACCEPTANCE\", \"REGULATED_SECTOR\", \"STATUTORY_WRITTEN_FORM\", \"OTHER\"]"
 
 
 class ProposalTermsHistoryReference(TypedDict):
@@ -1691,6 +1746,7 @@ class ProposalTermsTemplateBindingTemplate(_ProposalTermsTemplateBindingTemplate
     locale: "Literal[\"en\", \"zh-CN\", \"ja\", \"ko\", \"ar\", \"es\", \"pt-BR\"]"
     provenance: "ProposalTermsTemplateBindingTemplateProvenance"
     referenceSlots: "List[ProposalTermsTemplateBindingTemplateReferenceSlotsItem]"
+    transactionType: "Literal[\"GENERAL_DELIVERY_ACCEPTANCE\", \"REGULATED_SECTOR\", \"STATUTORY_WRITTEN_FORM\", \"OTHER\"]"
     translations: "Dict[str, str]"
 
 
@@ -1977,6 +2033,25 @@ class RelatedReference(_RelatedReferenceRequired, total=False):
     note: "str"
 
 
+class RequirementPart(TypedDict):
+    level: "SigningLevel"
+    sources: "List[RequirementPartSourcesItem]"
+
+
+class _RequirementPartSourcesItemRequired(TypedDict):
+    kind: "Literal[\"PARTIES_AGREED\", \"WORKSPACE_POLICY\", \"PARTY_LOCATION\", \"TRANSACTION_TYPE\", \"GOVERNING_LAW\"]"
+    level: "SigningLevel"
+
+class RequirementPartSourcesItem(_RequirementPartSourcesItemRequired, total=False):
+    profile: "RequirementPartSourcesItemProfile"
+
+
+class RequirementPartSourcesItemProfile(TypedDict):
+    digest: "str"
+    id: "str"
+    version: "str"
+
+
 class _RespondRequired(TypedDict):
     action: "Literal[\"ACCEPT\", \"REQUEST_CHANGES\", \"DECLINE\"]"
     agreementDigest: "str"
@@ -2096,6 +2171,45 @@ class SignedStatusBodyIssuer(TypedDict):
     service: "Literal[\"Prooftask\"]"
 
 
+SigningLevel = Literal["ACCOUNT_CONFIRMATION", "PARTY_HELD_KEY", "EXTERNAL_SIGNATURE", "QUALIFIED_SIGNATURE"]
+
+
+class SigningMethods(TypedDict):
+    methods: "List[SigningMethodsMethodsItem]"
+    note: "str"
+    schema: "Literal[\"prooftask.agent-signing-methods/v1\"]"
+    workspaceSigningPolicy: "Union[SigningMethodsWorkspaceSigningPolicyOption1, None]"
+
+
+class SigningMethodsMethodsItem(TypedDict):
+    jurisdiction: "str"
+    kind: "Literal[\"NAMED_ACCOUNT\", \"PARTY_HELD_KEY\"]"
+    level: "SigningLevel"
+    method: "Dict[str, Any]"
+
+
+class SigningMethodsWorkspaceSigningPolicyOption1(TypedDict):
+    level: "SigningLevel"
+
+
+class SigningRequirement(TypedDict, total=False):
+    agreed: "RequirementPart"
+    recommended: "RequirementPart"
+
+
+class _SigningWaitRequired(TypedDict):
+    status: "Literal[\"WAIT_FOR_HUMAN\", \"NO_HUMAN_STEP_PENDING\", \"NO_SIGNING_STEP\"]"
+    waitingFor: "List[SigningWaitWaitingForItem]"
+
+class SigningWait(_SigningWaitRequired, total=False):
+    humanUrl: "str"
+
+
+class SigningWaitWaitingForItem(TypedDict):
+    role: "Literal[\"BUYER\", \"PROVIDER\"]"
+    step: "Literal[\"BIND_SIGNER\", \"SIGN_AGREEMENT\", \"SIGN_DECISION\"]"
+
+
 class SubjectRequirements(TypedDict):
     buyer: "PartyRequirements"
     provider: "PartyRequirements"
@@ -2166,6 +2280,7 @@ class TemplateBindingTemplate(_TemplateBindingTemplateRequired, total=False):
     locale: "Literal[\"en\", \"zh-CN\", \"ja\", \"ko\", \"ar\", \"es\", \"pt-BR\"]"
     provenance: "TemplateBindingTemplateProvenance"
     referenceSlots: "List[TemplateBindingTemplateReferenceSlotsItem]"
+    transactionType: "Literal[\"GENERAL_DELIVERY_ACCEPTANCE\", \"REGULATED_SECTOR\", \"STATUTORY_WRITTEN_FORM\", \"OTHER\"]"
     translations: "Dict[str, str]"
 
 
@@ -2442,6 +2557,7 @@ class TemplateSnapshot(_TemplateSnapshotRequired, total=False):
     locale: "Literal[\"en\", \"zh-CN\", \"ja\", \"ko\", \"ar\", \"es\", \"pt-BR\"]"
     provenance: "TemplateSnapshotProvenance"
     referenceSlots: "List[TemplateSnapshotReferenceSlotsItem]"
+    transactionType: "Literal[\"GENERAL_DELIVERY_ACCEPTANCE\", \"REGULATED_SECTOR\", \"STATUTORY_WRITTEN_FORM\", \"OTHER\"]"
     translations: "Dict[str, str]"
 
 
@@ -2592,6 +2708,7 @@ class TemplateUseResultTemplate(_TemplateUseResultTemplateRequired, total=False)
     locale: "Literal[\"en\", \"zh-CN\", \"ja\", \"ko\", \"ar\", \"es\", \"pt-BR\"]"
     provenance: "TemplateUseResultTemplateProvenance"
     referenceSlots: "List[TemplateUseResultTemplateReferenceSlotsItem]"
+    transactionType: "Literal[\"GENERAL_DELIVERY_ACCEPTANCE\", \"REGULATED_SECTOR\", \"STATUTORY_WRITTEN_FORM\", \"OTHER\"]"
     translations: "Dict[str, str]"
 
 
@@ -2623,6 +2740,7 @@ class TemplateUseResultBindingTemplate(_TemplateUseResultBindingTemplateRequired
     locale: "Literal[\"en\", \"zh-CN\", \"ja\", \"ko\", \"ar\", \"es\", \"pt-BR\"]"
     provenance: "TemplateUseResultBindingTemplateProvenance"
     referenceSlots: "List[TemplateUseResultBindingTemplateReferenceSlotsItem]"
+    transactionType: "Literal[\"GENERAL_DELIVERY_ACCEPTANCE\", \"REGULATED_SECTOR\", \"STATUTORY_WRITTEN_FORM\", \"OTHER\"]"
     translations: "Dict[str, str]"
 
 

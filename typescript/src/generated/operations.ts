@@ -45,6 +45,7 @@ export const OPERATIONS = {
   respondProposal: {"operationId":"respondProposal","method":"POST","path":"/proposals/{id}/respond","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   updateProposal: {"operationId":"updateProposal","method":"POST","path":"/proposals/{id}/update","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   withdrawProposal: {"operationId":"withdrawProposal","method":"POST","path":"/proposals/{id}/withdraw","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+  getSigningMethods: {"operationId":"getSigningMethods","method":"GET","path":"/signing-methods","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":[],"body":"none","status":200},
   listUsableTemplates: {"operationId":"listUsableTemplates","method":"GET","path":"/templates","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":[],"body":"none","status":200},
   getUsableTemplate: {"operationId":"getUsableTemplate","method":"GET","path":"/templates/{id}","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":["version"],"body":"none","status":200},
   prepareTemplate: {"operationId":"prepareTemplate","method":"POST","path":"/templates/{id}/prepare","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
@@ -105,6 +106,7 @@ export interface OperationArgs {
   respondProposal: { id: string; body: T.ProposalResponseCommand; };
   updateProposal: { id: string; body: T.ProposalUpdateCommand; };
   withdrawProposal: { id: string; body: T.ProposalWithdrawCommand; };
+  getSigningMethods: {  };
   listUsableTemplates: {  };
   getUsableTemplate: { id: string; version: number; };
   prepareTemplate: { id: string; body: T.TemplatePrepare; };
@@ -165,6 +167,7 @@ export interface OperationResults {
   respondProposal: T.ProposalView;
   updateProposal: T.ProposalView;
   withdrawProposal: T.ProposalView;
+  getSigningMethods: T.SigningMethods;
   listUsableTemplates: T.TemplateList;
   getUsableTemplate: T.TemplateSnapshot;
   prepareTemplate: T.TemplateBinding;
@@ -378,6 +381,11 @@ export abstract class GeneratedOperations {
   /** POST /api/agents/v1/proposals/{id}/withdraw (withdrawProposal) */
   withdrawProposal(args: OperationArgs["withdrawProposal"], options?: RequestOptions): Promise<OperationResults["withdrawProposal"]> {
     return this.call("withdrawProposal", args, options);
+  }
+
+  /** GET /api/agents/v1/signing-methods (getSigningMethods) */
+  getSigningMethods(args: OperationArgs["getSigningMethods"] = {}, options?: RequestOptions): Promise<OperationResults["getSigningMethods"]> {
+    return this.call("getSigningMethods", args, options);
   }
 
   /** GET /api/agents/v1/templates (listUsableTemplates) */

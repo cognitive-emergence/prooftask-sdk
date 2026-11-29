@@ -34,4 +34,4 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 prooftask = ["_generated_contract.json", "py.typed"]
-"prooftask.conformity" = ["data/*.json"]
+"prooftask.conformity" = ["data/*.json", "text/*.json"]

@@ -1,4 +1,5 @@
 """python -m prooftask.conformity [--sessions | --result-file] ARTIFACT TRUST [OPTIONS.json] [--openings FILE]
+python -m prooftask.conformity --statement LOCALE ARTIFACT TRUST [OPTIONS.json]
 
 Prints the verification report as JSON. Exit status: 0 verified or partial disclosure (read the reasons),
 1 INVALID, 3 INDETERMINATE, 2 usage error.
@@ -6,6 +7,8 @@ Use --sessions on a downloaded result record or full native Package for its priv
 Use --result-file to also verify public registration and optional private field openings. A separate --openings file overrides embedded openings.
 OPTIONS.json may supply independent "anchorTrust" for a Package. A Status statement requires
 "checkedAt" (canonical UTC) and "expectedStatus" {issuer, resultId, headDigest}. This is the verifier command contract of conformance/conformity-1.
+--statement prints the evidence statement (printable HTML) of a result record in LOCALE (en, zh-CN, ja, ko, ar, es, pt-BR);
+it is the same text the browser and command-line verifiers produce. OPTIONS.json may give "checkedAt" (default now).
 """
 import json
 import sys
@@ -24,7 +27,31 @@ def _read(path, limit):
     return data
 
 
+def statement(argv):
+    from datetime import datetime, timezone
+    from ._statement import STATEMENT_LOCALES, evidence_statement
+    if len(argv) not in (3, 4) or argv[0] not in STATEMENT_LOCALES or any(a.startswith("-") for a in argv):
+        sys.stderr.write(__doc__)
+        return 2
+    try:
+        artifact, trust = _read(argv[1], LIMIT), parse_bytes(_read(argv[2], 1024 * 1024), 1024 * 1024)
+        options = parse_bytes(_read(argv[3], 256 * 1024)) if len(argv) == 4 else {}
+    except (OSError, ValueError, InputError) as error:
+        sys.stderr.write("Cannot read input: %s\n" % error)
+        return 2
+    if not isinstance(options, dict) or not isinstance(trust, dict):
+        sys.stderr.write("OPTIONS and TRUST must be JSON objects\n")
+        return 2
+    now = datetime.now(timezone.utc)
+    checked_at = options.get("checkedAt") or now.strftime("%Y-%m-%dT%H:%M:%S.") + "%03dZ" % (now.microsecond // 1000)
+    status, html = evidence_statement(artifact, trust, checked_at=checked_at, locale=argv[0], anchor_trust=options.get("anchorTrust"))
+    sys.stdout.buffer.write(html.encode("utf-8"))
+    return {"INVALID": 1, "INDETERMINATE": 3}.get(status, 0)
+
+
 def main(argv):
+    if argv and argv[0] == "--statement":
+        return statement(argv[1:])
     readers = {"--sessions": inspect_record_sessions, "--result-file": inspect_result_file}
     reader = readers.get(argv[0]) if argv else None
     if reader:

@@ -1,0 +1,548 @@
+"""Evidence statement: one printable, self-contained HTML document that renders a verified Conformity record for a reader
+without cryptography background. A line-by-line port of the evidence statement of the JavaScript verifiers: the browser
+bundle, the command-line verifier (verify-conformity.mjs --statement) and this module render the same text byte for byte. The text table text/evidence-statement-text.json is the same file (copied, not a standard).
+
+The statement is a pure function of the verification report and of the record the same verification resolved from the
+same signed bytes. An INVALID report yields a statement that shows no record content. Facts only: recorder times are
+labelled as such, a time-stamp shows "existed no later than" only, a region entry states what was recorded under that
+profile's rules (never validity in the region), and nothing is a legal conclusion.
+"""
+import hashlib
+import json
+import os
+import re
+
+from ._json import InputError, decode_utf8, parse_text
+from ._sessions import PRIVATE_CONTENT
+from .verifier import PACKAGE, Fail, KeyPolicy, REASONS, b64url_decode, verify_artifact, verify_record_jwt
+
+STATEMENT_LOCALES = ("en", "zh-CN", "ja", "ko", "ar", "es", "pt-BR")
+STATEMENT_SCHEMA = "prooftask.evidence-statement/v1"
+SEALED = "pt-sealed:1:"
+PUBLIC_ORIGIN = "https://prooftask.com"
+SDK_REPOSITORY = "https://github.com/cognitive-emergence/prooftask-sdk"
+WRAPPERS = ("prooftask.result-review/v1", "prooftask.buyer-record-review/v1", "prooftask.participation-copy/v1")
+
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "text", "evidence-statement-text.json"), "rb") as _handle:
+    _CATALOG = json.loads(_handle.read().decode("utf-8"))
+TEXT = {k: v for k, v in _CATALOG.items() if k != "style"}
+CSS = _CATALOG["style"]
+_PLACEHOLDER = re.compile(r"\{([a-zA-Z]+)\}")
+
+
+def esc(value):
+    return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;").replace("'", "&#39;")
+
+
+def text_of(value):
+    if isinstance(value, str):
+        return value
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and float(value).is_integer() and abs(value) <= 9007199254740991:
+        return str(int(value))
+    return ""
+
+
+def is_object(value):
+    return isinstance(value, dict)
+
+
+def items(value):
+    return value if isinstance(value, list) else []
+
+
+def g(value, *keys):
+    for key in keys:
+        if not isinstance(value, dict):
+            return None
+        value = value.get(key)
+    return value
+
+
+def first(*values):
+    """JavaScript `a ?? b ?? c`."""
+    for value in values:
+        if value is not None:
+            return value
+    return None
+
+
+class Writer:
+    def __init__(self, locale):
+        self.locale = locale if locale in STATEMENT_LOCALES else "en"
+
+    def t(self, key, params=None):
+        params = params or {}
+        template = first(TEXT.get(self.locale, {}).get(key), TEXT["en"].get(key), key)
+        return _PLACEHOLDER.sub(lambda m: params.get(m.group(1), ""), template)
+
+    def v(self, value):
+        text = text_of(value)
+        if text.startswith(SEALED):
+            return '<i class="sealed">' + self.t("value.sealed") + "</i>"
+        return '<bdi class="v" translate="no">' + esc(text) + "</bdi>"
+
+    def label(self, prefix, value):
+        key = prefix + "." + text_of(value)
+        return self.t(key) if key in TEXT["en"] else self.v(value)
+
+    def row(self, label_key, value):
+        return '<tr><th scope="row">' + self.t(label_key) + "</th><td>" + value + "</td></tr>"
+
+
+def p(html, cls=""):
+    return "<p" + (' class="' + cls + '"' if cls else "") + ">" + html + "</p>"
+
+
+def facts(rows):
+    return '<table class="facts"><tbody>' + "".join(rows) + "</tbody></table>" if rows else ""
+
+
+def table(w, head_keys, rows):
+    return ('<table class="grid"><thead><tr>' + "".join('<th scope="col">' + w.t(k) + "</th>" for k in head_keys) + "</tr></thead><tbody>"
+            + "".join("<tr>" + "".join("<td>" + c + "</td>" for c in r) + "</tr>" for r in rows) + "</tbody></table>")
+
+
+def section(ident, heading, body):
+    return '<section id="' + ident + '"><h2>' + heading + "</h2>\n" + body + "</section>\n"
+
+
+def party_name(record, party_id):
+    for party in items(g(record, "specification", "parties")):
+        if g(party, "id") == party_id:
+            return party.get("name")
+    return ""
+
+
+def party_role(record, party_id):
+    for party in items(g(record, "specification", "parties")):
+        if g(party, "id") == party_id:
+            return party.get("role")
+    return ""
+
+
+def party_heading(w, record, party_id, role):
+    name = text_of(party_name(record, party_id))
+    return w.label("role", role) + (" · " + w.v(name) if name else "")
+
+
+def profile_text(w, profile):
+    return w.t("profile.reference", {"id": w.v(profile.get("id")), "version": w.v(profile.get("version"))}) if is_object(profile) else ""
+
+
+def sources_text(w, part):
+    return "<br>".join(w.label("source", g(s, "kind")) + ": " + w.label("level", g(s, "level"))
+                       + (" (" + profile_text(w, s["profile"]) + ")" if is_object(g(s, "profile")) else "") for s in items(g(part, "sources")))
+
+
+def met_text(w, value):
+    if value is True:
+        return '<b class="met">' + w.t("result.met") + "</b>"
+    if value is False:
+        return '<b class="not-met">' + w.t("result.notMet") + "</b>"
+    return w.t("value.none")
+
+
+def agreement_extension(record):
+    value = g(record, "specification", "extensions", "com.prooftask.agreement")
+    return value if is_object(value) else None
+
+
+def header(w, inp):
+    report, record = inp["report"], inp["record"]
+    status = text_of(g(report, "status"))
+    rows = [w.row("header.result", w.label("status", status)), w.row("header.checkedAt", w.v(inp["checkedAt"]))]
+    if record:
+        rows += [w.row("header.recordId", w.v(g(record, "identity", "resultId"))), w.row("header.issuer", w.v(report.get("issuer"))),
+                 w.row("header.issuedAt", w.v(g(record, "issuance", "issuedAt")) + " " + '<span class="note">' + w.t("time.recorderDeclared") + "</span>"),
+                 w.row("header.fingerprint", w.v(first(inp["recordFingerprint"], ""))), w.row("header.state", w.v(g(record, "current", "state"))),
+                 w.row("header.disclosures", w.t("header.disclosuresValue", {"disclosed": w.v(g(report, "disclosures", "disclosed")),
+                                                                              "total": w.v(g(report, "disclosures", "total"))}))]
+    out = "<header><h1>" + w.t("title") + "</h1>\n" + p(w.t("subtitle"), "lead")
+    if w.locale != "en":
+        out += p(w.t("translationNote"), "notice")
+    out += facts(rows)
+    reasons = items(g(report, "reasons"))
+    if status == "INVALID":
+        out += ('<div class="refusal" role="alert"><h2>' + w.t("invalid.heading") + "</h2>"
+                + p(w.t("invalid.body", {"reason": w.v(first(reasons[0] if reasons else None, ""))})) + "</div>")
+    elif not record:
+        out += '<div class="refusal" role="alert"><h2>' + w.t("notRecord.heading") + "</h2>" + p(w.t("notRecord.body")) + "</div>"
+    elif status == "INDETERMINATE":
+        out += p(w.t("indeterminate.body", {"reasons": ", ".join(w.v(r) for r in reasons if isinstance(r, str)
+                                                               and (r.startswith("ISSUER_KEY") or r.startswith("HISTORICAL_KEY")))}), "notice")
+    elif status == "PARTIAL_DISCLOSURE":
+        out += p(w.t("partial.body"), "notice")
+    return out + "</header>\n"
+
+
+def about(w, record):
+    body = p(w.t("about.what")) + p(w.t("about.facts")) + p(w.t("about.files"))
+    if PRIVATE_CONTENT in items(record.get("critical")):
+        body += p(w.t("about.private"), "notice")
+    return section("about", w.t("about.heading"), body)
+
+
+def agreement_section(w, report, record):
+    spec = first(record.get("specification"), {})
+    ext = agreement_extension(record)
+    body = table(w, ["parties.role", "parties.name", "parties.id"],
+                 [[w.label("role", g(party, "role")), w.v(g(party, "name")), w.v(g(party, "id"))] for party in items(g(spec, "parties"))])
+    rows = []
+    if ext and isinstance(ext.get("title"), str):
+        rows.append(w.row("agreement.title", w.v(ext["title"])))
+    rows += [w.row("agreement.reference", w.t("agreement.referenceValue", {"id": w.v(g(spec, "reference", "id")), "version": w.v(g(spec, "reference", "version"))})),
+             w.row("agreement.fingerprint", w.v(g(spec, "reference", "digest")))]
+    rows.append(w.row("agreement.criteria", "<br>".join(w.v(g(c, "id")) + ": " + w.v(g(c, "title")) for c in items(g(spec, "criteria"))) or w.t("value.none")))
+    rows.append(w.row("agreement.terms", w.t("agreement.termsValue", {"terms": w.v(g(spec, "acceptanceTerms", "terms")),
+                                                                      "window": w.v(g(spec, "acceptanceTerms", "judgmentWindow")),
+                                                                      "notice": w.v(g(spec, "acceptanceTerms", "defectNotificationPeriod"))})))
+    if isinstance(g(spec, "textLanguage"), str):
+        rows.append(w.row("agreement.language", w.v(spec["textLanguage"])))
+    lv = g(spec, "languageVersions")
+    if is_object(lv):
+        rows.append(w.row("agreement.languageVersions", w.t("agreement.languageVersionsValue", {
+            "versions": "<br>".join(w.v(g(x, "language")) + " " + w.v(g(x, "digest")) for x in items(lv.get("versions"))), "precedence": w.v(lv.get("precedence"))})))
+    if ext and isinstance(ext.get("transactionType"), str):
+        rows.append(w.row("agreement.transactionType", w.label("transactionType", ext["transactionType"])))
+    tc = g(ext, "legalContext", "transactionContext")
+    law = g(tc, "governingLaw")
+    if is_object(law):
+        rows.append(w.row("agreement.governingLaw", w.v(law.get("jurisdiction")) + (" · " + w.v(law["detail"]) if isinstance(law.get("detail"), str) else "")))
+    dispute = g(tc, "disputeResolution")
+    if is_object(dispute):
+        rows.append(w.row("agreement.disputes", w.label("dispute", dispute.get("method")) + " · " + w.v(dispute.get("forum"))
+                          + (" · " + w.v(dispute["seat"]) if isinstance(dispute.get("seat"), str) else "")))
+    jp = g(report, "jurisdictionProfile")
+    if is_object(jp):
+        rows.append(w.row("agreement.legalProfile", profile_text(w, jp) + "<br>" + w.v(jp.get("digest")) + "<br>" + w.label("profileDocument", jp.get("status"))))
+    body += facts(rows)
+    agreed = [[w.label("role", g(a, "party")), w.v(g(a, "recordedAt")), w.v(g(a, "actor", "id"))] for a in items(record.get("agreements"))]
+    if agreed:
+        body += "<h3>" + w.t("agreement.confirmations") + "</h3>" + table(w, ["parties.role", "chronology.recorderTime", "identity.account"], agreed)
+    documents = g(ext, "legalContext", "documents")
+    if is_object(documents):
+        found = []
+        for key in documents:
+            d = documents[key]
+            if not is_object(d) or not isinstance(d.get("text"), str):
+                continue
+            found.append('<div class="document"><h4>' + w.label("document", key) + "</h4>"
+                         + facts([w.row("document.reference", w.v(d.get("reference"))), w.row("document.version", w.v(d.get("version"))), w.row("document.digest", w.v(d.get("digest")))])
+                         + '<blockquote dir="auto" translate="no">' + (w.v(d["text"]) if d["text"].startswith(SEALED) else esc(d["text"])) + "</blockquote></div>")
+        if found:
+            body += "<h3>" + w.t("agreement.documents") + "</h3>" + p(w.t("agreement.documentsNote")) + "".join(found)
+    return section("agreement", w.t("agreement.heading"), body)
+
+
+def party_signing_section(w, report, record):
+    parties = items(g(report, "partySigning"))
+    if not parties:
+        return section("signing", w.t("signing.heading"), p(w.t("signing.none")))
+    body = p(w.t("signing.intro")) + p(w.t("signing.levels"), "note")
+    for party in parties:
+        agreed, recommended = g(party, "agreed"), g(party, "recommended")
+        body += '<div class="party"><h3>' + party_heading(w, record, g(party, "partyId"), g(party, "role")) + "</h3>"
+        no_method = is_object(party) and "methodLevel" in party and party["methodLevel"] is None
+        body += facts([
+            w.row("signing.method", w.t("signing.noSigningStep") if no_method else w.label("level", g(party, "methodLevel"))),
+            w.row("signing.agreed", w.label("level", agreed.get("level")) + '<br><span class="note">' + sources_text(w, agreed) + "</span>" if is_object(agreed) else w.t("signing.noneAgreed")),
+            w.row("signing.recommended", w.label("level", recommended.get("level")) + '<br><span class="note">' + sources_text(w, recommended) + "</span>"
+                  if is_object(recommended) else w.t("signing.noneRecommended")),
+        ])
+        stages = []
+        for s in items(g(party, "stages")):
+            recorded = g(s, "status") == "RECORDED"
+            stages.append([w.label("stage", g(s, "stage")), w.label("stageStatus", g(s, "status")), w.label("level", s.get("achievedLevel")) if recorded else w.t("value.none"),
+                           met_text(w, s.get("agreedMet")) if recorded and is_object(agreed) else w.t("value.none"),
+                           met_text(w, s.get("recommendedMet")) if recorded and is_object(recommended) else w.t("value.none"),
+                           w.v(s["evidenceRef"]) if isinstance(g(s, "evidenceRef"), str) else w.t("value.none")])
+        body += table(w, ["signing.stage", "signing.status", "signing.achieved", "signing.agreedResult", "signing.recommendedResult", "signing.evidence"], stages)
+        overall = g(party, "overall")
+        if g(overall, "status") == "DETERMINED":
+            body += p(w.t("signing.overallDetermined", {"level": w.label("level", overall.get("achievedLevel")),
+                                                       "agreed": met_text(w, overall.get("agreedMet")) if is_object(agreed) else w.t("value.none"),
+                                                       "recommended": met_text(w, overall.get("recommendedMet")) if is_object(recommended) else w.t("value.none")}))
+        else:
+            body += p(w.t("signing.overallUndetermined", {"reason": w.label("overallReason", g(overall, "reason"))}))
+        for c in items(g(report, "credentials")):
+            if g(c, "partyId") == g(party, "partyId"):
+                body += credential_block(w, c)
+        body += "</div>"
+    body += p(w.t("signing.notMetNote"), "note")
+    return section("signing", w.t("signing.heading"), body)
+
+
+def credential_block(w, c):
+    s = g(c, "snapshot")
+    rows = [w.row("credential.scheme", w.v(g(c, "scheme"))),
+            w.row("credential.result", w.label("trustList", g(c, "trustListResult")) + (" · " + w.v(c["reason"]) if isinstance(g(c, "reason"), str) else "")),
+            w.row("credential.checkedFor", w.v(g(c, "checkedFor"))), w.row("credential.checkedAt", w.v(g(c, "checkedAt")))]
+    if is_object(s):
+        rows += [w.row("credential.snapshot", w.t("credential.snapshotValue", {"source": w.v(s.get("source")), "sequence": w.v(s.get("sequenceNumber")),
+                                                                              "issued": w.v(s.get("issuedAt")),
+                                                                              "next": w.t("value.none") if "nextUpdate" in s and s["nextUpdate"] is None else w.v(s.get("nextUpdate")),
+                                                                              "fetched": w.v(s.get("fetchedAt"))})),
+                 w.row("credential.snapshotRef", w.v(s.get("ref")))]
+        member = s.get("memberList")
+        if is_object(member):
+            rows.append(w.row("credential.memberList", w.t("credential.memberListValue", {"territory": w.v(member.get("territory")),
+                                                                                          "sequence": w.v(member.get("sequenceNumber")), "digest": w.v(member.get("digest"))})))
+    result = g(c, "trustListResult")
+    meaning = result if result in ("QUALIFIED", "NOT_QUALIFIED", "UNDETERMINED") else "UNDETERMINED"
+    return ('<div class="credential"><h4>' + w.t("credential.heading", {"stage": w.label("stage", g(c, "stage"))}) + "</h4>" + facts(rows)
+            + p(w.t("credentialMeaning." + meaning) + " " + w.t("credential.notRefetched"), "note") + "</div>")
+
+
+def regions_section(w, report, record):
+    regions = items(g(report, "regions"))
+    if not regions:
+        return ""
+    body = p(w.t("regions.intro"))
+    for r in regions:
+        body += '<div class="region"><h3>' + (w.v(r["region"]) + " · " if isinstance(g(r, "region"), str) else "") + profile_text(w, g(r, "profile")) + "</h3>"
+        body += facts([w.row("regions.digest", w.v(g(r, "profile", "digest"))), w.row("regions.document", w.label("regionDocument", g(r, "document")))])
+        requirements = items(g(r, "requirements"))
+        body += table(w, ["regions.party", "regions.part", "regions.source", "regions.level", "regions.recorded", "regions.achieved"], [[
+            party_heading(w, record, g(x, "partyId"), party_role(record, g(x, "partyId"))), w.label("part", g(x, "part")), w.label("source", g(x, "kind")),
+            w.label("level", g(x, "level")), w.label("regionStatus", g(x, "status")),
+            w.label("level", x["achievedLevel"]) if isinstance(g(x, "achievedLevel"), str) else w.t("value.none")] for x in requirements]) if requirements else p(w.t("regions.noRequirements"))
+        credentials = items(g(r, "credentials"))
+        if g(r, "document") == "VERIFIED":
+            body += ("<h4>" + w.t("regions.credentials") + "</h4>" + table(w, ["regions.party", "signing.stage", "credential.scheme", "credential.result"], [[
+                party_heading(w, record, g(c, "partyId"), party_role(record, g(c, "partyId"))), w.label("stage", g(c, "stage")), w.v(g(c, "scheme")),
+                w.label("trustList", g(c, "trustListResult"))] for c in credentials]) if credentials else p(w.t("regions.noCredentials")))
+        body += "</div>"
+    return section("regions", w.t("regions.heading"), body)
+
+
+def row_time(w, report, history, index):
+    heads = items(g(report, "anchors", "eventHeads"))
+    digest = g(history[index], "eventDigest")
+    own, start = -1, -1
+    for i in range(len(heads)):
+        if g(heads[i], "eventHash") == digest and own < 0:
+            own = i
+    if own >= 0:
+        start = own
+    else:
+        i = 0
+        while i < len(heads) and start < 0:
+            for j in range(index + 1, len(history)):
+                if g(heads[i], "eventHash") == g(history[j], "eventDigest") and g(heads[i], "hashMatches") is True:
+                    start = i
+                    break
+            i += 1
+    parts = []
+    head = heads[own] if own >= 0 else None
+    if head is not None and head.get("hashMatches") is True and isinstance(head.get("existedNoLaterThan"), str):
+        return w.t("time.direct", {"time": w.v(head["existedNoLaterThan"]), "tsa": w.v(first(g(head, "time", "tsa"), "")),
+                                   "assurance": w.label("assurance", first(head.get("assurance"), g(head, "time", "assurance"), ""))})
+    if head is not None and g(head, "time", "status") == "FAILED":
+        parts.append(w.t("time.failed"))
+    elif head is not None and head.get("hashMatches") is not True:
+        parts.append(w.t("time.hashMismatch"))
+    elif head is not None and g(head, "time", "status") == "VERIFIED":
+        parts.append(w.t("time.notCounted"))
+    best = None
+    if start >= 0:
+        for i in range(start, len(heads)):
+            h = heads[i]
+            if g(h, "hashMatches") is True and isinstance(g(h, "existedNoLaterThan"), str) and (best is None or h["existedNoLaterThan"] < best["existedNoLaterThan"]):
+                best = h
+    if best:
+        parts.append(w.t("time.chain", {"time": w.v(best["existedNoLaterThan"]), "event": w.v(best.get("eventId"))}))
+    elif isinstance(g(report, "anchors", "earliestIndependentTime"), str):
+        parts.append(w.t("time.record", {"time": w.v(report["anchors"]["earliestIndependentTime"])}))
+    else:
+        parts.append(w.t("time.none"))
+    return "<br>".join(parts)
+
+
+def event_details(w, record, row):
+    ident, kind = g(row, "objectId"), g(row, "kind")
+    lines = [w.t("chronology.eventFingerprint", {"digest": w.v(g(row, "eventDigest"))})]
+
+    def signatures(o):
+        for s in items(g(o, "partySignatures")):
+            lines.append(w.t("chronology.signature", {"party": party_heading(w, record, g(s, "partyId"), party_role(record, g(s, "partyId"))),
+                                                      "level": w.label("level", g(s, "level")), "ref": w.v(g(s, "evidenceRef"))}))
+    if kind == "AGREEMENT":
+        for a in items(record.get("agreements")):
+            if g(a, "id") == ident:
+                return w.t("event.agreement"), w.label("role", a.get("party")) + "<br>" + w.v(g(a, "actor", "id")), "<br>".join(lines)
+    if kind == "DELIVERY":
+        for d in items(record.get("deliveries")):
+            if g(d, "reference", "id") == ident:
+                ext = g(d, "extensions", "com.prooftask.delivery")
+                files = []
+                for item in items(ext.get("items") if is_object(ext) else None):
+                    for f in items(g(item, "files")):
+                        files.append(w.t("chronology.file", {"name": w.v(g(f, "name")), "digest": w.v(g(f, "sha256"))}))
+                lines.append(w.t("chronology.files") + "<br>" + "<br>".join(files) if files else w.t("chronology.manifest", {"digest": w.v(d.get("manifestDigest"))}))
+                signatures(d)
+                return (w.t("event.delivery", {"version": w.v(g(d, "reference", "version"))}),
+                        w.label("role", party_role(record, g(d, "actor", "partyId"))) + "<br>" + w.v(g(d, "actor", "id")), "<br>".join(lines))
+    if kind in ("DECISION", "EVALUATION"):
+        for d in items(record.get("decisions")):
+            if g(d, "reference", "id") == ident:
+                for c in items(d.get("criteria")):
+                    lines.append(w.t("chronology.criterion", {"criterion": w.v(g(c, "criterionId")), "verdict": w.label("verdict", g(c, "verdict"))}))
+                if isinstance(d.get("note"), str) and d["note"]:
+                    lines.append(w.t("chronology.reason", {"note": w.v(d["note"])}))
+                signatures(d)
+                return (w.t("event.decision", {"action": w.label("action", d.get("action"))}),
+                        w.label("role", party_role(record, g(d, "actor", "partyId"))) + "<br>" + w.v(g(d, "actor", "id")), "<br>".join(lines))
+    return w.t("event.other", {"kind": w.v(kind)}), w.t("value.none"), "<br>".join(lines)
+
+
+def chronology_section(w, report, record):
+    history = items(record.get("history"))
+    rows = []
+    for i, row in enumerate(history):
+        label, party, details = event_details(w, record, row)
+        rows.append([w.v(i + 1), label, party, w.v(g(row, "recordedAt")), details, row_time(w, report, history, i)])
+    return section("chronology", w.t("chronology.heading"), p(w.t("chronology.intro")) + table(w, [
+        "chronology.number", "chronology.event", "chronology.party", "chronology.recorderTime", "chronology.details", "chronology.independent"], rows))
+
+
+def identity_section(w, report):
+    actions = items(g(report, "actorEvidence"))
+    body = p(w.t("identity.authority"))
+    if not actions:
+        return section("identity", w.t("identity.heading"), body + p(w.t("identity.none")))
+    rows = []
+    for a in actions:
+        session = g(a, "sessionMethod")
+        method = [w.label("binding", g(a, "bindingMethod"))]
+        if isinstance(session, str):
+            method.append(w.t("identity.signIn", {"method": w.label("session", session)}))
+        if g(a, "stepUp") == "PASSKEY":
+            method.append(w.t("identity.passkey"))
+        if isinstance(g(a, "delegatedAction"), str):
+            method.append(w.t("identity.delegated", {"action": w.v(a["delegatedAction"])}))
+        binding = text_of(g(a, "bindingMethod"))
+        if isinstance(session, str) and "notProve.session." + session in TEXT["en"]:
+            key = "notProve.session." + session
+        elif "notProve.binding." + binding in TEXT["en"]:
+            key = "notProve.binding." + binding
+        else:
+            key = "notProve.binding.UNSPECIFIED"
+        limits = [w.t(key)]
+        if g(a, "stepUp") == "PASSKEY":
+            limits.append(w.t("notProve.passkey"))
+        rows.append([w.label("kind", g(a, "kind")) + "<br>" + w.v(g(a, "objectId")) + "<br>" + w.v(g(a, "recordedAt")) + ' <span class="note">' + w.t("time.recorderDeclared") + "</span>",
+                     w.v(g(a, "actorId")), w.v(g(a, "declaredBy")), "<br>".join(method), " ".join(limits)])
+    body += table(w, ["identity.action", "identity.account", "identity.declaredBy", "identity.method", "identity.notProve"], rows)
+    return section("identity", w.t("identity.heading"), body)
+
+
+def time_section(w, report):
+    a = g(report, "anchors")
+    body = p(w.t("times.meaning"))
+    if not is_object(a):
+        return section("times", w.t("times.heading"), body + p(w.t("times.none")))
+    if items(a.get("recordTimes")):
+        tokens = items(a.get("recordTimes"))
+    elif g(a, "time", "status") and g(a, "time", "status") != "NOT_PRESENT":
+        tokens = [a["time"]]
+    else:
+        tokens = []
+    body += table(w, ["times.status", "times.genTime", "times.latest", "times.tsa", "times.assurance", "times.revocation"], [[
+        w.label("tokenStatus", g(t, "status")), w.v(first(g(t, "genTime"), "")), w.v(first(g(t, "latestTime"), "")), w.v(first(g(t, "tsa"), "")),
+        w.label("assurance", first(g(t, "assurance"), "")), w.label("revocation", first(g(t, "revocation"), ""))] for t in tokens]) if tokens else p(w.t("times.noRecordToken"))
+    b = a.get("bitcoin")
+    body += facts([w.row("times.bitcoin", w.t("times.bitcoinVerified", {"height": w.v(b.get("height")), "time": w.v(b.get("blockTime"))})
+                         if g(b, "status") == "VERIFIED" else w.label("bitcoin", first(g(b, "status"), "NOT_PRESENT"))),
+                   w.row("times.earliest", w.v(a["earliestIndependentTime"]) if isinstance(a.get("earliestIndependentTime"), str) else w.t("times.notEstablished"))])
+    return section("times", w.t("times.heading"), body)
+
+
+def proofs_section(w, report):
+    rows = ["signature", "chain", "fingerprints", "timestamps"]
+    bitcoin = g(report, "anchors", "bitcoin", "status")
+    if bitcoin and bitcoin != "NOT_PRESENT":
+        rows.append("bitcoin")
+    if items(g(report, "credentials")):
+        rows.append("trustList")
+    if items(g(report, "regions")):
+        rows.append("regions")
+    return section("proofs", w.t("proofs.heading"), table(w, ["proofs.proof", "proofs.shows", "proofs.notShows"],
+                                                         [[w.t("proof." + r + ".name"), w.t("proof." + r + ".shows"), w.t("proof." + r + ".not")] for r in rows]))
+
+
+def verify_section(w, inp):
+    steps = [w.t("verify.obtain"), w.t("verify.tools", {"browser": w.v(PUBLIC_ORIGIN + "/audit/buyer-confirmed"), "cli": w.v(PUBLIC_ORIGIN + "/developers/verify-conformity.mjs"),
+                                                        "python": w.v("python -m prooftask.conformity")}),
+             w.t("verify.keys", {"bundle": w.v(PUBLIC_ORIGIN + "/.well-known/prooftask-trust-bundle.json"), "repository": w.v(SDK_REPOSITORY)}),
+             w.t("verify.run", {"node": w.v("node verify-conformity.mjs RECORD_FILE TRUST_FILE --statement=" + w.locale),
+                                "python": w.v("python -m prooftask.conformity --statement " + w.locale + " RECORD_FILE TRUST_FILE")}),
+             w.t("verify.expect", {"result": w.label("status", g(inp["report"], "status")), "fingerprint": w.v(first(inp["recordFingerprint"], ""))})]
+    return section("verify", w.t("verify.heading"), "<ol>" + "".join("<li>" + s + "</li>" for s in steps) + "</ol>")
+
+
+def limits_section(w, report):
+    listed = "".join("<li>" + w.t("limits." + k) + "</li>" for k in ("payment", "quality", "authority", "identity", "times", "copies", "opinion"))
+    reasons = "".join("<li>" + w.v(r) + "</li>" for r in items(g(report, "reasons")))
+    return section("limits", w.t("limits.heading"), "<ul>" + listed + "</ul>" + (p(w.t("limits.reasons")) + '<ul class="codes">' + reasons + "</ul>" if reasons else ""))
+
+
+def render_evidence_statement(report, record, record_fingerprint, checked_at, locale):
+    """The complete document for a report and the record it was verified from. Deterministic; no script, no external resource."""
+    w = Writer(locale)
+    report = first(report, {})
+    record = None if text_of(report.get("status")) == "INVALID" else record
+    inp = {"report": report, "record": record, "recordFingerprint": record_fingerprint, "checkedAt": checked_at}
+    main = header(w, inp)
+    if record:
+        main += (about(w, record) + agreement_section(w, report, record) + party_signing_section(w, report, record) + regions_section(w, report, record)
+                 + chronology_section(w, report, record) + identity_section(w, report) + time_section(w, report) + proofs_section(w, report)
+                 + verify_section(w, inp) + limits_section(w, report))
+    main += "<footer>" + p(w.t("footer.generated", {"schema": w.v(STATEMENT_SCHEMA)})) + "</footer>"
+    title = w.t("title") + (" · " + esc(text_of(g(record, "identity", "resultId"))) if record else "")
+    return ('<!doctype html>\n<html lang="' + w.locale + '" dir="' + ("rtl" if w.locale == "ar" else "ltr") + '">\n<head><meta charset="utf-8">'
+            + '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            + "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">"
+            + '<meta name="generator" content="' + STATEMENT_SCHEMA + '"><title>' + title + "</title><style>" + CSS + "</style></head>\n<body><main>\n" + main
+            + "</main></body>\n</html>\n")
+
+
+def _invalid(code):
+    return {"schema": "https://humanjudgment.org/ns/conformity-verification/1.0", "status": "INVALID", "closure": "NOT_ESTABLISHED",
+            "disclosures": {"disclosed": 0, "total": 0}, "reasons": [code]}
+
+
+def _resolved(artifact, trust):
+    if isinstance(artifact, str):
+        presentation, full = artifact, False
+    elif is_object(artifact) and artifact.get("schema") == PACKAGE:
+        entry = next((f for f in items(artifact.get("files")) if g(f, "path") == "record.sd-jwt"), None)
+        if entry is None:
+            return None, None
+        presentation, full = decode_utf8(b64url_decode(entry["data"])), True
+    else:
+        return None, None
+    record = verify_record_jwt(presentation, KeyPolicy(trust, weigh_revoked=True), full, {PRIVATE_CONTENT})[0]
+    return record, "sha256:" + hashlib.sha256(presentation.encode("utf-8")).hexdigest()
+
+
+def evidence_statement(artifact_bytes, trust, *, checked_at, locale="en", anchor_trust=None):
+    """Verify a record (a Conformity Package, a compact partial presentation, or a ProofTask result record file carrying a
+    Package) against the issuer keys `trust` (a Conformity issuer policy, or a ProofTask trust bundle with a `conformity`
+    member) and return `(status, html)`. An INVALID file yields a statement that shows none of its content."""
+    if not isinstance(trust, dict):
+        raise ValueError("RESULT_TRUST_REQUIRED")
+    policy = trust if "issuers" in trust else trust.get("conformity")
+    record, fingerprint = None, None
+    try:
+        text = decode_utf8(bytes(artifact_bytes))
+        artifact = parse_text(text, 17 * 1024 * 1024) if text.lstrip().startswith("{") else text.strip()
+        if is_object(artifact) and artifact.get("schema") in WRAPPERS:
+            artifact = artifact.get("record")
+        report = verify_artifact(artifact, policy, checked_at=checked_at, handlers={PRIVATE_CONTENT}, anchor_trust=anchor_trust)
+        if report.get("status") != "INVALID":
+            record, fingerprint = _resolved(artifact, policy)
+    except (Fail, InputError) as error:
+        report, record = _invalid(error.code if error.code in REASONS else "INVALID_CONFORMITY_INPUT"), None
+    except (KeyError, TypeError, AttributeError, IndexError, ValueError):
+        report, record = _invalid("INVALID_CONFORMITY_INPUT"), None
+    return report["status"], render_evidence_statement(report, record, fingerprint, checked_at, locale)

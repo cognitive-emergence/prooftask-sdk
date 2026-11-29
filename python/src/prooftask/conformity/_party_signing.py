@@ -51,6 +51,14 @@ def check_signing_members(record, language_tag, _demand):
                 _demand(s["stage"] == stage and entry is not None and entry["methodLevel"] is not None and s["partyId"] not in parties
                         and (stage == "AGREEMENT" or roles.get(s["partyId"]) == "SECOND_PARTY"), "INVALID_PARTY_SIGNATURE")
                 parties.add(s["partyId"])
+                credential = s.get("credential")
+                if credential is not None:
+                    c = credential["trustListCheck"]
+                    snapshot = c.get("snapshot")
+                    # A definite answer names its snapshot; an undetermined one says why; nothing is checked before its list was fetched.
+                    _demand(("reason" in c if c["result"] == "UNDETERMINED" else snapshot is not None)
+                            and (c["result"] != "QUALIFIED" or "reason" not in c)
+                            and (snapshot is None or snapshot["fetchedAt"] <= c["checkedAt"]), "INVALID_PARTY_CREDENTIAL")
 
     check(record["deliveries"], "AGREEMENT")
     check(record["decisions"], "ACCEPTANCE")
@@ -125,3 +133,89 @@ def party_signing_report(record):
         out["overall"] = overall
         rows.append(out)
     return {"partySigning": rows}
+
+
+_REGIONAL = ("PARTY_LOCATION", "GOVERNING_LAW", "TRANSACTION_TYPE")
+
+
+def credentials_report(record):
+    """Every party signature that claims a regional scheme, deliveries then decisions; ``evidenceRef`` links to ``partySigning``."""
+    out = []
+    for row in record["deliveries"] + record["decisions"]:
+        for s in row.get("partySignatures", []):
+            if "credential" not in s:
+                continue
+            c = s["credential"]["trustListCheck"]
+            entry = {"partyId": s["partyId"], "stage": s["stage"], "objectId": row["reference"]["id"], "evidenceRef": s["evidenceRef"],
+                     "scheme": s["credential"]["scheme"], "trustListResult": c["result"]}
+            if "reason" in c:
+                entry["reason"] = c["reason"]
+            entry["checkedAt"] = c["checkedAt"]
+            entry["checkedFor"] = c["checkedFor"]
+            if "snapshot" in c:
+                snap = c["snapshot"]
+                # The JSON reader keeps numbers as floats; the schema admits integers only, reported as integers.
+                copy = {k: snap[k] for k in ("ref", "source", "sequenceNumber", "issuedAt", "nextUpdate", "fetchedAt")}
+                copy["sequenceNumber"] = int(snap["sequenceNumber"])
+                if "memberList" in snap:
+                    member = snap["memberList"]
+                    copy["memberList"] = {"territory": member["territory"], "sequenceNumber": int(member["sequenceNumber"]), "digest": member["digest"]}
+                entry["snapshot"] = copy
+            out.append(entry)
+    return {"credentials": out} if out else {}
+
+
+def regional_profiles(record):
+    """The legal context profile, then each profile a location, governing-law or transaction-type source cites, each once."""
+    out = []
+
+    def add(p):
+        if p is not None and not any(x["id"] == p["id"] and x["version"] == p["version"] and x["digest"] == p["digest"] for x in out):
+            out.append({"id": p["id"], "version": p["version"], "digest": p["digest"]})
+    spec = record["specification"]
+    add(spec.get("legalContext", {}).get("jurisdictionProfile"))
+    for r in spec.get("signingRequirements", []):
+        for name in ("agreed", "recommended"):
+            for src in r.get(name, {}).get("sources", []):
+                if src["kind"] in _REGIONAL:
+                    add(src.get("profile"))
+    return out
+
+
+def regions_report(record, documents):
+    """What was recorded under each referenced regional profile's rules. Facts only; never "valid in" a region."""
+    refs = regional_profiles(record)
+    if not refs:
+        return {}
+    parties = party_signing_report(record).get("partySigning", [])
+    credentials = credentials_report(record).get("credentials", [])
+    regions = []
+    for ref in refs:
+        doc = documents(ref)
+        requirements = []
+        for r in record["specification"].get("signingRequirements", []):
+            for name, part in (("AGREED", r.get("agreed")), ("RECOMMENDED", r.get("recommended"))):
+                for src in (part or {}).get("sources", []):
+                    p = src.get("profile")
+                    if src["kind"] not in _REGIONAL or p is None or (p["id"], p["version"], p["digest"]) != (ref["id"], ref["version"], ref["digest"]):
+                        continue
+                    overall = next((x["overall"] for x in parties if x["partyId"] == r["partyId"]), None)
+                    entry = {"partyId": r["partyId"], "part": name, "kind": src["kind"], "level": src["level"]}
+                    if overall is not None and overall["status"] == "DETERMINED":
+                        entry["status"] = "MET" if _rank(overall["achievedLevel"]) >= _rank(src["level"]) else "NOT_MET"
+                        entry["achievedLevel"] = overall["achievedLevel"]
+                    else:
+                        entry["status"] = "NOT_DETERMINABLE"
+                    requirements.append(entry)
+        if doc is None:
+            regions.append({"profile": ref, "document": "REFERENCE_ONLY", "requirements": requirements})
+            continue
+        listed = doc.get("credentialSchemes") if isinstance(doc, dict) else None
+        schemes = [x.get("id") for x in listed if isinstance(x, dict) and isinstance(x.get("id"), str)] if isinstance(listed, list) else []
+        entry = {"profile": ref, "document": "VERIFIED"}
+        if isinstance(doc.get("region"), str):
+            entry["region"] = doc["region"]
+        entry["requirements"] = requirements
+        entry["credentials"] = [{k: c[k] for k in ("partyId", "stage", "evidenceRef", "scheme", "trustListResult")} for c in credentials if c["scheme"] in schemes]
+        regions.append(entry)
+    return {"regions": regions}

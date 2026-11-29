@@ -562,6 +562,9 @@
                 "evidenceRef": {
                   "type": "string",
                   "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "credential": {
+                  "$ref": "#/$defs/credential"
                 }
               }
             }
@@ -736,6 +739,9 @@
                 "evidenceRef": {
                   "type": "string",
                   "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "credential": {
+                  "$ref": "#/$defs/credential"
                 }
               }
             }
@@ -1428,6 +1434,129 @@
         "EXTERNAL_SIGNATURE",
         "QUALIFIED_SIGNATURE"
       ]
+    },
+    "credential": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scheme",
+        "trustListCheck"
+      ],
+      "properties": {
+        "scheme": {
+          "type": "string",
+          "maxLength": 41,
+          "pattern": "^[A-Z][A-Z0-9_]{1,40}$"
+        },
+        "trustListCheck": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "result",
+            "checkedAt",
+            "checkedFor"
+          ],
+          "properties": {
+            "result": {
+              "enum": [
+                "QUALIFIED",
+                "NOT_QUALIFIED",
+                "UNDETERMINED"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "maxLength": 81,
+              "pattern": "^[A-Z][A-Z0-9_]{1,80}$"
+            },
+            "checkedAt": {
+              "type": "string",
+              "maxLength": 24,
+              "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+            },
+            "checkedFor": {
+              "type": "string",
+              "maxLength": 24,
+              "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+            },
+            "snapshot": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "ref",
+                "source",
+                "sequenceNumber",
+                "issuedAt",
+                "nextUpdate",
+                "fetchedAt"
+              ],
+              "properties": {
+                "ref": {
+                  "type": "string",
+                  "maxLength": 71,
+                  "pattern": "^sha256:[a-f0-9]{64}$"
+                },
+                "source": {
+                  "type": "string",
+                  "maxLength": 500,
+                  "pattern": "^https://\\S+$"
+                },
+                "sequenceNumber": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "issuedAt": {
+                  "type": "string",
+                  "maxLength": 24,
+                  "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+                },
+                "nextUpdate": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 24,
+                      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "fetchedAt": {
+                  "type": "string",
+                  "maxLength": 24,
+                  "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+                },
+                "memberList": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "territory",
+                    "sequenceNumber",
+                    "digest"
+                  ],
+                  "properties": {
+                    "territory": {
+                      "type": "string",
+                      "maxLength": 2,
+                      "pattern": "^[A-Z]{2}$"
+                    },
+                    "sequenceNumber": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "digest": {
+                      "type": "string",
+                      "maxLength": 71,
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

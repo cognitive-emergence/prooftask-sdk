@@ -45,6 +45,7 @@ OPERATIONS: Dict[str, Dict[str, Any]] = {
     "respondProposal": {"operationId":"respondProposal","method":"POST","path":"/proposals/{id}/respond","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "updateProposal": {"operationId":"updateProposal","method":"POST","path":"/proposals/{id}/update","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "withdrawProposal": {"operationId":"withdrawProposal","method":"POST","path":"/proposals/{id}/withdraw","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+    "getSigningMethods": {"operationId":"getSigningMethods","method":"GET","path":"/signing-methods","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":[],"body":"none","status":200},
     "listUsableTemplates": {"operationId":"listUsableTemplates","method":"GET","path":"/templates","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":[],"body":"none","status":200},
     "getUsableTemplate": {"operationId":"getUsableTemplate","method":"GET","path":"/templates/{id}","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":["version"],"body":"none","status":200},
     "prepareTemplate": {"operationId":"prepareTemplate","method":"POST","path":"/templates/{id}/prepare","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
@@ -226,6 +227,10 @@ class GeneratedOperations:
     def withdraw_proposal(self, *, id: str, body: "T.ProposalWithdrawCommand", request_options: Optional[Dict[str, Any]] = None) -> "T.ProposalView":
         """POST /api/agents/v1/proposals/{id}/withdraw (withdrawProposal)"""
         return self._call("withdrawProposal", {"id": id, "body": body}, request_options)
+
+    def get_signing_methods(self, *, request_options: Optional[Dict[str, Any]] = None) -> "T.SigningMethods":
+        """GET /api/agents/v1/signing-methods (getSigningMethods)"""
+        return self._call("getSigningMethods", {}, request_options)
 
     def list_usable_templates(self, *, request_options: Optional[Dict[str, Any]] = None) -> "T.TemplateList":
         """GET /api/agents/v1/templates (listUsableTemplates)"""
