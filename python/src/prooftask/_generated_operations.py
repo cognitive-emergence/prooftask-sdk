@@ -24,6 +24,7 @@ OPERATIONS: Dict[str, Dict[str, Any]] = {
     "getCheckUsage": {"operationId":"getCheckUsage","method":"GET","path":"/projects/{id}/check-usage","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "listChecks": {"operationId":"listChecks","method":"GET","path":"/projects/{id}/checks","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "runChecks": {"operationId":"runChecks","method":"POST","path":"/projects/{id}/checks","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+    "previewChecks": {"operationId":"previewChecks","method":"POST","path":"/projects/{id}/checks/preview","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "getCheck": {"operationId":"getCheck","method":"GET","path":"/projects/{id}/checks/{checkId}","basePath":"/api/agents/v1","auth":True,"pathParams":["id","checkId"],"queryParams":[],"body":"none","status":200},
     "raiseConcern": {"operationId":"raiseConcern","method":"POST","path":"/projects/{id}/concern","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "requestDateRevision": {"operationId":"requestDateRevision","method":"POST","path":"/projects/{id}/date-revision","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
@@ -33,6 +34,7 @@ OPERATIONS: Dict[str, Dict[str, Any]] = {
     "requestResultIssuance": {"operationId":"requestResultIssuance","method":"POST","path":"/projects/{id}/issue-record","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "getPrivateContent": {"operationId":"getPrivateContent","method":"GET","path":"/projects/{id}/private-content","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "getRecord": {"operationId":"getRecord","method":"GET","path":"/projects/{id}/record","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+    "getRelatedAgreements": {"operationId":"getRelatedAgreements","method":"GET","path":"/projects/{id}/related","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "respondToTerms": {"operationId":"respondToTerms","method":"POST","path":"/projects/{id}/respond","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "reviewDelivery": {"operationId":"reviewDelivery","method":"POST","path":"/projects/{id}/review","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "getStatus": {"operationId":"getStatus","method":"POST","path":"/projects/{id}/status","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
@@ -144,6 +146,10 @@ class GeneratedOperations:
         """POST /api/agents/v1/projects/{id}/checks (runChecks)"""
         return self._call("runChecks", {"id": id, "body": body}, request_options)
 
+    def preview_checks(self, *, id: str, body: "T.CheckPreviewRequest", request_options: Optional[Dict[str, Any]] = None) -> "T.CheckPreview":
+        """POST /api/agents/v1/projects/{id}/checks/preview (previewChecks)"""
+        return self._call("previewChecks", {"id": id, "body": body}, request_options)
+
     def get_check(self, *, id: str, check_id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.CheckRead":
         """GET /api/agents/v1/projects/{id}/checks/{checkId} (getCheck)"""
         return self._call("getCheck", {"id": id, "checkId": check_id}, request_options)
@@ -179,6 +185,10 @@ class GeneratedOperations:
     def get_record(self, *, id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.ResultRecordFile":
         """GET /api/agents/v1/projects/{id}/record (getRecord)"""
         return self._call("getRecord", {"id": id}, request_options)
+
+    def get_related_agreements(self, *, id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.RelatedAgreements":
+        """GET /api/agents/v1/projects/{id}/related (getRelatedAgreements)"""
+        return self._call("getRelatedAgreements", {"id": id}, request_options)
 
     def respond_to_terms(self, *, id: str, body: "T.RespondCommand", request_options: Optional[Dict[str, Any]] = None) -> "T.ProjectView":
         """POST /api/agents/v1/projects/{id}/respond (respondToTerms)"""

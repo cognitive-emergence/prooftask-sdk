@@ -27,7 +27,7 @@ class AgentCapabilitiesChecks(TypedDict):
     action: "Literal[\"RUN_CHECKS\"]"
     automaticAcceptance: "Literal[False]"
     available: "Literal[True]"
-    maxInputBytes: "Literal[1048576]"
+    maxInputBytes: "int"
     pricing: "Literal[\"OBSERVATION_ONLY\"]"
 
 
@@ -117,11 +117,29 @@ class AutomationDecision(TypedDict):
     submissionId: "Union[str, None]"
 
 
-class AutomationJob(TypedDict):
+class AutomationDecisionDetail(TypedDict):
+    action: "Literal[\"ACCEPT\", \"REQUEST_CHANGES\", \"REQUEST_EVIDENCE\", \"REJECT\"]"
+    criteria: "List[AutomationDecisionDetailCriteriaItem]"
+    nextAction: "str"
+    reason: "str"
+    reviewId: "str"
+
+
+class AutomationDecisionDetailCriteriaItem(TypedDict):
+    criterionId: "str"
+    note: "str"
+    verdict: "Literal[\"MET\", \"NEEDS_CHANGES\", \"NOT_MET\", \"UNDETERMINED\"]"
+
+
+class _AutomationJobRequired(TypedDict):
     id: "str"
     prepared: "AutomationJobPrepared"
     submitted: "bool"
     workflowReference: "str"
+
+class AutomationJob(_AutomationJobRequired, total=False):
+    stale: "bool"
+    staleness: "Union[AutomationJobStaleness, None]"
 
 
 class AutomationJobPrepared(TypedDict):
@@ -139,6 +157,16 @@ class AutomationJobInput(TypedDict):
 AutomationJobList = List["AutomationJobStatus"]
 
 
+class AutomationJobStaleness(TypedDict):
+    currentAutomationRevision: "int"
+    currentEventHash: "str"
+    instruction: "str"
+    nextAction: "Literal[\"PREPARE_NEW_JOB\"]"
+    reasons: "List[Literal[\"PROJECT_HEAD_MOVED\", \"AUTOMATION_REVISION_MOVED\"]]"
+    savedAutomationRevision: "int"
+    savedEventHash: "str"
+
+
 class _AutomationJobStatusRequired(TypedDict):
     appliesToSavedSubmission: "bool"
     createdAt: "str"
@@ -152,6 +180,9 @@ class _AutomationJobStatusRequired(TypedDict):
 
 class AutomationJobStatus(_AutomationJobStatusRequired, total=False):
     continuation: "AutomationContinuation"
+    decisionDetail: "Union[AutomationDecisionDetail, None]"
+    stale: "bool"
+    staleness: "Union[AutomationJobStaleness, None]"
 
 
 class BlockedAction(TypedDict):
@@ -160,6 +191,12 @@ class BlockedAction(TypedDict):
     nextAction: "Literal[\"WAIT_FOR_HUMAN\"]"
     reason: "str"
     requiredHumanAction: "str"
+
+
+class ChainMatch(TypedDict):
+    matched: "Literal[\"AGREEMENT\", \"RESULT_RECORD\"]"
+    role: "Literal[\"BUYER\", \"SUPPLIER\"]"
+    taskId: "str"
 
 
 class CheckActor(TypedDict):
@@ -237,8 +274,21 @@ class CheckEvidenceRequestRunsItemMaterialsOption1Item(TypedDict):
 
 
 class CheckExecution(TypedDict):
+    reference: "CheckExecutionReference"
     replayed: "bool"
     run: "CheckRun"
+
+
+class CheckExecutionReference(TypedDict):
+    digest: "str"
+    id: "str"
+
+
+class CheckFileResult(TypedDict):
+    evidence: "File"
+    observed: "Any"
+    outcome: "Literal[\"PASS\", \"FAIL\", \"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\", \"EXECUTION_FAILED\"]"
+    reason: "str"
 
 
 class CheckList(TypedDict):
@@ -260,6 +310,41 @@ class CheckListItemsItemReference(TypedDict):
     id: "str"
 
 
+class CheckPreview(TypedDict):
+    agreementDigest: "str"
+    assurance: "Literal[\"RULE_INPUT_DIGESTS_CHECKED_NOT_INDEPENDENT_MEASUREMENTS\"]"
+    automaticAcceptance: "Literal[False]"
+    checkerVersion: "Literal[\"prooftask.builtin-json-checker/v1\"]"
+    effect: "Literal[\"PREVIEW_ONLY_NOT_RECORDED\"]"
+    evaluatedAt: "str"
+    freshnessMeasuredFrom: "CheckPreviewFreshnessMeasuredFrom"
+    projectId: "str"
+    results: "List[CheckResult]"
+    rulesDigest: "str"
+    subject: "Literal[\"UNSUBMITTED_FILES\"]"
+
+
+class CheckPreviewFreshnessMeasuredFrom(TypedDict):
+    at: "str"
+    basis: "Literal[\"PREVIEW_REQUEST_TIME\"]"
+
+
+class CheckPreviewRequest(TypedDict):
+    agreementDigest: "str"
+    items: "List[CheckPreviewRequestItemsItem]"
+    materials: "List[CheckPreviewRequestMaterialsItem]"
+
+
+class CheckPreviewRequestItemsItem(TypedDict):
+    criterionId: "str"
+    files: "List[File]"
+
+
+class CheckPreviewRequestMaterialsItem(TypedDict):
+    content: "str"
+    reference: "str"
+
+
 class CheckRead(TypedDict):
     currentSubmission: "bool"
     run: "CheckRun"
@@ -278,13 +363,16 @@ class CheckRequestMaterialsItem(TypedDict):
     reference: "str"
 
 
-class CheckResult(TypedDict):
+class _CheckResultRequired(TypedDict):
     checkerVersion: "Literal[\"prooftask.builtin-json-checker/v1\"]"
     criterionId: "str"
     evidence: "Union[File, None]"
     observed: "Any"
     outcome: "Literal[\"PASS\", \"FAIL\", \"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\", \"EXECUTION_FAILED\"]"
     reason: "str"
+
+class CheckResult(_CheckResultRequired, total=False):
+    files: "List[CheckFileResult]"
 
 
 class CheckRun(TypedDict):
@@ -494,6 +582,7 @@ class CreateDraft(_CreateDraftRequired, total=False):
     recipientActorId: "str"
     recipientReference: "str"
     references: "List[str]"
+    relatedReferences: "List[Dict[str, Any]]"
     schema: "Literal[\"prooftask.agreement-draft/v1\"]"
     scope: "str"
     signing: "CreateDraftSigning"
@@ -507,7 +596,7 @@ class CreateDraft(_CreateDraftRequired, total=False):
 
 
 class CreateDraftCriteriaItem(TypedDict, total=False):
-    check: "Union[CreateDraftCriteriaItemCheckOption1, CreateDraftCriteriaItemCheckOption2, CreateDraftCriteriaItemCheckOption3, CreateDraftCriteriaItemCheckOption4]"
+    check: "Union[CreateDraftCriteriaItemCheckOption1, CreateDraftCriteriaItemCheckOption2, CreateDraftCriteriaItemCheckOption3, CreateDraftCriteriaItemCheckOption4, CreateDraftCriteriaItemCheckOption5, CreateDraftCriteriaItemCheckOption6, CreateDraftCriteriaItemCheckOption7, CreateDraftCriteriaItemCheckOption8, CreateDraftCriteriaItemCheckOption9, CreateDraftCriteriaItemCheckOption10, CreateDraftCriteriaItemCheckOption11]"
     evidenceRequired: "str"
     hint: "str"
     id: "str"
@@ -601,6 +690,68 @@ class CreateDraftCriteriaItemCheckOption4(TypedDict):
     schema: "Literal[\"prooftask.check-rule/v1\"]"
 
 
+class CreateDraftCriteriaItemCheckOption5(TypedDict):
+    input: "CreateDraftCriteriaItemCheckOption5Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
+class CreateDraftCriteriaItemCheckOption6(TypedDict):
+    format: "Literal[\"STRING\", \"EMAIL\", \"HTTPS_URL\", \"UUID\", \"UTC_TIMESTAMP\", \"OBJECT\", \"ARRAY\"]"
+    input: "CreateDraftCriteriaItemCheckOption6Input"
+    kind: "Literal[\"FORMAT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class CreateDraftCriteriaItemCheckOption7(TypedDict):
+    input: "CreateDraftCriteriaItemCheckOption7Input"
+    kind: "Literal[\"FRESHNESS\"]"
+    maxAgeSeconds: "int"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class CreateDraftCriteriaItemCheckOption8(TypedDict):
+    input: "CreateDraftCriteriaItemCheckOption8Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class CreateDraftCriteriaItemCheckOption9(TypedDict):
+    input: "CreateDraftCriteriaItemCheckOption9Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class CreateDraftCriteriaItemCheckOption10(TypedDict):
+    input: "CreateDraftCriteriaItemCheckOption10Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class CreateDraftCriteriaItemCheckOption11(TypedDict):
+    input: "CreateDraftCriteriaItemCheckOption11Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
 class CreateDraftLegalContextContract(TypedDict, total=False):
     basis: "Literal[\"STANDALONE_AGREEMENT\", \"EXISTING_CONTRACT\"]"
     reference: "str"
@@ -633,7 +784,7 @@ class _CreateDraftTemplateBindingTemplateRequired(TypedDict):
     criteria: "List[CreateDraftTemplateBindingTemplateCriteriaItem]"
     digest: "str"
     industries: "List[str]"
-    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"custom\"]"
+    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"knowledge-assistant\", \"automation-system\", \"ai-content-pipeline\", \"data-list\", \"system-implementation\", \"integration-migration\", \"data-dashboard\", \"custom\"]"
     schema: "Literal[\"prooftask.result-template/v1\"]"
     scope: "str"
     templateId: "str"
@@ -683,6 +834,44 @@ class CreateDraftCriteriaItemCheckOption3Input(TypedDict):
     pointer: "str"
 
 
+class CreateDraftCriteriaItemCheckOption5Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CreateDraftCriteriaItemCheckOption6Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CreateDraftCriteriaItemCheckOption7Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CreateDraftCriteriaItemCheckOption8Input(TypedDict):
+    fileName: "str"
+    pointer: "str"
+
+
+class CreateDraftCriteriaItemCheckOption9Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CreateDraftCriteriaItemCheckOption10Input(TypedDict):
+    fileName: "str"
+
+
+class CreateDraftCriteriaItemCheckOption11Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+
+
 class _CreateDraftLegalContextTransactionContextDisputeResolutionRequired(TypedDict):
     forum: "str"
     method: "Literal[\"COURT\", \"ARBITRATION\"]"
@@ -704,7 +893,7 @@ class _CreateDraftTemplateBindingTemplateCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class CreateDraftTemplateBindingTemplateCriteriaItem(_CreateDraftTemplateBindingTemplateCriteriaItemRequired, total=False):
-    check: "Union[CreateDraftTemplateBindingTemplateCriteriaItemCheckOption1, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption2, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption3, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption4]"
+    check: "Union[CreateDraftTemplateBindingTemplateCriteriaItemCheckOption1, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption2, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption3, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption4, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption5, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption6, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption7, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption8, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption9, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption10, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption11]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -733,7 +922,7 @@ class _CreateDraftTemplateBindingTranslationCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class CreateDraftTemplateBindingTranslationCriteriaItem(_CreateDraftTemplateBindingTranslationCriteriaItemRequired, total=False):
-    check: "Union[CreateDraftTemplateBindingTranslationCriteriaItemCheckOption1, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption2, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption3, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption4]"
+    check: "Union[CreateDraftTemplateBindingTranslationCriteriaItemCheckOption1, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption2, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption3, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption4, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption5, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption6, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption7, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption8, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption9, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption10, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption11]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -780,6 +969,68 @@ class CreateDraftTemplateBindingTemplateCriteriaItemCheckOption4(TypedDict):
     schema: "Literal[\"prooftask.check-rule/v1\"]"
 
 
+class CreateDraftTemplateBindingTemplateCriteriaItemCheckOption5(TypedDict):
+    input: "CreateDraftTemplateBindingTemplateCriteriaItemCheckOption5Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
+class CreateDraftTemplateBindingTemplateCriteriaItemCheckOption6(TypedDict):
+    format: "Literal[\"STRING\", \"EMAIL\", \"HTTPS_URL\", \"UUID\", \"UTC_TIMESTAMP\", \"OBJECT\", \"ARRAY\"]"
+    input: "CreateDraftTemplateBindingTemplateCriteriaItemCheckOption6Input"
+    kind: "Literal[\"FORMAT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class CreateDraftTemplateBindingTemplateCriteriaItemCheckOption7(TypedDict):
+    input: "CreateDraftTemplateBindingTemplateCriteriaItemCheckOption7Input"
+    kind: "Literal[\"FRESHNESS\"]"
+    maxAgeSeconds: "int"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class CreateDraftTemplateBindingTemplateCriteriaItemCheckOption8(TypedDict):
+    input: "CreateDraftTemplateBindingTemplateCriteriaItemCheckOption8Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class CreateDraftTemplateBindingTemplateCriteriaItemCheckOption9(TypedDict):
+    input: "CreateDraftTemplateBindingTemplateCriteriaItemCheckOption9Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class CreateDraftTemplateBindingTemplateCriteriaItemCheckOption10(TypedDict):
+    input: "CreateDraftTemplateBindingTemplateCriteriaItemCheckOption10Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class CreateDraftTemplateBindingTemplateCriteriaItemCheckOption11(TypedDict):
+    input: "CreateDraftTemplateBindingTemplateCriteriaItemCheckOption11Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
 class CreateDraftTemplateBindingTemplateProvenanceCreditsItem(TypedDict):
     author: "str"
     digest: "str"
@@ -818,6 +1069,68 @@ class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption4(TypedDict):
     schema: "Literal[\"prooftask.check-rule/v1\"]"
 
 
+class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption5(TypedDict):
+    input: "CreateDraftTemplateBindingTranslationCriteriaItemCheckOption5Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
+class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption6(TypedDict):
+    format: "Literal[\"STRING\", \"EMAIL\", \"HTTPS_URL\", \"UUID\", \"UTC_TIMESTAMP\", \"OBJECT\", \"ARRAY\"]"
+    input: "CreateDraftTemplateBindingTranslationCriteriaItemCheckOption6Input"
+    kind: "Literal[\"FORMAT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption7(TypedDict):
+    input: "CreateDraftTemplateBindingTranslationCriteriaItemCheckOption7Input"
+    kind: "Literal[\"FRESHNESS\"]"
+    maxAgeSeconds: "int"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption8(TypedDict):
+    input: "CreateDraftTemplateBindingTranslationCriteriaItemCheckOption8Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption9(TypedDict):
+    input: "CreateDraftTemplateBindingTranslationCriteriaItemCheckOption9Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption10(TypedDict):
+    input: "CreateDraftTemplateBindingTranslationCriteriaItemCheckOption10Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption11(TypedDict):
+    input: "CreateDraftTemplateBindingTranslationCriteriaItemCheckOption11Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
 class CreateDraftTemplateBindingTemplateCriteriaItemCheckOption1Input(TypedDict):
     fileName: "str"
     pointer: "str"
@@ -833,6 +1146,44 @@ class CreateDraftTemplateBindingTemplateCriteriaItemCheckOption3Input(TypedDict)
     pointer: "str"
 
 
+class CreateDraftTemplateBindingTemplateCriteriaItemCheckOption5Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CreateDraftTemplateBindingTemplateCriteriaItemCheckOption6Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CreateDraftTemplateBindingTemplateCriteriaItemCheckOption7Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CreateDraftTemplateBindingTemplateCriteriaItemCheckOption8Input(TypedDict):
+    fileName: "str"
+    pointer: "str"
+
+
+class CreateDraftTemplateBindingTemplateCriteriaItemCheckOption9Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CreateDraftTemplateBindingTemplateCriteriaItemCheckOption10Input(TypedDict):
+    fileName: "str"
+
+
+class CreateDraftTemplateBindingTemplateCriteriaItemCheckOption11Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+
+
 class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption1Input(TypedDict):
     fileName: "str"
     pointer: "str"
@@ -846,6 +1197,44 @@ class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption2Input(TypedDi
 class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption3Input(TypedDict):
     fileName: "str"
     pointer: "str"
+
+
+class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption5Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption6Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption7Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption8Input(TypedDict):
+    fileName: "str"
+    pointer: "str"
+
+
+class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption9Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption10Input(TypedDict):
+    fileName: "str"
+
+
+class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption11Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
 
 
 class _CreateProjectRequired(TypedDict):
@@ -914,7 +1303,7 @@ class _CreateProjectTemplateBindingTemplateRequired(TypedDict):
     criteria: "List[CreateProjectTemplateBindingTemplateCriteriaItem]"
     digest: "str"
     industries: "List[str]"
-    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"custom\"]"
+    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"knowledge-assistant\", \"automation-system\", \"ai-content-pipeline\", \"data-list\", \"system-implementation\", \"integration-migration\", \"data-dashboard\", \"custom\"]"
     schema: "Literal[\"prooftask.result-template/v1\"]"
     scope: "str"
     templateId: "str"
@@ -948,7 +1337,7 @@ class _CreateProjectTemplateBindingTemplateCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class CreateProjectTemplateBindingTemplateCriteriaItem(_CreateProjectTemplateBindingTemplateCriteriaItemRequired, total=False):
-    check: "Union[CreateProjectTemplateBindingTemplateCriteriaItemCheckOption1, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption2, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption3, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption4]"
+    check: "Union[CreateProjectTemplateBindingTemplateCriteriaItemCheckOption1, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption2, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption3, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption4, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption5, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption6, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption7, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption8, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption9, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption10, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption11]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -977,7 +1366,7 @@ class _CreateProjectTemplateBindingTranslationCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class CreateProjectTemplateBindingTranslationCriteriaItem(_CreateProjectTemplateBindingTranslationCriteriaItemRequired, total=False):
-    check: "Union[CreateProjectTemplateBindingTranslationCriteriaItemCheckOption1, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption2, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption3, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption4]"
+    check: "Union[CreateProjectTemplateBindingTranslationCriteriaItemCheckOption1, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption2, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption3, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption4, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption5, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption6, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption7, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption8, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption9, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption10, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption11]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -1024,6 +1413,68 @@ class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption4(TypedDict):
     schema: "Literal[\"prooftask.check-rule/v1\"]"
 
 
+class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption5(TypedDict):
+    input: "CreateProjectTemplateBindingTemplateCriteriaItemCheckOption5Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
+class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption6(TypedDict):
+    format: "Literal[\"STRING\", \"EMAIL\", \"HTTPS_URL\", \"UUID\", \"UTC_TIMESTAMP\", \"OBJECT\", \"ARRAY\"]"
+    input: "CreateProjectTemplateBindingTemplateCriteriaItemCheckOption6Input"
+    kind: "Literal[\"FORMAT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption7(TypedDict):
+    input: "CreateProjectTemplateBindingTemplateCriteriaItemCheckOption7Input"
+    kind: "Literal[\"FRESHNESS\"]"
+    maxAgeSeconds: "int"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption8(TypedDict):
+    input: "CreateProjectTemplateBindingTemplateCriteriaItemCheckOption8Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption9(TypedDict):
+    input: "CreateProjectTemplateBindingTemplateCriteriaItemCheckOption9Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption10(TypedDict):
+    input: "CreateProjectTemplateBindingTemplateCriteriaItemCheckOption10Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption11(TypedDict):
+    input: "CreateProjectTemplateBindingTemplateCriteriaItemCheckOption11Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
 class CreateProjectTemplateBindingTemplateProvenanceCreditsItem(TypedDict):
     author: "str"
     digest: "str"
@@ -1062,6 +1513,68 @@ class CreateProjectTemplateBindingTranslationCriteriaItemCheckOption4(TypedDict)
     schema: "Literal[\"prooftask.check-rule/v1\"]"
 
 
+class CreateProjectTemplateBindingTranslationCriteriaItemCheckOption5(TypedDict):
+    input: "CreateProjectTemplateBindingTranslationCriteriaItemCheckOption5Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
+class CreateProjectTemplateBindingTranslationCriteriaItemCheckOption6(TypedDict):
+    format: "Literal[\"STRING\", \"EMAIL\", \"HTTPS_URL\", \"UUID\", \"UTC_TIMESTAMP\", \"OBJECT\", \"ARRAY\"]"
+    input: "CreateProjectTemplateBindingTranslationCriteriaItemCheckOption6Input"
+    kind: "Literal[\"FORMAT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class CreateProjectTemplateBindingTranslationCriteriaItemCheckOption7(TypedDict):
+    input: "CreateProjectTemplateBindingTranslationCriteriaItemCheckOption7Input"
+    kind: "Literal[\"FRESHNESS\"]"
+    maxAgeSeconds: "int"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class CreateProjectTemplateBindingTranslationCriteriaItemCheckOption8(TypedDict):
+    input: "CreateProjectTemplateBindingTranslationCriteriaItemCheckOption8Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class CreateProjectTemplateBindingTranslationCriteriaItemCheckOption9(TypedDict):
+    input: "CreateProjectTemplateBindingTranslationCriteriaItemCheckOption9Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class CreateProjectTemplateBindingTranslationCriteriaItemCheckOption10(TypedDict):
+    input: "CreateProjectTemplateBindingTranslationCriteriaItemCheckOption10Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class CreateProjectTemplateBindingTranslationCriteriaItemCheckOption11(TypedDict):
+    input: "CreateProjectTemplateBindingTranslationCriteriaItemCheckOption11Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
 class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption1Input(TypedDict):
     fileName: "str"
     pointer: "str"
@@ -1075,6 +1588,44 @@ class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption2Input(TypedDic
 class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption3Input(TypedDict):
     fileName: "str"
     pointer: "str"
+
+
+class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption5Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption6Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption7Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption8Input(TypedDict):
+    fileName: "str"
+    pointer: "str"
+
+
+class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption9Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption10Input(TypedDict):
+    fileName: "str"
+
+
+class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption11Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
 
 
 class CreateProjectTemplateBindingTranslationCriteriaItemCheckOption1Input(TypedDict):
@@ -1092,6 +1643,44 @@ class CreateProjectTemplateBindingTranslationCriteriaItemCheckOption3Input(Typed
     pointer: "str"
 
 
+class CreateProjectTemplateBindingTranslationCriteriaItemCheckOption5Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CreateProjectTemplateBindingTranslationCriteriaItemCheckOption6Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CreateProjectTemplateBindingTranslationCriteriaItemCheckOption7Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CreateProjectTemplateBindingTranslationCriteriaItemCheckOption8Input(TypedDict):
+    fileName: "str"
+    pointer: "str"
+
+
+class CreateProjectTemplateBindingTranslationCriteriaItemCheckOption9Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CreateProjectTemplateBindingTranslationCriteriaItemCheckOption10Input(TypedDict):
+    fileName: "str"
+
+
+class CreateProjectTemplateBindingTranslationCriteriaItemCheckOption11Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+
+
 class CreateProposal(TypedDict):
     expectedVersion: "Literal[0]"
     recipientActorId: "str"
@@ -1106,7 +1695,7 @@ class _CriterionRequired(TypedDict):
     requirement: "str"
 
 class Criterion(_CriterionRequired, total=False):
-    check: "Union[CriterionCheckOption1, CriterionCheckOption2, CriterionCheckOption3, CriterionCheckOption4]"
+    check: "Union[CriterionCheckOption1, CriterionCheckOption2, CriterionCheckOption3, CriterionCheckOption4, CriterionCheckOption5, CriterionCheckOption6, CriterionCheckOption7, CriterionCheckOption8, CriterionCheckOption9, CriterionCheckOption10, CriterionCheckOption11]"
     ext: "Dict[str, Any]"
     referenceIds: "List[str]"
 
@@ -1143,6 +1732,68 @@ class CriterionCheckOption4(TypedDict):
     schema: "Literal[\"prooftask.check-rule/v1\"]"
 
 
+class CriterionCheckOption5(TypedDict):
+    input: "CriterionCheckOption5Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
+class CriterionCheckOption6(TypedDict):
+    format: "Literal[\"STRING\", \"EMAIL\", \"HTTPS_URL\", \"UUID\", \"UTC_TIMESTAMP\", \"OBJECT\", \"ARRAY\"]"
+    input: "CriterionCheckOption6Input"
+    kind: "Literal[\"FORMAT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class CriterionCheckOption7(TypedDict):
+    input: "CriterionCheckOption7Input"
+    kind: "Literal[\"FRESHNESS\"]"
+    maxAgeSeconds: "int"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class CriterionCheckOption8(TypedDict):
+    input: "CriterionCheckOption8Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class CriterionCheckOption9(TypedDict):
+    input: "CriterionCheckOption9Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class CriterionCheckOption10(TypedDict):
+    input: "CriterionCheckOption10Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class CriterionCheckOption11(TypedDict):
+    input: "CriterionCheckOption11Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
 class CriterionCheckOption1Input(TypedDict):
     fileName: "str"
     pointer: "str"
@@ -1156,6 +1807,44 @@ class CriterionCheckOption2Input(TypedDict):
 class CriterionCheckOption3Input(TypedDict):
     fileName: "str"
     pointer: "str"
+
+
+class CriterionCheckOption5Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CriterionCheckOption6Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CriterionCheckOption7Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CriterionCheckOption8Input(TypedDict):
+    fileName: "str"
+    pointer: "str"
+
+
+class CriterionCheckOption9Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class CriterionCheckOption10Input(TypedDict):
+    fileName: "str"
+
+
+class CriterionCheckOption11Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
 
 
 class _DateRevisionRequired(TypedDict):
@@ -1375,6 +2064,17 @@ class NextAction(_NextActionRequired, total=False):
 class NextActionHumanHandoff(TypedDict):
     at: "str"
     revision: "int"
+
+
+class _NextAgreementStartRequired(TypedDict):
+    basis: "Literal[\"AGREEMENT\", \"RESULT_RECORD\"]"
+    buyerName: "str"
+    providerName: "str"
+    reference: "RelatedReference"
+    role: "Literal[\"BUYER\", \"SUPPLIER\"]"
+
+class NextAgreementStart(_NextAgreementStartRequired, total=False):
+    counterparty: "str"
 
 
 class NonceRequest(TypedDict):
@@ -1733,7 +2433,7 @@ class _ProposalTermsTemplateBindingTemplateRequired(TypedDict):
     criteria: "List[ProposalTermsTemplateBindingTemplateCriteriaItem]"
     digest: "str"
     industries: "List[str]"
-    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"custom\"]"
+    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"knowledge-assistant\", \"automation-system\", \"ai-content-pipeline\", \"data-list\", \"system-implementation\", \"integration-migration\", \"data-dashboard\", \"custom\"]"
     schema: "Literal[\"prooftask.result-template/v1\"]"
     scope: "str"
     templateId: "str"
@@ -1767,7 +2467,7 @@ class _ProposalTermsTemplateBindingTemplateCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class ProposalTermsTemplateBindingTemplateCriteriaItem(_ProposalTermsTemplateBindingTemplateCriteriaItemRequired, total=False):
-    check: "Union[ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption1, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption2, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption3, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption4]"
+    check: "Union[ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption1, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption2, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption3, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption4, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption5, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption6, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption7, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption8, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption9, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption10, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption11]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -1796,7 +2496,7 @@ class _ProposalTermsTemplateBindingTranslationCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class ProposalTermsTemplateBindingTranslationCriteriaItem(_ProposalTermsTemplateBindingTranslationCriteriaItemRequired, total=False):
-    check: "Union[ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption1, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption2, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption3, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption4]"
+    check: "Union[ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption1, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption2, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption3, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption4, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption5, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption6, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption7, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption8, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption9, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption10, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption11]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -1843,6 +2543,68 @@ class ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption4(TypedDict):
     schema: "Literal[\"prooftask.check-rule/v1\"]"
 
 
+class ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption5(TypedDict):
+    input: "ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption5Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
+class ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption6(TypedDict):
+    format: "Literal[\"STRING\", \"EMAIL\", \"HTTPS_URL\", \"UUID\", \"UTC_TIMESTAMP\", \"OBJECT\", \"ARRAY\"]"
+    input: "ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption6Input"
+    kind: "Literal[\"FORMAT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption7(TypedDict):
+    input: "ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption7Input"
+    kind: "Literal[\"FRESHNESS\"]"
+    maxAgeSeconds: "int"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption8(TypedDict):
+    input: "ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption8Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption9(TypedDict):
+    input: "ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption9Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption10(TypedDict):
+    input: "ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption10Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption11(TypedDict):
+    input: "ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption11Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
 class ProposalTermsTemplateBindingTemplateProvenanceCreditsItem(TypedDict):
     author: "str"
     digest: "str"
@@ -1881,6 +2643,68 @@ class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption4(TypedDict)
     schema: "Literal[\"prooftask.check-rule/v1\"]"
 
 
+class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption5(TypedDict):
+    input: "ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption5Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
+class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption6(TypedDict):
+    format: "Literal[\"STRING\", \"EMAIL\", \"HTTPS_URL\", \"UUID\", \"UTC_TIMESTAMP\", \"OBJECT\", \"ARRAY\"]"
+    input: "ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption6Input"
+    kind: "Literal[\"FORMAT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption7(TypedDict):
+    input: "ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption7Input"
+    kind: "Literal[\"FRESHNESS\"]"
+    maxAgeSeconds: "int"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption8(TypedDict):
+    input: "ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption8Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption9(TypedDict):
+    input: "ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption9Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption10(TypedDict):
+    input: "ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption10Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption11(TypedDict):
+    input: "ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption11Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
 class ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption1Input(TypedDict):
     fileName: "str"
     pointer: "str"
@@ -1896,6 +2720,44 @@ class ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption3Input(TypedDic
     pointer: "str"
 
 
+class ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption5Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption6Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption7Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption8Input(TypedDict):
+    fileName: "str"
+    pointer: "str"
+
+
+class ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption9Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption10Input(TypedDict):
+    fileName: "str"
+
+
+class ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption11Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+
+
 class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption1Input(TypedDict):
     fileName: "str"
     pointer: "str"
@@ -1909,6 +2771,44 @@ class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption2Input(Typed
 class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption3Input(TypedDict):
     fileName: "str"
     pointer: "str"
+
+
+class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption5Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption6Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption7Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption8Input(TypedDict):
+    fileName: "str"
+    pointer: "str"
+
+
+class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption9Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption10Input(TypedDict):
+    fileName: "str"
+
+
+class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption11Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
 
 
 class ProposalUpdateCommand(TypedDict):
@@ -2020,6 +2920,41 @@ class RegistrationProofOption1TreeHeadAnchorsOpenTimestamps(_RegistrationProofOp
 class RegistrationProofOption1TreeHeadAnchorsOpenTimestampsHeaders(TypedDict):
     bytes: "str"
     fromHeight: "int"
+
+
+class RelatedAgreements(TypedDict):
+    earlier: "List[RelatedAgreementsEarlierItem]"
+    later: "List[RelatedAgreementsLaterItem]"
+    next: "Union[NextAgreementStart, None]"
+    own: "RelatedAgreementsOwn"
+    taskId: "str"
+
+
+class RelatedAgreementsEarlierItem(TypedDict):
+    match: "Union[ChainMatch, None]"
+    reference: "RelatedReference"
+
+
+class RelatedAgreementsLaterItem(TypedDict):
+    reference: "RelatedReference"
+    role: "Literal[\"BUYER\", \"SUPPLIER\"]"
+    state: "ProjectState"
+    taskId: "str"
+
+
+class RelatedAgreementsOwn(TypedDict):
+    agreement: "RelatedAgreementsOwnAgreement"
+    resultRecord: "Union[RelatedAgreementsOwnResultRecordOption1, None]"
+
+
+class RelatedAgreementsOwnAgreement(TypedDict):
+    digest: "str"
+    id: "str"
+
+
+class RelatedAgreementsOwnResultRecordOption1(TypedDict):
+    digest: "str"
+    id: "str"
 
 
 class _RelatedReferenceRequired(TypedDict):
@@ -2270,7 +3205,7 @@ class _TemplateBindingTemplateRequired(TypedDict):
     criteria: "List[TemplateBindingTemplateCriteriaItem]"
     digest: "str"
     industries: "List[str]"
-    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"custom\"]"
+    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"knowledge-assistant\", \"automation-system\", \"ai-content-pipeline\", \"data-list\", \"system-implementation\", \"integration-migration\", \"data-dashboard\", \"custom\"]"
     schema: "Literal[\"prooftask.result-template/v1\"]"
     scope: "str"
     templateId: "str"
@@ -2304,7 +3239,7 @@ class _TemplateBindingTemplateCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class TemplateBindingTemplateCriteriaItem(_TemplateBindingTemplateCriteriaItemRequired, total=False):
-    check: "Union[TemplateBindingTemplateCriteriaItemCheckOption1, TemplateBindingTemplateCriteriaItemCheckOption2, TemplateBindingTemplateCriteriaItemCheckOption3, TemplateBindingTemplateCriteriaItemCheckOption4]"
+    check: "Union[TemplateBindingTemplateCriteriaItemCheckOption1, TemplateBindingTemplateCriteriaItemCheckOption2, TemplateBindingTemplateCriteriaItemCheckOption3, TemplateBindingTemplateCriteriaItemCheckOption4, TemplateBindingTemplateCriteriaItemCheckOption5, TemplateBindingTemplateCriteriaItemCheckOption6, TemplateBindingTemplateCriteriaItemCheckOption7, TemplateBindingTemplateCriteriaItemCheckOption8, TemplateBindingTemplateCriteriaItemCheckOption9, TemplateBindingTemplateCriteriaItemCheckOption10, TemplateBindingTemplateCriteriaItemCheckOption11]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -2333,7 +3268,7 @@ class _TemplateBindingTranslationCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class TemplateBindingTranslationCriteriaItem(_TemplateBindingTranslationCriteriaItemRequired, total=False):
-    check: "Union[TemplateBindingTranslationCriteriaItemCheckOption1, TemplateBindingTranslationCriteriaItemCheckOption2, TemplateBindingTranslationCriteriaItemCheckOption3, TemplateBindingTranslationCriteriaItemCheckOption4]"
+    check: "Union[TemplateBindingTranslationCriteriaItemCheckOption1, TemplateBindingTranslationCriteriaItemCheckOption2, TemplateBindingTranslationCriteriaItemCheckOption3, TemplateBindingTranslationCriteriaItemCheckOption4, TemplateBindingTranslationCriteriaItemCheckOption5, TemplateBindingTranslationCriteriaItemCheckOption6, TemplateBindingTranslationCriteriaItemCheckOption7, TemplateBindingTranslationCriteriaItemCheckOption8, TemplateBindingTranslationCriteriaItemCheckOption9, TemplateBindingTranslationCriteriaItemCheckOption10, TemplateBindingTranslationCriteriaItemCheckOption11]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -2380,6 +3315,68 @@ class TemplateBindingTemplateCriteriaItemCheckOption4(TypedDict):
     schema: "Literal[\"prooftask.check-rule/v1\"]"
 
 
+class TemplateBindingTemplateCriteriaItemCheckOption5(TypedDict):
+    input: "TemplateBindingTemplateCriteriaItemCheckOption5Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
+class TemplateBindingTemplateCriteriaItemCheckOption6(TypedDict):
+    format: "Literal[\"STRING\", \"EMAIL\", \"HTTPS_URL\", \"UUID\", \"UTC_TIMESTAMP\", \"OBJECT\", \"ARRAY\"]"
+    input: "TemplateBindingTemplateCriteriaItemCheckOption6Input"
+    kind: "Literal[\"FORMAT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplateBindingTemplateCriteriaItemCheckOption7(TypedDict):
+    input: "TemplateBindingTemplateCriteriaItemCheckOption7Input"
+    kind: "Literal[\"FRESHNESS\"]"
+    maxAgeSeconds: "int"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplateBindingTemplateCriteriaItemCheckOption8(TypedDict):
+    input: "TemplateBindingTemplateCriteriaItemCheckOption8Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class TemplateBindingTemplateCriteriaItemCheckOption9(TypedDict):
+    input: "TemplateBindingTemplateCriteriaItemCheckOption9Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class TemplateBindingTemplateCriteriaItemCheckOption10(TypedDict):
+    input: "TemplateBindingTemplateCriteriaItemCheckOption10Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplateBindingTemplateCriteriaItemCheckOption11(TypedDict):
+    input: "TemplateBindingTemplateCriteriaItemCheckOption11Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
 class TemplateBindingTemplateProvenanceCreditsItem(TypedDict):
     author: "str"
     digest: "str"
@@ -2418,6 +3415,68 @@ class TemplateBindingTranslationCriteriaItemCheckOption4(TypedDict):
     schema: "Literal[\"prooftask.check-rule/v1\"]"
 
 
+class TemplateBindingTranslationCriteriaItemCheckOption5(TypedDict):
+    input: "TemplateBindingTranslationCriteriaItemCheckOption5Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
+class TemplateBindingTranslationCriteriaItemCheckOption6(TypedDict):
+    format: "Literal[\"STRING\", \"EMAIL\", \"HTTPS_URL\", \"UUID\", \"UTC_TIMESTAMP\", \"OBJECT\", \"ARRAY\"]"
+    input: "TemplateBindingTranslationCriteriaItemCheckOption6Input"
+    kind: "Literal[\"FORMAT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplateBindingTranslationCriteriaItemCheckOption7(TypedDict):
+    input: "TemplateBindingTranslationCriteriaItemCheckOption7Input"
+    kind: "Literal[\"FRESHNESS\"]"
+    maxAgeSeconds: "int"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplateBindingTranslationCriteriaItemCheckOption8(TypedDict):
+    input: "TemplateBindingTranslationCriteriaItemCheckOption8Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class TemplateBindingTranslationCriteriaItemCheckOption9(TypedDict):
+    input: "TemplateBindingTranslationCriteriaItemCheckOption9Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class TemplateBindingTranslationCriteriaItemCheckOption10(TypedDict):
+    input: "TemplateBindingTranslationCriteriaItemCheckOption10Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplateBindingTranslationCriteriaItemCheckOption11(TypedDict):
+    input: "TemplateBindingTranslationCriteriaItemCheckOption11Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
 class TemplateBindingTemplateCriteriaItemCheckOption1Input(TypedDict):
     fileName: "str"
     pointer: "str"
@@ -2433,6 +3492,44 @@ class TemplateBindingTemplateCriteriaItemCheckOption3Input(TypedDict):
     pointer: "str"
 
 
+class TemplateBindingTemplateCriteriaItemCheckOption5Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateBindingTemplateCriteriaItemCheckOption6Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateBindingTemplateCriteriaItemCheckOption7Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateBindingTemplateCriteriaItemCheckOption8Input(TypedDict):
+    fileName: "str"
+    pointer: "str"
+
+
+class TemplateBindingTemplateCriteriaItemCheckOption9Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateBindingTemplateCriteriaItemCheckOption10Input(TypedDict):
+    fileName: "str"
+
+
+class TemplateBindingTemplateCriteriaItemCheckOption11Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+
+
 class TemplateBindingTranslationCriteriaItemCheckOption1Input(TypedDict):
     fileName: "str"
     pointer: "str"
@@ -2446,6 +3543,44 @@ class TemplateBindingTranslationCriteriaItemCheckOption2Input(TypedDict):
 class TemplateBindingTranslationCriteriaItemCheckOption3Input(TypedDict):
     fileName: "str"
     pointer: "str"
+
+
+class TemplateBindingTranslationCriteriaItemCheckOption5Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateBindingTranslationCriteriaItemCheckOption6Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateBindingTranslationCriteriaItemCheckOption7Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateBindingTranslationCriteriaItemCheckOption8Input(TypedDict):
+    fileName: "str"
+    pointer: "str"
+
+
+class TemplateBindingTranslationCriteriaItemCheckOption9Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateBindingTranslationCriteriaItemCheckOption10Input(TypedDict):
+    fileName: "str"
+
+
+class TemplateBindingTranslationCriteriaItemCheckOption11Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
 
 
 class TemplateDiscovery(TypedDict):
@@ -2493,7 +3628,7 @@ class _TemplatePrepareWorkCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class TemplatePrepareWorkCriteriaItem(_TemplatePrepareWorkCriteriaItemRequired, total=False):
-    check: "Union[TemplatePrepareWorkCriteriaItemCheckOption1, TemplatePrepareWorkCriteriaItemCheckOption2, TemplatePrepareWorkCriteriaItemCheckOption3, TemplatePrepareWorkCriteriaItemCheckOption4]"
+    check: "Union[TemplatePrepareWorkCriteriaItemCheckOption1, TemplatePrepareWorkCriteriaItemCheckOption2, TemplatePrepareWorkCriteriaItemCheckOption3, TemplatePrepareWorkCriteriaItemCheckOption4, TemplatePrepareWorkCriteriaItemCheckOption5, TemplatePrepareWorkCriteriaItemCheckOption6, TemplatePrepareWorkCriteriaItemCheckOption7, TemplatePrepareWorkCriteriaItemCheckOption8, TemplatePrepareWorkCriteriaItemCheckOption9, TemplatePrepareWorkCriteriaItemCheckOption10, TemplatePrepareWorkCriteriaItemCheckOption11]"
 
 
 class TemplatePrepareWorkCriteriaItemCheckOption1(TypedDict):
@@ -2528,6 +3663,68 @@ class TemplatePrepareWorkCriteriaItemCheckOption4(TypedDict):
     schema: "Literal[\"prooftask.check-rule/v1\"]"
 
 
+class TemplatePrepareWorkCriteriaItemCheckOption5(TypedDict):
+    input: "TemplatePrepareWorkCriteriaItemCheckOption5Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
+class TemplatePrepareWorkCriteriaItemCheckOption6(TypedDict):
+    format: "Literal[\"STRING\", \"EMAIL\", \"HTTPS_URL\", \"UUID\", \"UTC_TIMESTAMP\", \"OBJECT\", \"ARRAY\"]"
+    input: "TemplatePrepareWorkCriteriaItemCheckOption6Input"
+    kind: "Literal[\"FORMAT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplatePrepareWorkCriteriaItemCheckOption7(TypedDict):
+    input: "TemplatePrepareWorkCriteriaItemCheckOption7Input"
+    kind: "Literal[\"FRESHNESS\"]"
+    maxAgeSeconds: "int"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplatePrepareWorkCriteriaItemCheckOption8(TypedDict):
+    input: "TemplatePrepareWorkCriteriaItemCheckOption8Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class TemplatePrepareWorkCriteriaItemCheckOption9(TypedDict):
+    input: "TemplatePrepareWorkCriteriaItemCheckOption9Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class TemplatePrepareWorkCriteriaItemCheckOption10(TypedDict):
+    input: "TemplatePrepareWorkCriteriaItemCheckOption10Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplatePrepareWorkCriteriaItemCheckOption11(TypedDict):
+    input: "TemplatePrepareWorkCriteriaItemCheckOption11Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
 class TemplatePrepareWorkCriteriaItemCheckOption1Input(TypedDict):
     fileName: "str"
     pointer: "str"
@@ -2543,11 +3740,49 @@ class TemplatePrepareWorkCriteriaItemCheckOption3Input(TypedDict):
     pointer: "str"
 
 
+class TemplatePrepareWorkCriteriaItemCheckOption5Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplatePrepareWorkCriteriaItemCheckOption6Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplatePrepareWorkCriteriaItemCheckOption7Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplatePrepareWorkCriteriaItemCheckOption8Input(TypedDict):
+    fileName: "str"
+    pointer: "str"
+
+
+class TemplatePrepareWorkCriteriaItemCheckOption9Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplatePrepareWorkCriteriaItemCheckOption10Input(TypedDict):
+    fileName: "str"
+
+
+class TemplatePrepareWorkCriteriaItemCheckOption11Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+
+
 class _TemplateSnapshotRequired(TypedDict):
     criteria: "List[TemplateSnapshotCriteriaItem]"
     digest: "str"
     industries: "List[str]"
-    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"custom\"]"
+    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"knowledge-assistant\", \"automation-system\", \"ai-content-pipeline\", \"data-list\", \"system-implementation\", \"integration-migration\", \"data-dashboard\", \"custom\"]"
     schema: "Literal[\"prooftask.result-template/v1\"]"
     scope: "str"
     templateId: "str"
@@ -2570,7 +3805,7 @@ class _TemplateSnapshotCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class TemplateSnapshotCriteriaItem(_TemplateSnapshotCriteriaItemRequired, total=False):
-    check: "Union[TemplateSnapshotCriteriaItemCheckOption1, TemplateSnapshotCriteriaItemCheckOption2, TemplateSnapshotCriteriaItemCheckOption3, TemplateSnapshotCriteriaItemCheckOption4]"
+    check: "Union[TemplateSnapshotCriteriaItemCheckOption1, TemplateSnapshotCriteriaItemCheckOption2, TemplateSnapshotCriteriaItemCheckOption3, TemplateSnapshotCriteriaItemCheckOption4, TemplateSnapshotCriteriaItemCheckOption5, TemplateSnapshotCriteriaItemCheckOption6, TemplateSnapshotCriteriaItemCheckOption7, TemplateSnapshotCriteriaItemCheckOption8, TemplateSnapshotCriteriaItemCheckOption9, TemplateSnapshotCriteriaItemCheckOption10, TemplateSnapshotCriteriaItemCheckOption11]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -2625,6 +3860,68 @@ class TemplateSnapshotCriteriaItemCheckOption4(TypedDict):
     schema: "Literal[\"prooftask.check-rule/v1\"]"
 
 
+class TemplateSnapshotCriteriaItemCheckOption5(TypedDict):
+    input: "TemplateSnapshotCriteriaItemCheckOption5Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
+class TemplateSnapshotCriteriaItemCheckOption6(TypedDict):
+    format: "Literal[\"STRING\", \"EMAIL\", \"HTTPS_URL\", \"UUID\", \"UTC_TIMESTAMP\", \"OBJECT\", \"ARRAY\"]"
+    input: "TemplateSnapshotCriteriaItemCheckOption6Input"
+    kind: "Literal[\"FORMAT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplateSnapshotCriteriaItemCheckOption7(TypedDict):
+    input: "TemplateSnapshotCriteriaItemCheckOption7Input"
+    kind: "Literal[\"FRESHNESS\"]"
+    maxAgeSeconds: "int"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplateSnapshotCriteriaItemCheckOption8(TypedDict):
+    input: "TemplateSnapshotCriteriaItemCheckOption8Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class TemplateSnapshotCriteriaItemCheckOption9(TypedDict):
+    input: "TemplateSnapshotCriteriaItemCheckOption9Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class TemplateSnapshotCriteriaItemCheckOption10(TypedDict):
+    input: "TemplateSnapshotCriteriaItemCheckOption10Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplateSnapshotCriteriaItemCheckOption11(TypedDict):
+    input: "TemplateSnapshotCriteriaItemCheckOption11Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
 class TemplateSnapshotProvenanceCreditsItem(TypedDict):
     author: "str"
     digest: "str"
@@ -2646,12 +3943,51 @@ class TemplateSnapshotCriteriaItemCheckOption3Input(TypedDict):
     pointer: "str"
 
 
+class TemplateSnapshotCriteriaItemCheckOption5Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateSnapshotCriteriaItemCheckOption6Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateSnapshotCriteriaItemCheckOption7Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateSnapshotCriteriaItemCheckOption8Input(TypedDict):
+    fileName: "str"
+    pointer: "str"
+
+
+class TemplateSnapshotCriteriaItemCheckOption9Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateSnapshotCriteriaItemCheckOption10Input(TypedDict):
+    fileName: "str"
+
+
+class TemplateSnapshotCriteriaItemCheckOption11Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+
+
 class _TemplateUseRequired(TypedDict):
     digest: "str"
     version: "int"
 
 class TemplateUse(_TemplateUseRequired, total=False):
     locale: "Literal[\"en\", \"zh-CN\", \"ja\", \"ko\", \"ar\", \"es\", \"pt-BR\"]"
+    variant: "Literal[\"full\", \"short\"]"
 
 
 class _TemplateUseResultRequired(TypedDict):
@@ -2662,6 +3998,8 @@ class _TemplateUseResultRequired(TypedDict):
 
 class TemplateUseResult(_TemplateUseResultRequired, total=False):
     guide: "TemplateUseResultGuide"
+    leftOut: "List[str]"
+    variant: "Literal[\"full\", \"short\"]"
 
 
 class _TemplateUseResultBindingRequired(TypedDict):
@@ -2682,6 +4020,7 @@ class _TemplateUseResultGuideRequired(TypedDict):
     useWhen: "str"
 
 class TemplateUseResultGuide(_TemplateUseResultGuideRequired, total=False):
+    checkMinFiles: "Dict[str, TemplateUseResultGuideCheckMinFilesValue]"
     checkThresholds: "Dict[str, TemplateUseResultGuideCheckThresholdsValue]"
 
 
@@ -2698,7 +4037,7 @@ class _TemplateUseResultTemplateRequired(TypedDict):
     criteria: "List[TemplateUseResultTemplateCriteriaItem]"
     digest: "str"
     industries: "List[str]"
-    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"custom\"]"
+    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"knowledge-assistant\", \"automation-system\", \"ai-content-pipeline\", \"data-list\", \"system-implementation\", \"integration-migration\", \"data-dashboard\", \"custom\"]"
     schema: "Literal[\"prooftask.result-template/v1\"]"
     scope: "str"
     templateId: "str"
@@ -2730,7 +4069,7 @@ class _TemplateUseResultBindingTemplateRequired(TypedDict):
     criteria: "List[TemplateUseResultBindingTemplateCriteriaItem]"
     digest: "str"
     industries: "List[str]"
-    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"custom\"]"
+    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"knowledge-assistant\", \"automation-system\", \"ai-content-pipeline\", \"data-list\", \"system-implementation\", \"integration-migration\", \"data-dashboard\", \"custom\"]"
     schema: "Literal[\"prooftask.result-template/v1\"]"
     scope: "str"
     templateId: "str"
@@ -2758,6 +4097,10 @@ class TemplateUseResultBindingTranslation(_TemplateUseResultBindingTranslationRe
     referenceSlots: "List[TemplateUseResultBindingTranslationReferenceSlotsItem]"
 
 
+class TemplateUseResultGuideCheckMinFilesValue(TypedDict):
+    value: "int"
+
+
 class TemplateUseResultGuideCheckThresholdsValue(TypedDict):
     multiplier: "float"
     value: "float"
@@ -2776,7 +4119,7 @@ class _TemplateUseResultTemplateCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class TemplateUseResultTemplateCriteriaItem(_TemplateUseResultTemplateCriteriaItemRequired, total=False):
-    check: "Union[TemplateUseResultTemplateCriteriaItemCheckOption1, TemplateUseResultTemplateCriteriaItemCheckOption2, TemplateUseResultTemplateCriteriaItemCheckOption3, TemplateUseResultTemplateCriteriaItemCheckOption4]"
+    check: "Union[TemplateUseResultTemplateCriteriaItemCheckOption1, TemplateUseResultTemplateCriteriaItemCheckOption2, TemplateUseResultTemplateCriteriaItemCheckOption3, TemplateUseResultTemplateCriteriaItemCheckOption4, TemplateUseResultTemplateCriteriaItemCheckOption5, TemplateUseResultTemplateCriteriaItemCheckOption6, TemplateUseResultTemplateCriteriaItemCheckOption7, TemplateUseResultTemplateCriteriaItemCheckOption8, TemplateUseResultTemplateCriteriaItemCheckOption9, TemplateUseResultTemplateCriteriaItemCheckOption10, TemplateUseResultTemplateCriteriaItemCheckOption11]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -2806,7 +4149,7 @@ class _TemplateUseResultWorkCriteriaItemRequired(TypedDict):
     templateProvided: "Literal[True]"
 
 class TemplateUseResultWorkCriteriaItem(_TemplateUseResultWorkCriteriaItemRequired, total=False):
-    check: "Union[TemplateUseResultWorkCriteriaItemCheckOption1, TemplateUseResultWorkCriteriaItemCheckOption2, TemplateUseResultWorkCriteriaItemCheckOption3, TemplateUseResultWorkCriteriaItemCheckOption4]"
+    check: "Union[TemplateUseResultWorkCriteriaItemCheckOption1, TemplateUseResultWorkCriteriaItemCheckOption2, TemplateUseResultWorkCriteriaItemCheckOption3, TemplateUseResultWorkCriteriaItemCheckOption4, TemplateUseResultWorkCriteriaItemCheckOption5, TemplateUseResultWorkCriteriaItemCheckOption6, TemplateUseResultWorkCriteriaItemCheckOption7, TemplateUseResultWorkCriteriaItemCheckOption8, TemplateUseResultWorkCriteriaItemCheckOption9, TemplateUseResultWorkCriteriaItemCheckOption10, TemplateUseResultWorkCriteriaItemCheckOption11]"
     hint: "str"
     includeWhen: "str"
     optional: "bool"
@@ -2828,7 +4171,7 @@ class _TemplateUseResultBindingTemplateCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class TemplateUseResultBindingTemplateCriteriaItem(_TemplateUseResultBindingTemplateCriteriaItemRequired, total=False):
-    check: "Union[TemplateUseResultBindingTemplateCriteriaItemCheckOption1, TemplateUseResultBindingTemplateCriteriaItemCheckOption2, TemplateUseResultBindingTemplateCriteriaItemCheckOption3, TemplateUseResultBindingTemplateCriteriaItemCheckOption4]"
+    check: "Union[TemplateUseResultBindingTemplateCriteriaItemCheckOption1, TemplateUseResultBindingTemplateCriteriaItemCheckOption2, TemplateUseResultBindingTemplateCriteriaItemCheckOption3, TemplateUseResultBindingTemplateCriteriaItemCheckOption4, TemplateUseResultBindingTemplateCriteriaItemCheckOption5, TemplateUseResultBindingTemplateCriteriaItemCheckOption6, TemplateUseResultBindingTemplateCriteriaItemCheckOption7, TemplateUseResultBindingTemplateCriteriaItemCheckOption8, TemplateUseResultBindingTemplateCriteriaItemCheckOption9, TemplateUseResultBindingTemplateCriteriaItemCheckOption10, TemplateUseResultBindingTemplateCriteriaItemCheckOption11]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -2857,7 +4200,7 @@ class _TemplateUseResultBindingTranslationCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class TemplateUseResultBindingTranslationCriteriaItem(_TemplateUseResultBindingTranslationCriteriaItemRequired, total=False):
-    check: "Union[TemplateUseResultBindingTranslationCriteriaItemCheckOption1, TemplateUseResultBindingTranslationCriteriaItemCheckOption2, TemplateUseResultBindingTranslationCriteriaItemCheckOption3, TemplateUseResultBindingTranslationCriteriaItemCheckOption4]"
+    check: "Union[TemplateUseResultBindingTranslationCriteriaItemCheckOption1, TemplateUseResultBindingTranslationCriteriaItemCheckOption2, TemplateUseResultBindingTranslationCriteriaItemCheckOption3, TemplateUseResultBindingTranslationCriteriaItemCheckOption4, TemplateUseResultBindingTranslationCriteriaItemCheckOption5, TemplateUseResultBindingTranslationCriteriaItemCheckOption6, TemplateUseResultBindingTranslationCriteriaItemCheckOption7, TemplateUseResultBindingTranslationCriteriaItemCheckOption8, TemplateUseResultBindingTranslationCriteriaItemCheckOption9, TemplateUseResultBindingTranslationCriteriaItemCheckOption10, TemplateUseResultBindingTranslationCriteriaItemCheckOption11]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -2924,6 +4267,68 @@ class TemplateUseResultTemplateCriteriaItemCheckOption4(TypedDict):
     schema: "Literal[\"prooftask.check-rule/v1\"]"
 
 
+class TemplateUseResultTemplateCriteriaItemCheckOption5(TypedDict):
+    input: "TemplateUseResultTemplateCriteriaItemCheckOption5Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
+class TemplateUseResultTemplateCriteriaItemCheckOption6(TypedDict):
+    format: "Literal[\"STRING\", \"EMAIL\", \"HTTPS_URL\", \"UUID\", \"UTC_TIMESTAMP\", \"OBJECT\", \"ARRAY\"]"
+    input: "TemplateUseResultTemplateCriteriaItemCheckOption6Input"
+    kind: "Literal[\"FORMAT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplateUseResultTemplateCriteriaItemCheckOption7(TypedDict):
+    input: "TemplateUseResultTemplateCriteriaItemCheckOption7Input"
+    kind: "Literal[\"FRESHNESS\"]"
+    maxAgeSeconds: "int"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplateUseResultTemplateCriteriaItemCheckOption8(TypedDict):
+    input: "TemplateUseResultTemplateCriteriaItemCheckOption8Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class TemplateUseResultTemplateCriteriaItemCheckOption9(TypedDict):
+    input: "TemplateUseResultTemplateCriteriaItemCheckOption9Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class TemplateUseResultTemplateCriteriaItemCheckOption10(TypedDict):
+    input: "TemplateUseResultTemplateCriteriaItemCheckOption10Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplateUseResultTemplateCriteriaItemCheckOption11(TypedDict):
+    input: "TemplateUseResultTemplateCriteriaItemCheckOption11Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
 class TemplateUseResultTemplateProvenanceCreditsItem(TypedDict):
     author: "str"
     digest: "str"
@@ -2962,6 +4367,68 @@ class TemplateUseResultWorkCriteriaItemCheckOption4(TypedDict):
     schema: "Literal[\"prooftask.check-rule/v1\"]"
 
 
+class TemplateUseResultWorkCriteriaItemCheckOption5(TypedDict):
+    input: "TemplateUseResultWorkCriteriaItemCheckOption5Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
+class TemplateUseResultWorkCriteriaItemCheckOption6(TypedDict):
+    format: "Literal[\"STRING\", \"EMAIL\", \"HTTPS_URL\", \"UUID\", \"UTC_TIMESTAMP\", \"OBJECT\", \"ARRAY\"]"
+    input: "TemplateUseResultWorkCriteriaItemCheckOption6Input"
+    kind: "Literal[\"FORMAT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplateUseResultWorkCriteriaItemCheckOption7(TypedDict):
+    input: "TemplateUseResultWorkCriteriaItemCheckOption7Input"
+    kind: "Literal[\"FRESHNESS\"]"
+    maxAgeSeconds: "int"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplateUseResultWorkCriteriaItemCheckOption8(TypedDict):
+    input: "TemplateUseResultWorkCriteriaItemCheckOption8Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class TemplateUseResultWorkCriteriaItemCheckOption9(TypedDict):
+    input: "TemplateUseResultWorkCriteriaItemCheckOption9Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class TemplateUseResultWorkCriteriaItemCheckOption10(TypedDict):
+    input: "TemplateUseResultWorkCriteriaItemCheckOption10Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplateUseResultWorkCriteriaItemCheckOption11(TypedDict):
+    input: "TemplateUseResultWorkCriteriaItemCheckOption11Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
 class TemplateUseResultBindingTemplateCriteriaItemCheckOption1(TypedDict):
     input: "TemplateUseResultBindingTemplateCriteriaItemCheckOption1Input"
     kind: "Literal[\"NUMBER\"]"
@@ -2990,6 +4457,68 @@ class TemplateUseResultBindingTemplateCriteriaItemCheckOption3(TypedDict):
 
 class TemplateUseResultBindingTemplateCriteriaItemCheckOption4(TypedDict):
     kind: "Literal[\"MANUAL\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplateUseResultBindingTemplateCriteriaItemCheckOption5(TypedDict):
+    input: "TemplateUseResultBindingTemplateCriteriaItemCheckOption5Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
+class TemplateUseResultBindingTemplateCriteriaItemCheckOption6(TypedDict):
+    format: "Literal[\"STRING\", \"EMAIL\", \"HTTPS_URL\", \"UUID\", \"UTC_TIMESTAMP\", \"OBJECT\", \"ARRAY\"]"
+    input: "TemplateUseResultBindingTemplateCriteriaItemCheckOption6Input"
+    kind: "Literal[\"FORMAT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplateUseResultBindingTemplateCriteriaItemCheckOption7(TypedDict):
+    input: "TemplateUseResultBindingTemplateCriteriaItemCheckOption7Input"
+    kind: "Literal[\"FRESHNESS\"]"
+    maxAgeSeconds: "int"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplateUseResultBindingTemplateCriteriaItemCheckOption8(TypedDict):
+    input: "TemplateUseResultBindingTemplateCriteriaItemCheckOption8Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class TemplateUseResultBindingTemplateCriteriaItemCheckOption9(TypedDict):
+    input: "TemplateUseResultBindingTemplateCriteriaItemCheckOption9Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class TemplateUseResultBindingTemplateCriteriaItemCheckOption10(TypedDict):
+    input: "TemplateUseResultBindingTemplateCriteriaItemCheckOption10Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplateUseResultBindingTemplateCriteriaItemCheckOption11(TypedDict):
+    input: "TemplateUseResultBindingTemplateCriteriaItemCheckOption11Input"
+    kind: "Literal[\"PRESENT\"]"
     onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
     schema: "Literal[\"prooftask.check-rule/v1\"]"
 
@@ -3032,6 +4561,68 @@ class TemplateUseResultBindingTranslationCriteriaItemCheckOption4(TypedDict):
     schema: "Literal[\"prooftask.check-rule/v1\"]"
 
 
+class TemplateUseResultBindingTranslationCriteriaItemCheckOption5(TypedDict):
+    input: "TemplateUseResultBindingTranslationCriteriaItemCheckOption5Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
+class TemplateUseResultBindingTranslationCriteriaItemCheckOption6(TypedDict):
+    format: "Literal[\"STRING\", \"EMAIL\", \"HTTPS_URL\", \"UUID\", \"UTC_TIMESTAMP\", \"OBJECT\", \"ARRAY\"]"
+    input: "TemplateUseResultBindingTranslationCriteriaItemCheckOption6Input"
+    kind: "Literal[\"FORMAT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplateUseResultBindingTranslationCriteriaItemCheckOption7(TypedDict):
+    input: "TemplateUseResultBindingTranslationCriteriaItemCheckOption7Input"
+    kind: "Literal[\"FRESHNESS\"]"
+    maxAgeSeconds: "int"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplateUseResultBindingTranslationCriteriaItemCheckOption8(TypedDict):
+    input: "TemplateUseResultBindingTranslationCriteriaItemCheckOption8Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class TemplateUseResultBindingTranslationCriteriaItemCheckOption9(TypedDict):
+    input: "TemplateUseResultBindingTranslationCriteriaItemCheckOption9Input"
+    kind: "Literal[\"COUNT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    source: "Literal[\"JSON_ARRAY\", \"CSV_ROWS\"]"
+    threshold: "int"
+    unit: "str"
+
+
+class TemplateUseResultBindingTranslationCriteriaItemCheckOption10(TypedDict):
+    input: "TemplateUseResultBindingTranslationCriteriaItemCheckOption10Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
+class TemplateUseResultBindingTranslationCriteriaItemCheckOption11(TypedDict):
+    input: "TemplateUseResultBindingTranslationCriteriaItemCheckOption11Input"
+    kind: "Literal[\"PRESENT\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+
+
 class TemplateUseResultTemplateCriteriaItemCheckOption1Input(TypedDict):
     fileName: "str"
     pointer: "str"
@@ -3045,6 +4636,44 @@ class TemplateUseResultTemplateCriteriaItemCheckOption2Input(TypedDict):
 class TemplateUseResultTemplateCriteriaItemCheckOption3Input(TypedDict):
     fileName: "str"
     pointer: "str"
+
+
+class TemplateUseResultTemplateCriteriaItemCheckOption5Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateUseResultTemplateCriteriaItemCheckOption6Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateUseResultTemplateCriteriaItemCheckOption7Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateUseResultTemplateCriteriaItemCheckOption8Input(TypedDict):
+    fileName: "str"
+    pointer: "str"
+
+
+class TemplateUseResultTemplateCriteriaItemCheckOption9Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateUseResultTemplateCriteriaItemCheckOption10Input(TypedDict):
+    fileName: "str"
+
+
+class TemplateUseResultTemplateCriteriaItemCheckOption11Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
 
 
 class TemplateUseResultWorkCriteriaItemCheckOption1Input(TypedDict):
@@ -3062,6 +4691,44 @@ class TemplateUseResultWorkCriteriaItemCheckOption3Input(TypedDict):
     pointer: "str"
 
 
+class TemplateUseResultWorkCriteriaItemCheckOption5Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateUseResultWorkCriteriaItemCheckOption6Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateUseResultWorkCriteriaItemCheckOption7Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateUseResultWorkCriteriaItemCheckOption8Input(TypedDict):
+    fileName: "str"
+    pointer: "str"
+
+
+class TemplateUseResultWorkCriteriaItemCheckOption9Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateUseResultWorkCriteriaItemCheckOption10Input(TypedDict):
+    fileName: "str"
+
+
+class TemplateUseResultWorkCriteriaItemCheckOption11Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+
+
 class TemplateUseResultBindingTemplateCriteriaItemCheckOption1Input(TypedDict):
     fileName: "str"
     pointer: "str"
@@ -3077,6 +4744,44 @@ class TemplateUseResultBindingTemplateCriteriaItemCheckOption3Input(TypedDict):
     pointer: "str"
 
 
+class TemplateUseResultBindingTemplateCriteriaItemCheckOption5Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateUseResultBindingTemplateCriteriaItemCheckOption6Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateUseResultBindingTemplateCriteriaItemCheckOption7Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateUseResultBindingTemplateCriteriaItemCheckOption8Input(TypedDict):
+    fileName: "str"
+    pointer: "str"
+
+
+class TemplateUseResultBindingTemplateCriteriaItemCheckOption9Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateUseResultBindingTemplateCriteriaItemCheckOption10Input(TypedDict):
+    fileName: "str"
+
+
+class TemplateUseResultBindingTemplateCriteriaItemCheckOption11Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+
+
 class TemplateUseResultBindingTranslationCriteriaItemCheckOption1Input(TypedDict):
     fileName: "str"
     pointer: "str"
@@ -3090,6 +4795,44 @@ class TemplateUseResultBindingTranslationCriteriaItemCheckOption2Input(TypedDict
 class TemplateUseResultBindingTranslationCriteriaItemCheckOption3Input(TypedDict):
     fileName: "str"
     pointer: "str"
+
+
+class TemplateUseResultBindingTranslationCriteriaItemCheckOption5Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateUseResultBindingTranslationCriteriaItemCheckOption6Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateUseResultBindingTranslationCriteriaItemCheckOption7Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateUseResultBindingTranslationCriteriaItemCheckOption8Input(TypedDict):
+    fileName: "str"
+    pointer: "str"
+
+
+class TemplateUseResultBindingTranslationCriteriaItemCheckOption9Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
+    pointer: "str"
+
+
+class TemplateUseResultBindingTranslationCriteriaItemCheckOption10Input(TypedDict):
+    fileName: "str"
+
+
+class TemplateUseResultBindingTranslationCriteriaItemCheckOption11Input(TypedDict):
+    filePattern: "str"
+    minFiles: "int"
 
 
 class TermsPolicy(TypedDict):

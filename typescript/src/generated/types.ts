@@ -10,7 +10,7 @@ export type AgentCapabilities = {
     action: "RUN_CHECKS";
     automaticAcceptance: false;
     available: true;
-    maxInputBytes: 1048576;
+    maxInputBytes: number;
     pricing: "OBSERVATION_ONLY";
   };
   clients: Record<string, unknown>;
@@ -96,12 +96,26 @@ export type AutomationDecision = {
   submissionId: (string | null);
 };
 
+export type AutomationDecisionDetail = {
+  action: "ACCEPT" | "REQUEST_CHANGES" | "REQUEST_EVIDENCE" | "REJECT";
+  criteria: Array<{
+    criterionId: string;
+    note: string;
+    verdict: "MET" | "NEEDS_CHANGES" | "NOT_MET" | "UNDETERMINED";
+  }>;
+  nextAction: string;
+  reason: string;
+  reviewId: string;
+};
+
 export type AutomationJob = {
   id: string;
   prepared: {
     envelope: SubmitCommand;
     projectId: string;
   };
+  stale?: boolean;
+  staleness?: (AutomationJobStaleness | null);
   submitted: boolean;
   workflowReference: string;
 };
@@ -115,15 +129,28 @@ export type AutomationJobInput = {
 
 export type AutomationJobList = Array<AutomationJobStatus>;
 
+export type AutomationJobStaleness = {
+  currentAutomationRevision: number;
+  currentEventHash: string;
+  instruction: string;
+  nextAction: "PREPARE_NEW_JOB";
+  reasons: Array<"PROJECT_HEAD_MOVED" | "AUTOMATION_REVISION_MOVED">;
+  savedAutomationRevision: number;
+  savedEventHash: string;
+};
+
 export type AutomationJobStatus = {
   appliesToSavedSubmission: boolean;
   continuation?: AutomationContinuation;
   createdAt: string;
   current: AutomationDecision;
+  decisionDetail?: (AutomationDecisionDetail | null);
   decisionForSavedSubmission: (string | null);
   id: string;
   note: string;
   requestId: string;
+  stale?: boolean;
+  staleness?: (AutomationJobStaleness | null);
   submitted: boolean;
   workflowReference: string;
 };
@@ -134,6 +161,12 @@ export type BlockedAction = {
   nextAction: "WAIT_FOR_HUMAN";
   reason: string;
   requiredHumanAction: string;
+};
+
+export type ChainMatch = {
+  matched: "AGREEMENT" | "RESULT_RECORD";
+  role: "BUYER" | "SUPPLIER";
+  taskId: string;
 };
 
 export type CheckActor = {
@@ -194,8 +227,19 @@ export type CheckEvidenceRequest = {
 };
 
 export type CheckExecution = {
+  reference: {
+    digest: string;
+    id: string;
+  };
   replayed: boolean;
   run: CheckRun;
+};
+
+export type CheckFileResult = {
+  evidence: File;
+  observed: unknown;
+  outcome: "PASS" | "FAIL" | "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN" | "EXECUTION_FAILED";
+  reason: string;
 };
 
 export type CheckList = {
@@ -211,6 +255,35 @@ export type CheckList = {
     submissionId: string;
   }>;
   pricing: "OBSERVATION_ONLY";
+};
+
+export type CheckPreview = {
+  agreementDigest: string;
+  assurance: "RULE_INPUT_DIGESTS_CHECKED_NOT_INDEPENDENT_MEASUREMENTS";
+  automaticAcceptance: false;
+  checkerVersion: "prooftask.builtin-json-checker/v1";
+  effect: "PREVIEW_ONLY_NOT_RECORDED";
+  evaluatedAt: string;
+  freshnessMeasuredFrom: {
+    at: string;
+    basis: "PREVIEW_REQUEST_TIME";
+  };
+  projectId: string;
+  results: Array<CheckResult>;
+  rulesDigest: string;
+  subject: "UNSUBMITTED_FILES";
+};
+
+export type CheckPreviewRequest = {
+  agreementDigest: string;
+  items: Array<{
+    criterionId: string;
+    files: Array<File>;
+  }>;
+  materials: Array<{
+    content: string;
+    reference: string;
+  }>;
 };
 
 export type CheckRead = {
@@ -233,6 +306,7 @@ export type CheckResult = {
   checkerVersion: "prooftask.builtin-json-checker/v1";
   criterionId: string;
   evidence: (File | null);
+  files?: Array<CheckFileResult>;
   observed: unknown;
   outcome: "PASS" | "FAIL" | "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN" | "EXECUTION_FAILED";
   reason: string;
@@ -436,6 +510,78 @@ export type CreateDraft = {
       kind: "MANUAL";
       onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
       schema: "prooftask.check-rule/v1";
+    } | {
+      input: {
+        filePattern: string;
+        minFiles: number;
+        pointer: string;
+      };
+      kind: "NUMBER";
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+      schema: "prooftask.check-rule/v1";
+      threshold: number;
+      unit: string;
+    } | {
+      format: "STRING" | "EMAIL" | "HTTPS_URL" | "UUID" | "UTC_TIMESTAMP" | "OBJECT" | "ARRAY";
+      input: {
+        filePattern: string;
+        minFiles: number;
+        pointer: string;
+      };
+      kind: "FORMAT";
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      schema: "prooftask.check-rule/v1";
+    } | {
+      input: {
+        filePattern: string;
+        minFiles: number;
+        pointer: string;
+      };
+      kind: "FRESHNESS";
+      maxAgeSeconds: number;
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      schema: "prooftask.check-rule/v1";
+    } | {
+      input: {
+        fileName: string;
+        pointer: string;
+      };
+      kind: "COUNT";
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+      schema: "prooftask.check-rule/v1";
+      source: "JSON_ARRAY" | "CSV_ROWS";
+      threshold: number;
+      unit: string;
+    } | {
+      input: {
+        filePattern: string;
+        minFiles: number;
+        pointer: string;
+      };
+      kind: "COUNT";
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+      schema: "prooftask.check-rule/v1";
+      source: "JSON_ARRAY" | "CSV_ROWS";
+      threshold: number;
+      unit: string;
+    } | {
+      input: {
+        fileName: string;
+      };
+      kind: "PRESENT";
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      schema: "prooftask.check-rule/v1";
+    } | {
+      input: {
+        filePattern: string;
+        minFiles: number;
+      };
+      kind: "PRESENT";
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      schema: "prooftask.check-rule/v1";
     });
     evidenceRequired?: string;
     hint?: string;
@@ -481,6 +627,7 @@ export type CreateDraft = {
   recipientActorId?: string;
   recipientReference?: string;
   references?: Array<string>;
+  relatedReferences?: Array<Record<string, unknown>>;
   requestId: string;
   role: "BUYER" | "SUPPLIER";
   schema?: "prooftask.agreement-draft/v1";
@@ -555,6 +702,78 @@ export type CreateDraft = {
           kind: "MANUAL";
           onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
           schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          format: "STRING" | "EMAIL" | "HTTPS_URL" | "UUID" | "UTC_TIMESTAMP" | "OBJECT" | "ARRAY";
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "FORMAT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "FRESHNESS";
+          maxAgeSeconds: number;
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            fileName: string;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "JSON_ARRAY" | "CSV_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "JSON_ARRAY" | "CSV_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            fileName: string;
+          };
+          kind: "PRESENT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+          };
+          kind: "PRESENT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
         });
         evidenceRequired: string;
         id: string;
@@ -584,7 +803,7 @@ export type CreateDraft = {
         purpose?: string;
         versionHint?: string;
       }>;
-      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "custom";
+      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "custom";
       schema: "prooftask.result-template/v1";
       scope: string;
       templateId: string;
@@ -629,6 +848,78 @@ export type CreateDraft = {
           schema: "prooftask.check-rule/v1";
         } | {
           kind: "MANUAL";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          format: "STRING" | "EMAIL" | "HTTPS_URL" | "UUID" | "UTC_TIMESTAMP" | "OBJECT" | "ARRAY";
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "FORMAT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "FRESHNESS";
+          maxAgeSeconds: number;
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            fileName: string;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "JSON_ARRAY" | "CSV_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "JSON_ARRAY" | "CSV_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            fileName: string;
+          };
+          kind: "PRESENT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+          };
+          kind: "PRESENT";
           onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
           schema: "prooftask.check-rule/v1";
         });
@@ -739,6 +1030,78 @@ export type CreateProject = {
           kind: "MANUAL";
           onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
           schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          format: "STRING" | "EMAIL" | "HTTPS_URL" | "UUID" | "UTC_TIMESTAMP" | "OBJECT" | "ARRAY";
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "FORMAT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "FRESHNESS";
+          maxAgeSeconds: number;
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            fileName: string;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "JSON_ARRAY" | "CSV_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "JSON_ARRAY" | "CSV_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            fileName: string;
+          };
+          kind: "PRESENT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+          };
+          kind: "PRESENT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
         });
         evidenceRequired: string;
         id: string;
@@ -768,7 +1131,7 @@ export type CreateProject = {
         purpose?: string;
         versionHint?: string;
       }>;
-      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "custom";
+      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "custom";
       schema: "prooftask.result-template/v1";
       scope: string;
       templateId: string;
@@ -813,6 +1176,78 @@ export type CreateProject = {
           schema: "prooftask.check-rule/v1";
         } | {
           kind: "MANUAL";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          format: "STRING" | "EMAIL" | "HTTPS_URL" | "UUID" | "UTC_TIMESTAMP" | "OBJECT" | "ARRAY";
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "FORMAT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "FRESHNESS";
+          maxAgeSeconds: number;
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            fileName: string;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "JSON_ARRAY" | "CSV_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "JSON_ARRAY" | "CSV_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            fileName: string;
+          };
+          kind: "PRESENT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+          };
+          kind: "PRESENT";
           onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
           schema: "prooftask.check-rule/v1";
         });
@@ -878,6 +1313,78 @@ export type Criterion = {
     schema: "prooftask.check-rule/v1";
   } | {
     kind: "MANUAL";
+    onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+    schema: "prooftask.check-rule/v1";
+  } | {
+    input: {
+      filePattern: string;
+      minFiles: number;
+      pointer: string;
+    };
+    kind: "NUMBER";
+    onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+    operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+    schema: "prooftask.check-rule/v1";
+    threshold: number;
+    unit: string;
+  } | {
+    format: "STRING" | "EMAIL" | "HTTPS_URL" | "UUID" | "UTC_TIMESTAMP" | "OBJECT" | "ARRAY";
+    input: {
+      filePattern: string;
+      minFiles: number;
+      pointer: string;
+    };
+    kind: "FORMAT";
+    onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+    schema: "prooftask.check-rule/v1";
+  } | {
+    input: {
+      filePattern: string;
+      minFiles: number;
+      pointer: string;
+    };
+    kind: "FRESHNESS";
+    maxAgeSeconds: number;
+    onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+    schema: "prooftask.check-rule/v1";
+  } | {
+    input: {
+      fileName: string;
+      pointer: string;
+    };
+    kind: "COUNT";
+    onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+    operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+    schema: "prooftask.check-rule/v1";
+    source: "JSON_ARRAY" | "CSV_ROWS";
+    threshold: number;
+    unit: string;
+  } | {
+    input: {
+      filePattern: string;
+      minFiles: number;
+      pointer: string;
+    };
+    kind: "COUNT";
+    onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+    operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+    schema: "prooftask.check-rule/v1";
+    source: "JSON_ARRAY" | "CSV_ROWS";
+    threshold: number;
+    unit: string;
+  } | {
+    input: {
+      fileName: string;
+    };
+    kind: "PRESENT";
+    onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+    schema: "prooftask.check-rule/v1";
+  } | {
+    input: {
+      filePattern: string;
+      minFiles: number;
+    };
+    kind: "PRESENT";
     onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
     schema: "prooftask.check-rule/v1";
   });
@@ -1074,6 +1581,15 @@ export type NextAction = {
   state: "NEEDS_YOU" | "WAITING_OTHER_PARTY" | "BLOCKED" | "COMPLETED" | "READY_TO_REUSE";
   subjectId: string;
   subjectType: "PROJECT";
+};
+
+export type NextAgreementStart = {
+  basis: "AGREEMENT" | "RESULT_RECORD";
+  buyerName: string;
+  counterparty?: string;
+  providerName: string;
+  reference: RelatedReference;
+  role: "BUYER" | "SUPPLIER";
 };
 
 export type NonceRequest = {
@@ -1397,6 +1913,78 @@ export type ProposalTerms = {
           kind: "MANUAL";
           onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
           schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          format: "STRING" | "EMAIL" | "HTTPS_URL" | "UUID" | "UTC_TIMESTAMP" | "OBJECT" | "ARRAY";
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "FORMAT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "FRESHNESS";
+          maxAgeSeconds: number;
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            fileName: string;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "JSON_ARRAY" | "CSV_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "JSON_ARRAY" | "CSV_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            fileName: string;
+          };
+          kind: "PRESENT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+          };
+          kind: "PRESENT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
         });
         evidenceRequired: string;
         id: string;
@@ -1426,7 +2014,7 @@ export type ProposalTerms = {
         purpose?: string;
         versionHint?: string;
       }>;
-      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "custom";
+      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "custom";
       schema: "prooftask.result-template/v1";
       scope: string;
       templateId: string;
@@ -1471,6 +2059,78 @@ export type ProposalTerms = {
           schema: "prooftask.check-rule/v1";
         } | {
           kind: "MANUAL";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          format: "STRING" | "EMAIL" | "HTTPS_URL" | "UUID" | "UTC_TIMESTAMP" | "OBJECT" | "ARRAY";
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "FORMAT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "FRESHNESS";
+          maxAgeSeconds: number;
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            fileName: string;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "JSON_ARRAY" | "CSV_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "JSON_ARRAY" | "CSV_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            fileName: string;
+          };
+          kind: "PRESENT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+          };
+          kind: "PRESENT";
           onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
           schema: "prooftask.check-rule/v1";
         });
@@ -1581,6 +2241,31 @@ export type RegistrationProof = ({
   recordDigest: string;
   schema: "prooftask.registration-proof/v1";
 });
+
+export type RelatedAgreements = {
+  earlier: Array<{
+    match: (ChainMatch | null);
+    reference: RelatedReference;
+  }>;
+  later: Array<{
+    reference: RelatedReference;
+    role: "BUYER" | "SUPPLIER";
+    state: ProjectState;
+    taskId: string;
+  }>;
+  next: (NextAgreementStart | null);
+  own: {
+    agreement: {
+      digest: string;
+      id: string;
+    };
+    resultRecord: ({
+      digest: string;
+      id: string;
+    } | null);
+  };
+  taskId: string;
+};
 
 export type RelatedReference = {
   digest: string;
@@ -1810,6 +2495,78 @@ export type TemplateBinding = {
         kind: "MANUAL";
         onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
         schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "NUMBER";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        threshold: number;
+        unit: string;
+      } | {
+        format: "STRING" | "EMAIL" | "HTTPS_URL" | "UUID" | "UTC_TIMESTAMP" | "OBJECT" | "ARRAY";
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "FORMAT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "FRESHNESS";
+        maxAgeSeconds: number;
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          fileName: string;
+          pointer: string;
+        };
+        kind: "COUNT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        source: "JSON_ARRAY" | "CSV_ROWS";
+        threshold: number;
+        unit: string;
+      } | {
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "COUNT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        source: "JSON_ARRAY" | "CSV_ROWS";
+        threshold: number;
+        unit: string;
+      } | {
+        input: {
+          fileName: string;
+        };
+        kind: "PRESENT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          filePattern: string;
+          minFiles: number;
+        };
+        kind: "PRESENT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        schema: "prooftask.check-rule/v1";
       });
       evidenceRequired: string;
       id: string;
@@ -1839,7 +2596,7 @@ export type TemplateBinding = {
       purpose?: string;
       versionHint?: string;
     }>;
-    resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "custom";
+    resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "custom";
     schema: "prooftask.result-template/v1";
     scope: string;
     templateId: string;
@@ -1884,6 +2641,78 @@ export type TemplateBinding = {
         schema: "prooftask.check-rule/v1";
       } | {
         kind: "MANUAL";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "NUMBER";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        threshold: number;
+        unit: string;
+      } | {
+        format: "STRING" | "EMAIL" | "HTTPS_URL" | "UUID" | "UTC_TIMESTAMP" | "OBJECT" | "ARRAY";
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "FORMAT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "FRESHNESS";
+        maxAgeSeconds: number;
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          fileName: string;
+          pointer: string;
+        };
+        kind: "COUNT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        source: "JSON_ARRAY" | "CSV_ROWS";
+        threshold: number;
+        unit: string;
+      } | {
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "COUNT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        source: "JSON_ARRAY" | "CSV_ROWS";
+        threshold: number;
+        unit: string;
+      } | {
+        input: {
+          fileName: string;
+        };
+        kind: "PRESENT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          filePattern: string;
+          minFiles: number;
+        };
+        kind: "PRESENT";
         onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
         schema: "prooftask.check-rule/v1";
       });
@@ -1963,6 +2792,78 @@ export type TemplatePrepare = {
         kind: "MANUAL";
         onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
         schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "NUMBER";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        threshold: number;
+        unit: string;
+      } | {
+        format: "STRING" | "EMAIL" | "HTTPS_URL" | "UUID" | "UTC_TIMESTAMP" | "OBJECT" | "ARRAY";
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "FORMAT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "FRESHNESS";
+        maxAgeSeconds: number;
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          fileName: string;
+          pointer: string;
+        };
+        kind: "COUNT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        source: "JSON_ARRAY" | "CSV_ROWS";
+        threshold: number;
+        unit: string;
+      } | {
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "COUNT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        source: "JSON_ARRAY" | "CSV_ROWS";
+        threshold: number;
+        unit: string;
+      } | {
+        input: {
+          fileName: string;
+        };
+        kind: "PRESENT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          filePattern: string;
+          minFiles: number;
+        };
+        kind: "PRESENT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        schema: "prooftask.check-rule/v1";
       });
       evidenceRequired: string;
       id: string;
@@ -2010,6 +2911,78 @@ export type TemplateSnapshot = {
       kind: "MANUAL";
       onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
       schema: "prooftask.check-rule/v1";
+    } | {
+      input: {
+        filePattern: string;
+        minFiles: number;
+        pointer: string;
+      };
+      kind: "NUMBER";
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+      schema: "prooftask.check-rule/v1";
+      threshold: number;
+      unit: string;
+    } | {
+      format: "STRING" | "EMAIL" | "HTTPS_URL" | "UUID" | "UTC_TIMESTAMP" | "OBJECT" | "ARRAY";
+      input: {
+        filePattern: string;
+        minFiles: number;
+        pointer: string;
+      };
+      kind: "FORMAT";
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      schema: "prooftask.check-rule/v1";
+    } | {
+      input: {
+        filePattern: string;
+        minFiles: number;
+        pointer: string;
+      };
+      kind: "FRESHNESS";
+      maxAgeSeconds: number;
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      schema: "prooftask.check-rule/v1";
+    } | {
+      input: {
+        fileName: string;
+        pointer: string;
+      };
+      kind: "COUNT";
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+      schema: "prooftask.check-rule/v1";
+      source: "JSON_ARRAY" | "CSV_ROWS";
+      threshold: number;
+      unit: string;
+    } | {
+      input: {
+        filePattern: string;
+        minFiles: number;
+        pointer: string;
+      };
+      kind: "COUNT";
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+      schema: "prooftask.check-rule/v1";
+      source: "JSON_ARRAY" | "CSV_ROWS";
+      threshold: number;
+      unit: string;
+    } | {
+      input: {
+        fileName: string;
+      };
+      kind: "PRESENT";
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      schema: "prooftask.check-rule/v1";
+    } | {
+      input: {
+        filePattern: string;
+        minFiles: number;
+      };
+      kind: "PRESENT";
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      schema: "prooftask.check-rule/v1";
     });
     evidenceRequired: string;
     id: string;
@@ -2039,7 +3012,7 @@ export type TemplateSnapshot = {
     purpose?: string;
     versionHint?: string;
   }>;
-  resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "custom";
+  resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "custom";
   schema: "prooftask.result-template/v1";
   scope: string;
   templateId: string;
@@ -2053,6 +3026,7 @@ export type TemplateSnapshot = {
 export type TemplateUse = {
   digest: string;
   locale?: "en" | "zh-CN" | "ja" | "ko" | "ar" | "es" | "pt-BR";
+  variant?: "full" | "short";
   version: number;
 };
 
@@ -2098,6 +3072,78 @@ export type TemplateUseResult = {
           kind: "MANUAL";
           onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
           schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          format: "STRING" | "EMAIL" | "HTTPS_URL" | "UUID" | "UTC_TIMESTAMP" | "OBJECT" | "ARRAY";
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "FORMAT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "FRESHNESS";
+          maxAgeSeconds: number;
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            fileName: string;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "JSON_ARRAY" | "CSV_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "JSON_ARRAY" | "CSV_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            fileName: string;
+          };
+          kind: "PRESENT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+          };
+          kind: "PRESENT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
         });
         evidenceRequired: string;
         id: string;
@@ -2127,7 +3173,7 @@ export type TemplateUseResult = {
         purpose?: string;
         versionHint?: string;
       }>;
-      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "custom";
+      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "custom";
       schema: "prooftask.result-template/v1";
       scope: string;
       templateId: string;
@@ -2174,6 +3220,78 @@ export type TemplateUseResult = {
           kind: "MANUAL";
           onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
           schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          format: "STRING" | "EMAIL" | "HTTPS_URL" | "UUID" | "UTC_TIMESTAMP" | "OBJECT" | "ARRAY";
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "FORMAT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "FRESHNESS";
+          maxAgeSeconds: number;
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            fileName: string;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "JSON_ARRAY" | "CSV_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "JSON_ARRAY" | "CSV_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            fileName: string;
+          };
+          kind: "PRESENT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            filePattern: string;
+            minFiles: number;
+          };
+          kind: "PRESENT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          schema: "prooftask.check-rule/v1";
         });
         evidenceRequired: string;
         id: string;
@@ -2194,6 +3312,11 @@ export type TemplateUseResult = {
     workDigest: string;
   };
   guide?: {
+    checkMinFiles?: {
+      [key: string]: {
+        value: number;
+      };
+    };
     checkThresholds?: {
       [key: string]: {
         multiplier: number;
@@ -2224,6 +3347,7 @@ export type TemplateUseResult = {
     notFor: string;
     useWhen: string;
   };
+  leftOut?: Array<string>;
   selection: {
     digest: string;
     locale?: "en" | "zh-CN" | "ja" | "ko" | "ar" | "es" | "pt-BR";
@@ -2267,6 +3391,78 @@ export type TemplateUseResult = {
         kind: "MANUAL";
         onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
         schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "NUMBER";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        threshold: number;
+        unit: string;
+      } | {
+        format: "STRING" | "EMAIL" | "HTTPS_URL" | "UUID" | "UTC_TIMESTAMP" | "OBJECT" | "ARRAY";
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "FORMAT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "FRESHNESS";
+        maxAgeSeconds: number;
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          fileName: string;
+          pointer: string;
+        };
+        kind: "COUNT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        source: "JSON_ARRAY" | "CSV_ROWS";
+        threshold: number;
+        unit: string;
+      } | {
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "COUNT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        source: "JSON_ARRAY" | "CSV_ROWS";
+        threshold: number;
+        unit: string;
+      } | {
+        input: {
+          fileName: string;
+        };
+        kind: "PRESENT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          filePattern: string;
+          minFiles: number;
+        };
+        kind: "PRESENT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        schema: "prooftask.check-rule/v1";
       });
       evidenceRequired: string;
       id: string;
@@ -2296,7 +3492,7 @@ export type TemplateUseResult = {
       purpose?: string;
       versionHint?: string;
     }>;
-    resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "custom";
+    resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "custom";
     schema: "prooftask.result-template/v1";
     scope: string;
     templateId: string;
@@ -2306,6 +3502,7 @@ export type TemplateUseResult = {
     };
     version: number;
   };
+  variant?: "full" | "short";
   work: {
     baselineStatement?: string;
     buyerInputs?: string;
@@ -2341,6 +3538,78 @@ export type TemplateUseResult = {
         schema: "prooftask.check-rule/v1";
       } | {
         kind: "MANUAL";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "NUMBER";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        threshold: number;
+        unit: string;
+      } | {
+        format: "STRING" | "EMAIL" | "HTTPS_URL" | "UUID" | "UTC_TIMESTAMP" | "OBJECT" | "ARRAY";
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "FORMAT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "FRESHNESS";
+        maxAgeSeconds: number;
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          fileName: string;
+          pointer: string;
+        };
+        kind: "COUNT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        source: "JSON_ARRAY" | "CSV_ROWS";
+        threshold: number;
+        unit: string;
+      } | {
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "COUNT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        source: "JSON_ARRAY" | "CSV_ROWS";
+        threshold: number;
+        unit: string;
+      } | {
+        input: {
+          fileName: string;
+        };
+        kind: "PRESENT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          filePattern: string;
+          minFiles: number;
+        };
+        kind: "PRESENT";
         onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
         schema: "prooftask.check-rule/v1";
       });

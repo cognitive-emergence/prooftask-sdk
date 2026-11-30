@@ -24,6 +24,7 @@ export const OPERATIONS = {
   getCheckUsage: {"operationId":"getCheckUsage","method":"GET","path":"/projects/{id}/check-usage","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   listChecks: {"operationId":"listChecks","method":"GET","path":"/projects/{id}/checks","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   runChecks: {"operationId":"runChecks","method":"POST","path":"/projects/{id}/checks","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+  previewChecks: {"operationId":"previewChecks","method":"POST","path":"/projects/{id}/checks/preview","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   getCheck: {"operationId":"getCheck","method":"GET","path":"/projects/{id}/checks/{checkId}","basePath":"/api/agents/v1","auth":true,"pathParams":["id","checkId"],"queryParams":[],"body":"none","status":200},
   raiseConcern: {"operationId":"raiseConcern","method":"POST","path":"/projects/{id}/concern","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   requestDateRevision: {"operationId":"requestDateRevision","method":"POST","path":"/projects/{id}/date-revision","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
@@ -33,6 +34,7 @@ export const OPERATIONS = {
   requestResultIssuance: {"operationId":"requestResultIssuance","method":"POST","path":"/projects/{id}/issue-record","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   getPrivateContent: {"operationId":"getPrivateContent","method":"GET","path":"/projects/{id}/private-content","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   getRecord: {"operationId":"getRecord","method":"GET","path":"/projects/{id}/record","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+  getRelatedAgreements: {"operationId":"getRelatedAgreements","method":"GET","path":"/projects/{id}/related","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   respondToTerms: {"operationId":"respondToTerms","method":"POST","path":"/projects/{id}/respond","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   reviewDelivery: {"operationId":"reviewDelivery","method":"POST","path":"/projects/{id}/review","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   getStatus: {"operationId":"getStatus","method":"POST","path":"/projects/{id}/status","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
@@ -85,6 +87,7 @@ export interface OperationArgs {
   getCheckUsage: { id: string; };
   listChecks: { id: string; };
   runChecks: { id: string; body: T.CheckRequest; };
+  previewChecks: { id: string; body: T.CheckPreviewRequest; };
   getCheck: { id: string; checkId: string; };
   raiseConcern: { id: string; body: T.ConcernCommand; };
   requestDateRevision: { id: string; body: T.DateRevisionCommand; };
@@ -94,6 +97,7 @@ export interface OperationArgs {
   requestResultIssuance: { id: string; body: T.IssueRecordCommand; };
   getPrivateContent: { id: string; };
   getRecord: { id: string; };
+  getRelatedAgreements: { id: string; };
   respondToTerms: { id: string; body: T.RespondCommand; };
   reviewDelivery: { id: string; body: T.ReviewCommand; };
   getStatus: { id: string; body: T.NonceRequest; };
@@ -146,6 +150,7 @@ export interface OperationResults {
   getCheckUsage: T.CheckUsage;
   listChecks: T.CheckList;
   runChecks: T.CheckExecution;
+  previewChecks: T.CheckPreview;
   getCheck: T.CheckRead;
   raiseConcern: T.ProjectView;
   requestDateRevision: T.ProjectView;
@@ -155,6 +160,7 @@ export interface OperationResults {
   requestResultIssuance: T.ProjectView;
   getPrivateContent: T.PrivateContent;
   getRecord: T.ResultRecordFile;
+  getRelatedAgreements: T.RelatedAgreements;
   respondToTerms: T.ProjectView;
   reviewDelivery: T.ProjectView;
   getStatus: T.AgentStatusExport;
@@ -278,6 +284,11 @@ export abstract class GeneratedOperations {
     return this.call("runChecks", args, options);
   }
 
+  /** POST /api/agents/v1/projects/{id}/checks/preview (previewChecks) */
+  previewChecks(args: OperationArgs["previewChecks"], options?: RequestOptions): Promise<OperationResults["previewChecks"]> {
+    return this.call("previewChecks", args, options);
+  }
+
   /** GET /api/agents/v1/projects/{id}/checks/{checkId} (getCheck) */
   getCheck(args: OperationArgs["getCheck"], options?: RequestOptions): Promise<OperationResults["getCheck"]> {
     return this.call("getCheck", args, options);
@@ -321,6 +332,11 @@ export abstract class GeneratedOperations {
   /** GET /api/agents/v1/projects/{id}/record (getRecord) */
   getRecord(args: OperationArgs["getRecord"], options?: RequestOptions): Promise<OperationResults["getRecord"]> {
     return this.call("getRecord", args, options);
+  }
+
+  /** GET /api/agents/v1/projects/{id}/related (getRelatedAgreements) */
+  getRelatedAgreements(args: OperationArgs["getRelatedAgreements"], options?: RequestOptions): Promise<OperationResults["getRelatedAgreements"]> {
+    return this.call("getRelatedAgreements", args, options);
   }
 
   /** POST /api/agents/v1/projects/{id}/respond (respondToTerms) */
