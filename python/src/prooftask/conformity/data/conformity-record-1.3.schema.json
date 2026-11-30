@@ -1629,6 +1629,17 @@
                   "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
                 }
               }
+            },
+            "fetchedIntermediates": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "maxLength": 71,
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              }
             }
           }
         },
@@ -1682,6 +1693,49 @@
                   "pattern": "^https?://\\S+$"
                 }
               }
+            }
+          }
+        },
+        "ltv": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "checkedAt",
+            "revocationData",
+            "documentTimestamp"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "APPLIED",
+                "FAILED",
+                "NOT_PROVIDED"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "maxLength": 81,
+              "pattern": "^[A-Z][A-Z0-9_]{1,80}$"
+            },
+            "checkedAt": {
+              "type": "string",
+              "maxLength": 24,
+              "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+            },
+            "revocationData": {
+              "enum": [
+                "PRESENT",
+                "ABSENT",
+                "UNDETERMINED"
+              ]
+            },
+            "documentTimestamp": {
+              "enum": [
+                "PRESENT",
+                "ABSENT",
+                "UNDETERMINED"
+              ]
             }
           }
         }

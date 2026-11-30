@@ -34,6 +34,15 @@ def esc(value):
     return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;").replace("'", "&#39;")
 
 
+def latin_token(text):
+    """Printable ASCII only (JavaScript: /^[\\x20-\\x7e]*$/)."""
+    return all(" " <= c <= "~" for c in text)
+
+
+# Unicode first-strong isolate and pop: keeps an identifier in a plain-text title in its own direction.
+FSI, PDI = "\u2068", "\u2069"
+
+
 def text_of(value):
     if isinstance(value, str):
         return value
@@ -76,10 +85,12 @@ class Writer:
         return _PLACEHOLDER.sub(lambda m: params.get(m.group(1), ""), template)
 
     def v(self, value):
+        """A recorded value, isolated for bidirectional text. Printable ASCII (identifiers, fingerprints, URLs, dates,
+        numbers, codes) is always left to right; any other value takes its direction from its text."""
         text = text_of(value)
         if text.startswith(SEALED):
             return '<i class="sealed">' + self.t("value.sealed") + "</i>"
-        return '<bdi class="v" translate="no">' + esc(text) + "</bdi>"
+        return '<bdi class="v"' + (' dir="ltr"' if latin_token(text) else "") + ' translate="no">' + esc(text) + "</bdi>"
 
     def label(self, prefix, value):
         key = prefix + "." + text_of(value)
@@ -323,11 +334,19 @@ def credential_block(w, c):
         if is_object(anchor):
             rows.append(w.row("credential.authorityCertificate", w.t("credential.authorityCertificateValue", {
                 "subject": w.v(anchor.get("subject")), "source": w.v(anchor.get("source")), "digest": w.v(anchor.get("sha256"))})))
+    # Long-term validation: the request outcome and what the kept original carries, as found in the file.
+    ltv = g(c, "ltv")
+    if is_object(ltv):
+        rows.append(w.row("credential.ltv", w.label("ltvStatus", ltv.get("status"))
+                          + (" · " + w.v(ltv["reason"]) if isinstance(ltv.get("reason"), str) else "")))
+        rows.append(w.row("credential.ltvMaterial", w.t("credential.ltvMaterialValue", {
+            "revocation": w.label("presence", ltv.get("revocationData")), "timestamp": w.label("presence", ltv.get("documentTimestamp"))})))
     result = g(c, "trustListResult")
     meaning = "OPERATOR_PINNED" if g(c, "basis") == "OPERATOR_PINNED" else result if result in ("QUALIFIED", "NOT_QUALIFIED", "UNDETERMINED") else "UNDETERMINED"
     return ('<div class="credential"><h4>' + w.t("credential.heading", {"stage": w.label("stage", g(c, "stage"))}) + "</h4>" + facts(rows)
             + p(w.t("credentialMeaning." + meaning) + " " + w.t("credential.notRefetchedRevocation" if is_object(r) else "credential.notRefetched"), "note")
-            + (p(w.t("credential.authorityMeaning"), "note") if is_object(issuer) else "") + "</div>")
+            + (p(w.t("credential.authorityMeaning"), "note") if is_object(issuer) else "")
+            + (p(w.t("credential.ltvMeaning"), "note") if is_object(ltv) else "") + "</div>")
 
 
 def regions_section(w, report, record):
@@ -537,7 +556,7 @@ def render_evidence_statement(report, record, record_fingerprint, checked_at, lo
                  + chronology_section(w, report, record) + identity_section(w, report) + time_section(w, report) + proofs_section(w, report)
                  + verify_section(w, inp) + limits_section(w, report))
     main += "<footer>" + p(w.t("footer.generated", {"schema": w.v(STATEMENT_SCHEMA)})) + "</footer>"
-    title = w.t("title") + (" · " + esc(text_of(g(record, "identity", "resultId"))) if record else "")
+    title = w.t("title") + (" · " + FSI + esc(text_of(g(record, "identity", "resultId"))) + PDI if record else "")
     return ('<!doctype html>\n<html lang="' + w.locale + '" dir="' + ("rtl" if w.locale == "ar" else "ltr") + '">\n<head><meta charset="utf-8">'
             + '<meta name="viewport" content="width=device-width,initial-scale=1">'
             + "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">"

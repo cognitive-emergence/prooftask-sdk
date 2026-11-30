@@ -200,6 +200,17 @@ class EvidenceStatementTest(unittest.TestCase):
             self.assertIn('dir="rtl"', html)
             self.assertNotIn("<section", html)
 
+    def test_arabic_statement_isolates_identifiers_left_to_right_and_names_by_their_own_text(self):
+        from prooftask.conformity._statement import Writer, render_evidence_statement
+        w = Writer("ar")
+        for value in ["sha256:" + "a" * 64, "https://prooftask.com/x", "2026-11-29T00:00:00.000Z", 12, "SG_SECURE", "Fixture buyer"]:
+            self.assertTrue(w.v(value).startswith('<bdi class="v" dir="ltr" translate="no">'), value)
+        self.assertEqual(w.v("شركة المشتري"), '<bdi class="v" translate="no">شركة المشتري</bdi>')
+        html = render_evidence_statement({"status": "VERIFIED", "disclosures": {"disclosed": 1, "total": 1}, "reasons": []},
+                                         {"identity": {"resultId": "urn:r:1"}, "specification": {}}, "sha256:" + "4" * 64, "2026-11-29T00:00:00.000Z", "ar")
+        self.assertIn('<html lang="ar" dir="rtl">', html)
+        self.assertIn("⁨urn:r:1⁩</title>", html)
+
     @NEEDS_SPECIFICATION
     def test_event_heads_give_an_upper_bound_per_chronology_row(self):
         from prooftask.conformity._statement import evidence_statement

@@ -74,6 +74,10 @@ def check_signing_members(record, language_tag, _demand):
                     if issuer is not None:
                         chained = issuer["result"] == "CHAINS_TO_PUBLISHED_ISSUER"
                         _demand(chained == ("anchor" in issuer) and chained == ("reason" not in issuer), "INVALID_PARTY_CREDENTIAL")
+                    ltv = credential.get("ltv")
+                    # A failed long-term validation request says why; an applied or not-provided one has no reason.
+                    if ltv is not None:
+                        _demand((ltv["status"] == "FAILED") == ("reason" in ltv), "INVALID_PARTY_CREDENTIAL")
                 # A qualified level rests on the official list: only with a credential the list check found QUALIFIED.
                 _demand(s["level"] != "QUALIFIED_SIGNATURE" or (s.get("credential") or {}).get("trustListCheck", {}).get("result") == "QUALIFIED", "INVALID_PARTY_SIGNATURE_LEVEL")
 
@@ -195,6 +199,9 @@ def credentials_report(record):
                 if "anchor" in issuer:
                     found["anchor"] = {k: issuer["anchor"][k] for k in ("subject", "sha256", "source")}
                 entry["issuer"] = found
+            ltv = s["credential"].get("ltv")
+            if ltv is not None:
+                entry["ltv"] = {k: ltv[k] for k in ("status", "reason", "checkedAt", "revocationData", "documentTimestamp") if k in ltv}
             out.append(entry)
     return {"credentials": out} if out else {}
 
