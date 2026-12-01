@@ -366,6 +366,15 @@ export type CheckUsage = {
   pricing: "OBSERVATION_ONLY";
 };
 
+export type CommitmentFollowUp = {
+  acceptedAt: string;
+  criterionId: string;
+  days: (number | null);
+  endsAt: (string | null);
+  remainingDays: (number | null);
+  requirement: string;
+};
+
 export type Concern = {
   agreementDigest: string;
   confirmationId: string;
@@ -582,6 +591,58 @@ export type CreateDraft = {
       kind: "PRESENT";
       onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
       schema: "prooftask.check-rule/v1";
+    } | {
+      input: {
+        field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+        fileName: string;
+        format: "JUNIT_XML";
+      };
+      kind: "NUMBER";
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+      schema: "prooftask.check-rule/v1";
+      threshold: number;
+      unit: string;
+    } | {
+      input: {
+        field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+        filePattern: string;
+        format: "JUNIT_XML";
+        minFiles: number;
+      };
+      kind: "NUMBER";
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+      schema: "prooftask.check-rule/v1";
+      threshold: number;
+      unit: string;
+    } | {
+      columns: Array<string>;
+      input: {
+        fileName: string;
+        pointer: string;
+      };
+      kind: "COUNT";
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+      schema: "prooftask.check-rule/v1";
+      source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+      threshold: number;
+      unit: string;
+    } | {
+      columns: Array<string>;
+      input: {
+        filePattern: string;
+        minFiles: number;
+        pointer: string;
+      };
+      kind: "COUNT";
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+      schema: "prooftask.check-rule/v1";
+      source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+      threshold: number;
+      unit: string;
     });
     evidenceRequired?: string;
     hint?: string;
@@ -774,6 +835,58 @@ export type CreateDraft = {
           kind: "PRESENT";
           onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
           schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+            fileName: string;
+            format: "JUNIT_XML";
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+            filePattern: string;
+            format: "JUNIT_XML";
+            minFiles: number;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          columns: Array<string>;
+          input: {
+            fileName: string;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          columns: Array<string>;
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+          threshold: number;
+          unit: string;
         });
         evidenceRequired: string;
         id: string;
@@ -803,7 +916,7 @@ export type CreateDraft = {
         purpose?: string;
         versionHint?: string;
       }>;
-      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "custom";
+      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
       schema: "prooftask.result-template/v1";
       scope: string;
       templateId: string;
@@ -922,6 +1035,58 @@ export type CreateDraft = {
           kind: "PRESENT";
           onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
           schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+            fileName: string;
+            format: "JUNIT_XML";
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+            filePattern: string;
+            format: "JUNIT_XML";
+            minFiles: number;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          columns: Array<string>;
+          input: {
+            fileName: string;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          columns: Array<string>;
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+          threshold: number;
+          unit: string;
         });
         evidenceRequired: string;
         id: string;
@@ -1102,6 +1267,58 @@ export type CreateProject = {
           kind: "PRESENT";
           onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
           schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+            fileName: string;
+            format: "JUNIT_XML";
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+            filePattern: string;
+            format: "JUNIT_XML";
+            minFiles: number;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          columns: Array<string>;
+          input: {
+            fileName: string;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          columns: Array<string>;
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+          threshold: number;
+          unit: string;
         });
         evidenceRequired: string;
         id: string;
@@ -1131,7 +1348,7 @@ export type CreateProject = {
         purpose?: string;
         versionHint?: string;
       }>;
-      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "custom";
+      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
       schema: "prooftask.result-template/v1";
       scope: string;
       templateId: string;
@@ -1250,6 +1467,58 @@ export type CreateProject = {
           kind: "PRESENT";
           onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
           schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+            fileName: string;
+            format: "JUNIT_XML";
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+            filePattern: string;
+            format: "JUNIT_XML";
+            minFiles: number;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          columns: Array<string>;
+          input: {
+            fileName: string;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          columns: Array<string>;
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+          threshold: number;
+          unit: string;
         });
         evidenceRequired: string;
         id: string;
@@ -1387,6 +1656,58 @@ export type Criterion = {
     kind: "PRESENT";
     onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
     schema: "prooftask.check-rule/v1";
+  } | {
+    input: {
+      field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+      fileName: string;
+      format: "JUNIT_XML";
+    };
+    kind: "NUMBER";
+    onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+    operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+    schema: "prooftask.check-rule/v1";
+    threshold: number;
+    unit: string;
+  } | {
+    input: {
+      field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+      filePattern: string;
+      format: "JUNIT_XML";
+      minFiles: number;
+    };
+    kind: "NUMBER";
+    onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+    operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+    schema: "prooftask.check-rule/v1";
+    threshold: number;
+    unit: string;
+  } | {
+    columns: Array<string>;
+    input: {
+      fileName: string;
+      pointer: string;
+    };
+    kind: "COUNT";
+    onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+    operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+    schema: "prooftask.check-rule/v1";
+    source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+    threshold: number;
+    unit: string;
+  } | {
+    columns: Array<string>;
+    input: {
+      filePattern: string;
+      minFiles: number;
+      pointer: string;
+    };
+    kind: "COUNT";
+    onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+    operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+    schema: "prooftask.check-rule/v1";
+    source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+    threshold: number;
+    unit: string;
   });
   evidenceRequired: string;
   ext?: Record<string, unknown>;
@@ -1537,6 +1858,15 @@ export type LegalContext = {
     relevantTerms: string;
   });
   documents: Documents;
+  incorporatedDocuments?: Array<{
+    custodian?: string;
+    id: string;
+    kind?: "REQUIREMENTS" | "DESIGN" | "TEST_CASES" | "OTHER";
+    sections?: string;
+    sha256: string;
+    slot?: string;
+    version?: string;
+  }>;
   purpose: "BUSINESS" | "TEST" | "DEMO";
   schema: "prooftask.agreement-boundaries/v1";
   sharing: {
@@ -1586,6 +1916,7 @@ export type NextAction = {
 export type NextAgreementStart = {
   basis: "AGREEMENT" | "RESULT_RECORD";
   buyerName: string;
+  commitments: Array<CommitmentFollowUp>;
   counterparty?: string;
   providerName: string;
   reference: RelatedReference;
@@ -1985,6 +2316,58 @@ export type ProposalTerms = {
           kind: "PRESENT";
           onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
           schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+            fileName: string;
+            format: "JUNIT_XML";
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+            filePattern: string;
+            format: "JUNIT_XML";
+            minFiles: number;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          columns: Array<string>;
+          input: {
+            fileName: string;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          columns: Array<string>;
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+          threshold: number;
+          unit: string;
         });
         evidenceRequired: string;
         id: string;
@@ -2014,7 +2397,7 @@ export type ProposalTerms = {
         purpose?: string;
         versionHint?: string;
       }>;
-      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "custom";
+      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
       schema: "prooftask.result-template/v1";
       scope: string;
       templateId: string;
@@ -2133,6 +2516,58 @@ export type ProposalTerms = {
           kind: "PRESENT";
           onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
           schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+            fileName: string;
+            format: "JUNIT_XML";
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+            filePattern: string;
+            format: "JUNIT_XML";
+            minFiles: number;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          columns: Array<string>;
+          input: {
+            fileName: string;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          columns: Array<string>;
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+          threshold: number;
+          unit: string;
         });
         evidenceRequired: string;
         id: string;
@@ -2248,6 +2683,7 @@ export type RelatedAgreements = {
     reference: RelatedReference;
   }>;
   later: Array<{
+    commitment?: string;
     reference: RelatedReference;
     role: "BUYER" | "SUPPLIER";
     state: ProjectState;
@@ -2333,7 +2769,7 @@ export type Review = {
     checkedFiles?: Array<File>;
     criterionId: string;
     materialAccess?: "AVAILABLE" | "UNAVAILABLE" | "NOT_CHECKED";
-    note: string;
+    note?: string;
     verdict: "MET" | "NEEDS_CHANGES" | "NOT_MET" | "UNDETERMINED";
   }>;
   expectedEventHash: string;
@@ -2567,6 +3003,58 @@ export type TemplateBinding = {
         kind: "PRESENT";
         onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
         schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+          fileName: string;
+          format: "JUNIT_XML";
+        };
+        kind: "NUMBER";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        threshold: number;
+        unit: string;
+      } | {
+        input: {
+          field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+          filePattern: string;
+          format: "JUNIT_XML";
+          minFiles: number;
+        };
+        kind: "NUMBER";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        threshold: number;
+        unit: string;
+      } | {
+        columns: Array<string>;
+        input: {
+          fileName: string;
+          pointer: string;
+        };
+        kind: "COUNT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+        threshold: number;
+        unit: string;
+      } | {
+        columns: Array<string>;
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "COUNT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+        threshold: number;
+        unit: string;
       });
       evidenceRequired: string;
       id: string;
@@ -2596,7 +3084,7 @@ export type TemplateBinding = {
       purpose?: string;
       versionHint?: string;
     }>;
-    resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "custom";
+    resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
     schema: "prooftask.result-template/v1";
     scope: string;
     templateId: string;
@@ -2715,6 +3203,58 @@ export type TemplateBinding = {
         kind: "PRESENT";
         onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
         schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+          fileName: string;
+          format: "JUNIT_XML";
+        };
+        kind: "NUMBER";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        threshold: number;
+        unit: string;
+      } | {
+        input: {
+          field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+          filePattern: string;
+          format: "JUNIT_XML";
+          minFiles: number;
+        };
+        kind: "NUMBER";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        threshold: number;
+        unit: string;
+      } | {
+        columns: Array<string>;
+        input: {
+          fileName: string;
+          pointer: string;
+        };
+        kind: "COUNT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+        threshold: number;
+        unit: string;
+      } | {
+        columns: Array<string>;
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "COUNT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+        threshold: number;
+        unit: string;
       });
       evidenceRequired: string;
       id: string;
@@ -2864,6 +3404,58 @@ export type TemplatePrepare = {
         kind: "PRESENT";
         onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
         schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+          fileName: string;
+          format: "JUNIT_XML";
+        };
+        kind: "NUMBER";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        threshold: number;
+        unit: string;
+      } | {
+        input: {
+          field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+          filePattern: string;
+          format: "JUNIT_XML";
+          minFiles: number;
+        };
+        kind: "NUMBER";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        threshold: number;
+        unit: string;
+      } | {
+        columns: Array<string>;
+        input: {
+          fileName: string;
+          pointer: string;
+        };
+        kind: "COUNT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+        threshold: number;
+        unit: string;
+      } | {
+        columns: Array<string>;
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "COUNT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+        threshold: number;
+        unit: string;
       });
       evidenceRequired: string;
       id: string;
@@ -2983,6 +3575,58 @@ export type TemplateSnapshot = {
       kind: "PRESENT";
       onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
       schema: "prooftask.check-rule/v1";
+    } | {
+      input: {
+        field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+        fileName: string;
+        format: "JUNIT_XML";
+      };
+      kind: "NUMBER";
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+      schema: "prooftask.check-rule/v1";
+      threshold: number;
+      unit: string;
+    } | {
+      input: {
+        field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+        filePattern: string;
+        format: "JUNIT_XML";
+        minFiles: number;
+      };
+      kind: "NUMBER";
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+      schema: "prooftask.check-rule/v1";
+      threshold: number;
+      unit: string;
+    } | {
+      columns: Array<string>;
+      input: {
+        fileName: string;
+        pointer: string;
+      };
+      kind: "COUNT";
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+      schema: "prooftask.check-rule/v1";
+      source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+      threshold: number;
+      unit: string;
+    } | {
+      columns: Array<string>;
+      input: {
+        filePattern: string;
+        minFiles: number;
+        pointer: string;
+      };
+      kind: "COUNT";
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+      schema: "prooftask.check-rule/v1";
+      source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+      threshold: number;
+      unit: string;
     });
     evidenceRequired: string;
     id: string;
@@ -3012,7 +3656,7 @@ export type TemplateSnapshot = {
     purpose?: string;
     versionHint?: string;
   }>;
-  resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "custom";
+  resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
   schema: "prooftask.result-template/v1";
   scope: string;
   templateId: string;
@@ -3144,6 +3788,58 @@ export type TemplateUseResult = {
           kind: "PRESENT";
           onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
           schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+            fileName: string;
+            format: "JUNIT_XML";
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+            filePattern: string;
+            format: "JUNIT_XML";
+            minFiles: number;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          columns: Array<string>;
+          input: {
+            fileName: string;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          columns: Array<string>;
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+          threshold: number;
+          unit: string;
         });
         evidenceRequired: string;
         id: string;
@@ -3173,7 +3869,7 @@ export type TemplateUseResult = {
         purpose?: string;
         versionHint?: string;
       }>;
-      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "custom";
+      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
       schema: "prooftask.result-template/v1";
       scope: string;
       templateId: string;
@@ -3292,6 +3988,58 @@ export type TemplateUseResult = {
           kind: "PRESENT";
           onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
           schema: "prooftask.check-rule/v1";
+        } | {
+          input: {
+            field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+            fileName: string;
+            format: "JUNIT_XML";
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+            filePattern: string;
+            format: "JUNIT_XML";
+            minFiles: number;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
+        } | {
+          columns: Array<string>;
+          input: {
+            fileName: string;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          columns: Array<string>;
+          input: {
+            filePattern: string;
+            minFiles: number;
+            pointer: string;
+          };
+          kind: "COUNT";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+          threshold: number;
+          unit: string;
         });
         evidenceRequired: string;
         id: string;
@@ -3463,6 +4211,58 @@ export type TemplateUseResult = {
         kind: "PRESENT";
         onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
         schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+          fileName: string;
+          format: "JUNIT_XML";
+        };
+        kind: "NUMBER";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        threshold: number;
+        unit: string;
+      } | {
+        input: {
+          field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+          filePattern: string;
+          format: "JUNIT_XML";
+          minFiles: number;
+        };
+        kind: "NUMBER";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        threshold: number;
+        unit: string;
+      } | {
+        columns: Array<string>;
+        input: {
+          fileName: string;
+          pointer: string;
+        };
+        kind: "COUNT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+        threshold: number;
+        unit: string;
+      } | {
+        columns: Array<string>;
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "COUNT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+        threshold: number;
+        unit: string;
       });
       evidenceRequired: string;
       id: string;
@@ -3492,7 +4292,7 @@ export type TemplateUseResult = {
       purpose?: string;
       versionHint?: string;
     }>;
-    resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "custom";
+    resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
     schema: "prooftask.result-template/v1";
     scope: string;
     templateId: string;
@@ -3502,6 +4302,7 @@ export type TemplateUseResult = {
     };
     version: number;
   };
+  transactionType?: "GENERAL_DELIVERY_ACCEPTANCE" | "REGULATED_SECTOR" | "STATUTORY_WRITTEN_FORM" | "OTHER";
   variant?: "full" | "short";
   work: {
     baselineStatement?: string;
@@ -3612,6 +4413,58 @@ export type TemplateUseResult = {
         kind: "PRESENT";
         onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
         schema: "prooftask.check-rule/v1";
+      } | {
+        input: {
+          field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+          fileName: string;
+          format: "JUNIT_XML";
+        };
+        kind: "NUMBER";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        threshold: number;
+        unit: string;
+      } | {
+        input: {
+          field: "tests" | "failures" | "errors" | "skipped" | "failuresAndErrors";
+          filePattern: string;
+          format: "JUNIT_XML";
+          minFiles: number;
+        };
+        kind: "NUMBER";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        threshold: number;
+        unit: string;
+      } | {
+        columns: Array<string>;
+        input: {
+          fileName: string;
+          pointer: string;
+        };
+        kind: "COUNT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+        threshold: number;
+        unit: string;
+      } | {
+        columns: Array<string>;
+        input: {
+          filePattern: string;
+          minFiles: number;
+          pointer: string;
+        };
+        kind: "COUNT";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+        threshold: number;
+        unit: string;
       });
       evidenceRequired: string;
       hint?: string;
