@@ -125,10 +125,13 @@ class AutomationDecisionDetail(TypedDict):
     reviewId: "str"
 
 
-class AutomationDecisionDetailCriteriaItem(TypedDict):
+class _AutomationDecisionDetailCriteriaItemRequired(TypedDict):
     criterionId: "str"
     note: "str"
-    verdict: "Literal[\"MET\", \"NEEDS_CHANGES\", \"NOT_MET\", \"UNDETERMINED\"]"
+    verdict: "Literal[\"MET\", \"MET_WITH_ISSUES\", \"NEEDS_CHANGES\", \"NOT_MET\", \"UNDETERMINED\"]"
+
+class AutomationDecisionDetailCriteriaItem(_AutomationDecisionDetailCriteriaItemRequired, total=False):
+    issues: "List[KnownIssue]"
 
 
 class _AutomationJobRequired(TypedDict):
@@ -2408,6 +2411,11 @@ class IssueRecordCommand(TypedDict):
     input: "IssueRecord"
 
 
+class KnownIssue(TypedDict):
+    dueDate: "str"
+    responsibleParty: "Literal[\"BUYER\", \"SUPPLIER\", \"BOTH\"]"
+
+
 class LegalConfig(TypedDict):
     businessUse: "LegalConfigBusinessUse"
     documents: "Documents"
@@ -2511,6 +2519,44 @@ class _NextAgreementStartRequired(TypedDict):
 
 class NextAgreementStart(_NextAgreementStartRequired, total=False):
     counterparty: "str"
+
+
+class _NoDecisionRecordListRequired(TypedDict):
+    canRequest: "bool"
+    records: "List[NoDecisionRecordSummary]"
+    taskId: "str"
+
+class NoDecisionRecordList(_NoDecisionRecordListRequired, total=False):
+    coverage: "Literal[\"COVERED\", \"INCLUDED\", \"NO_CHARGE\", \"SUPPLIER_CREDIT\", \"CREDIT_REQUIRED\", \"PAYER_REQUIRED\"]"
+    unavailableReason: "Literal[\"NO_DECISION_RECORD_REVIEW_NOT_OVERDUE\", \"NO_DECISION_RECORD_DECISION_RECORDED\", \"NO_DECISION_RECORD_NOT_AVAILABLE\", \"NO_DECISION_RECORD_NOT_SUPPORTED\", \"NO_DECISION_RECORD_LIMIT_REACHED\", \"FORBIDDEN_NO_DECISION_RECORD_SUPPLIER_ONLY\"]"
+
+
+class NoDecisionRecordRequest(TypedDict):
+    requestId: "str"
+
+
+class NoDecisionRecordSummary(TypedDict):
+    acceptance: "Literal[\"NOT_ACCEPTANCE\"]"
+    issuedAt: "str"
+    kind: "Literal[\"NO_DECISION_RECORD\"]"
+    noDecisionAsOf: "str"
+    noDecisionRecordId: "str"
+    recordId: "str"
+    reviewDeadline: "str"
+    submissionId: "str"
+    submissions: "List[NoDecisionRecordSummarySubmissionsItem]"
+
+
+class NoDecisionRecordSummarySubmissionsItem(TypedDict):
+    at: "str"
+    files: "List[NoDecisionRecordSummarySubmissionsItemFilesItem]"
+    id: "str"
+
+
+class NoDecisionRecordSummarySubmissionsItemFilesItem(TypedDict):
+    name: "str"
+    sha256: "str"
+    size: "int"
 
 
 class NonceRequest(TypedDict):
@@ -3625,10 +3671,11 @@ class ReviewCheckRun(TypedDict):
 
 class _ReviewCriteriaItemRequired(TypedDict):
     criterionId: "str"
-    verdict: "Literal[\"MET\", \"NEEDS_CHANGES\", \"NOT_MET\", \"UNDETERMINED\"]"
+    verdict: "Literal[\"MET\", \"MET_WITH_ISSUES\", \"NEEDS_CHANGES\", \"NOT_MET\", \"UNDETERMINED\"]"
 
 class ReviewCriteriaItem(_ReviewCriteriaItemRequired, total=False):
     checkedFiles: "List[File]"
+    issues: "List[KnownIssue]"
     materialAccess: "Literal[\"AVAILABLE\", \"UNAVAILABLE\", \"NOT_CHECKED\"]"
     note: "str"
 

@@ -100,8 +100,9 @@ export type AutomationDecisionDetail = {
   action: "ACCEPT" | "REQUEST_CHANGES" | "REQUEST_EVIDENCE" | "REJECT";
   criteria: Array<{
     criterionId: string;
+    issues?: Array<KnownIssue>;
     note: string;
-    verdict: "MET" | "NEEDS_CHANGES" | "NOT_MET" | "UNDETERMINED";
+    verdict: "MET" | "MET_WITH_ISSUES" | "NEEDS_CHANGES" | "NOT_MET" | "UNDETERMINED";
   }>;
   nextAction: string;
   reason: string;
@@ -1845,6 +1846,11 @@ export type IssueRecordCommand = {
   input: IssueRecord;
 };
 
+export type KnownIssue = {
+  dueDate: string;
+  responsibleParty: "BUYER" | "SUPPLIER" | "BOTH";
+};
+
 export type LegalConfig = {
   businessUse: {
     missing: Array<string>;
@@ -1926,6 +1932,38 @@ export type NextAgreementStart = {
   providerName: string;
   reference: RelatedReference;
   role: "BUYER" | "SUPPLIER";
+};
+
+export type NoDecisionRecordList = {
+  canRequest: boolean;
+  coverage?: "COVERED" | "INCLUDED" | "NO_CHARGE" | "SUPPLIER_CREDIT" | "CREDIT_REQUIRED" | "PAYER_REQUIRED";
+  records: Array<NoDecisionRecordSummary>;
+  taskId: string;
+  unavailableReason?: "NO_DECISION_RECORD_REVIEW_NOT_OVERDUE" | "NO_DECISION_RECORD_DECISION_RECORDED" | "NO_DECISION_RECORD_NOT_AVAILABLE" | "NO_DECISION_RECORD_NOT_SUPPORTED" | "NO_DECISION_RECORD_LIMIT_REACHED" | "FORBIDDEN_NO_DECISION_RECORD_SUPPLIER_ONLY";
+};
+
+export type NoDecisionRecordRequest = {
+  requestId: string;
+};
+
+export type NoDecisionRecordSummary = {
+  acceptance: "NOT_ACCEPTANCE";
+  issuedAt: string;
+  kind: "NO_DECISION_RECORD";
+  noDecisionAsOf: string;
+  noDecisionRecordId: string;
+  recordId: string;
+  reviewDeadline: string;
+  submissionId: string;
+  submissions: Array<{
+    at: string;
+    files: Array<{
+      name: string;
+      sha256: string;
+      size: number;
+    }>;
+    id: string;
+  }>;
 };
 
 export type NonceRequest = {
@@ -2773,9 +2811,10 @@ export type Review = {
   criteria: Array<{
     checkedFiles?: Array<File>;
     criterionId: string;
+    issues?: Array<KnownIssue>;
     materialAccess?: "AVAILABLE" | "UNAVAILABLE" | "NOT_CHECKED";
     note?: string;
-    verdict: "MET" | "NEEDS_CHANGES" | "NOT_MET" | "UNDETERMINED";
+    verdict: "MET" | "MET_WITH_ISSUES" | "NEEDS_CHANGES" | "NOT_MET" | "UNDETERMINED";
   }>;
   expectedEventHash: string;
   nextAction: "PAYMENT_REVIEW" | "NEXT_STEP" | "WAIT_FOR_CORRECTION" | "WAIT_FOR_EVIDENCE" | "DO_NOT_PROCEED";

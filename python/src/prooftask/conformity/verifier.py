@@ -15,7 +15,7 @@ import hashlib
 import json
 import os
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import date as _calendar_date, datetime, timedelta, timezone
 
 from . import _anchors, _ed25519, _party_signing
 from ._json import InputError, canonical, canonical_bytes, decode_utf8, is_integer, parse_bytes, parse_text, same
@@ -418,7 +418,7 @@ _PROFILE = re.compile(r"[A-Z][A-Z0-9_]{0,127}\Z", re.ASCII)
 _REF = re.compile(r"sha256:[a-f0-9]{64}\Z", re.ASCII)
 _DURATION = re.compile(r"P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d{1,3})?)S)?)?\Z", re.ASCII)
 TERMS = {"SA": "FIRST_PARTY", "BD": "SECOND_PARTY", "MV": "THIRD_PARTY", "TI": "THIRD_PARTY", "BE": "SECOND_PARTY", "BR": "SECOND_PARTY"}
-OUTCOMES = {"MET": "CONFORM", "NEEDS_CHANGES": "NONCONFORM", "NOT_MET": "NONCONFORM", "UNDETERMINED": "INDETERMINATE"}
+OUTCOMES = {"MET": "CONFORM", "MET_WITH_ISSUES": "CONFORM", "NEEDS_CHANGES": "NONCONFORM", "NOT_MET": "NONCONFORM", "UNDETERMINED": "INDETERMINATE"}
 NEXT_STATE = {"ACCEPT": "CONFORM", "REJECT": "NONCONFORM", "REQUEST_CHANGES": "CHANGES_REQUESTED", "REQUEST_EVIDENCE": "AWAITING_EVIDENCE"}
 _GRANDFATHERED = frozenset(("art-lojban cel-gaulish en-gb-oed i-ami i-bnn i-default i-enochian i-hak i-klingon i-lux i-mingo "
                             "i-navajo i-pwn i-tao i-tay i-tsu no-bok no-nyn sgn-be-fr sgn-be-nl sgn-ch-de zh-guoyu zh-hakka "
@@ -565,6 +565,51 @@ def check_reporters(record):
     return sorted(reporters, key=lambda origin: origin.encode("utf-16-be"))
 
 
+NO_DECISION_LIMITATION = "NO_DECISION_NOT_ACCEPTANCE"
+KNOWN_ISSUE_LIMIT = 20
+_DATE = re.compile(r"(\d{4})-(\d\d)-(\d\d)\Z", re.ASCII)
+
+
+def calendar_date(value):
+    """A real calendar date YYYY-MM-DD (TypeScript: isCalendarDate)."""
+    match = _DATE.match(value) if isinstance(value, str) else None
+    if match is None:
+        return False
+    try:
+        _calendar_date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+    except ValueError:
+        return False
+    return True
+
+
+def check_issues(c):
+    """Known issues are present exactly on a MET_WITH_ISSUES verdict: 1 to 20, each with a description."""
+    if c["verdict"] != "MET_WITH_ISSUES":
+        demand("issues" not in c, "INVALID_CRITERION_ISSUES")
+        return
+    issues = c.get("issues")
+    demand(isinstance(issues, list) and 0 < len(issues) <= KNOWN_ISSUE_LIMIT and all(
+        isinstance(i, dict) and isinstance(i.get("description"), str) and len(i["description"]) > 0
+        and i.get("responsibleParty") in ("FIRST_PARTY", "SECOND_PARTY", "BOTH") and calendar_date(i.get("dueDate")) for i in issues), "INVALID_CRITERION_ISSUES")
+
+
+def record_statement_members(record):
+    """The report members noDecision and knownIssues (TypeScript: recordStatementMembers), present only when the record carries them."""
+    out = {}
+    none = record.get("noDecision")
+    if none is not None:
+        out["noDecision"] = {"deliveryId": none["deliveryId"], "reviewDeadline": none["reviewDeadline"], "asOf": none["asOf"]}
+    issues = []
+    for d in record.get("decisions", []):
+        for c in d.get("criteria", []) if isinstance(d.get("criteria"), list) else []:
+            if isinstance(c, dict) and isinstance(c.get("criterionId"), str) and isinstance(c.get("issues"), list):
+                issues.extend({"decisionId": d["reference"]["id"], "criterionId": c["criterionId"], "description": i["description"],
+                               "responsibleParty": i["responsibleParty"], "dueDate": i["dueDate"]} for i in c["issues"])
+    if issues:
+        out["knownIssues"] = issues
+    return out
+
+
 def validate_record(record, handlers):
     """Structure, digests and the one closure machine (conformity-record.md). Returns the derived state."""
     check_schema(record, SCHEMAS[record["schema"]])
@@ -661,6 +706,9 @@ def validate_record(record, handlers):
             demand(len(ids) == len(criteria) and len(set(ids)) == len(criteria), "EXACT_AGREED_CRITERIA_REQUIRED")
         for c in d["criteria"]:
             demand(c["criterionId"] in criteria and c["outcome"] == OUTCOMES.get(c["verdict"]), "CRITERION_OUTCOME_MISMATCH")
+            check_issues(c)
+            if evaluation:
+                demand(c["verdict"] != "MET_WITH_ISSUES", "INVALID_CRITERION_ISSUES")
             if evaluation:
                 demand(criteria[c["criterionId"]]["determinability"] != "HUMAN", "EVALUATION_REQUIRES_DETERMINABLE_CRITERIA")
             if code == "MV":
@@ -669,7 +717,7 @@ def validate_record(record, handlers):
         verdicts = [c["verdict"] for c in d["criteria"]]
         # "An ACCEPT decision requires all MET verdicts" (code registered by the 1.2 catalog).
         if d["action"] == "ACCEPT":
-            demand(all(v == "MET" for v in verdicts), "ACCEPTANCE_NOT_CONFORM")
+            demand(all(v in ("MET", "MET_WITH_ISSUES") for v in verdicts), "ACCEPTANCE_NOT_CONFORM")
         if d["action"] == "REQUEST_CHANGES":
             demand(any(v in ("NEEDS_CHANGES", "NOT_MET") for v in verdicts), "CHANGE_REASON_MISSING")
         if d["action"] == "REQUEST_EVIDENCE":
@@ -716,6 +764,15 @@ def validate_record(record, handlers):
     demand(len(seen_objects) == len(objects), "HISTORY_COVERAGE_INCOMPLETE")
     current = record["current"]
     demand(current["state"] == state and current["deliveryId"] == delivery_id and current["decisionId"] == decision_id, "CURRENT_STATE_MISMATCH")
+    # A no-decision record: no decision on the current delivery as of a time after the review deadline and after
+    # every recorded event, and the not-acceptance limitation listed exactly when the statement is present.
+    none = record.get("noDecision")
+    if none is not None:
+        require_time(none["reviewDeadline"])
+        require_time(none["asOf"])
+        demand(state == "SUBMITTED" and none["deliveryId"] == delivery_id and none["reviewDeadline"] < none["asOf"] and none["asOf"] >= last_at
+               and none["asOf"] <= issued_at, "INVALID_NO_DECISION_STATEMENT")
+    demand((NO_DECISION_LIMITATION in record.get("limitations", [])) == (none is not None), "INVALID_NO_DECISION_STATEMENT")
     return state, state == "CONFORM" and len(agreed) == 2
 
 
@@ -1133,6 +1190,7 @@ def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessi
     report.update(_party_signing.party_signing_report(record))
     report.update(_party_signing.credentials_report(record))
     report.update(_party_signing.regions_report(record, lambda ref: region_documents.get(ref["digest"])))
+    report.update(record_statement_members(record))
     if statements:
         report["reporterStatements"] = [{k: s[k] for k in ("objectId", "reporter", "kid", "publicKey")} for s in statements]
     if anchors:
@@ -1260,6 +1318,7 @@ def verify_presentation(presentation, trust, handlers):
     report.update(_party_signing.party_signing_report(record))
     report.update(_party_signing.credentials_report(record))
     report.update(_party_signing.regions_report(record, lambda ref: None))
+    report.update(record_statement_members(record))
     report.update(operation_attributions(record, False))
     report["reasons"] = _unique(["PARTIAL_DISCLOSURE", "JEP_ORIGIN_EVIDENCE_NOT_INCLUDED", "ACTOR_ATTRIBUTION_RECORDER_ASSERTION"] + limitations + key_reasons)
     report["commitments"] = record["commitments"]

@@ -183,6 +183,8 @@ def header(w, inp):
                                                                and (r.startswith("ISSUER_KEY") or r.startswith("HISTORICAL_KEY")))}), "notice")
     elif status == "PARTIAL_DISCLOSURE":
         out += p(w.t("partial.body"), "notice")
+    if record and is_object(record.get("noDecision")):
+        out += p(w.t("noDecisionRecord.notice"), "notice")
     return out + "</header>\n"
 
 
@@ -443,12 +445,49 @@ def event_details(w, record, row):
             if g(d, "reference", "id") == ident:
                 for c in items(d.get("criteria")):
                     lines.append(w.t("chronology.criterion", {"criterion": w.v(g(c, "criterionId")), "verdict": w.label("verdict", g(c, "verdict"))}))
+                    for i in items(g(c, "issues")):
+                        lines.append(w.t("chronology.issue", {"description": w.v(g(i, "description")), "party": responsible(w, g(i, "responsibleParty")),
+                                                              "due": w.v(g(i, "dueDate"))}))
                 if isinstance(d.get("note"), str) and d["note"]:
                     lines.append(w.t("chronology.reason", {"note": w.v(d["note"])}))
                 signatures(d)
                 return (w.t("event.decision", {"action": w.label("action", d.get("action"))}),
                         w.label("role", party_role(record, g(d, "actor", "partyId"))) + "<br>" + w.v(g(d, "actor", "id")), "<br>".join(lines))
     return w.t("event.other", {"kind": w.v(kind)}), w.t("value.none"), "<br>".join(lines)
+
+
+def delivery_record_section(w, record):
+    """A no-decision record (the record member noDecision); never worded as a result or an acceptance."""
+    none = record.get("noDecision")
+    if not is_object(none):
+        return ""
+    rows = []
+    for d in items(record.get("deliveries")):
+        ext = g(d, "extensions", "com.prooftask.delivery")
+        files = []
+        for item in items(ext.get("items") if is_object(ext) else None):
+            for f in items(g(item, "files")):
+                files.append(w.t("noDecisionRecord.file", {"name": w.v(g(f, "name")), "size": w.v(g(f, "size")), "digest": w.v(g(f, "sha256"))}))
+        rows.append([w.v(g(d, "reference", "version")), w.v(g(d, "recordedAt")),
+                     "<br>".join(files) if files else w.t("chronology.manifest", {"digest": w.v(g(d, "manifestDigest"))})])
+    return section("noDecisionRecord", w.t("kind.noDecisionRecord"), p("<b>" + w.t("noDecisionRecord.asOf", {"time": w.v(none.get("asOf"))}) + "</b>")
+                   + facts([w.row("noDecisionRecord.reviewDeadline", w.v(none.get("reviewDeadline"))), w.row("kind.DELIVERY", w.v(none.get("deliveryId")))])
+                   + table(w, ["chronology.number", "chronology.recorderTime", "noDecisionRecord.files"], rows) + p(w.t("noDecisionRecord.notice"), "notice"))
+
+
+def responsible(w, party):
+    """Who resolves a known issue: a party role, or both parties."""
+    return w.t("responsible.BOTH") if party == "BOTH" else w.label("role", party)
+
+
+def known_issues_section(w, report):
+    """Known issues recorded with MET_WITH_ISSUES verdicts (report knownIssues), as recorded commitments."""
+    issues = items(g(report, "knownIssues"))
+    if not issues:
+        return ""
+    return section("knownIssues", w.t("knownIssues.heading"), p(w.t("knownIssues.intro")) + "<ul>" + "".join(
+        "<li>" + w.v(g(i, "criterionId")) + ": " + w.t("chronology.issue", {"description": w.v(g(i, "description")), "party": responsible(w, g(i, "responsibleParty")),
+                                                                         "due": w.v(g(i, "dueDate"))}) + "</li>" for i in issues) + "</ul>")
 
 
 def chronology_section(w, report, record):
@@ -552,8 +591,8 @@ def render_evidence_statement(report, record, record_fingerprint, checked_at, lo
     inp = {"report": report, "record": record, "recordFingerprint": record_fingerprint, "checkedAt": checked_at}
     main = header(w, inp)
     if record:
-        main += (about(w, record) + agreement_section(w, report, record) + party_signing_section(w, report, record) + regions_section(w, report, record)
-                 + chronology_section(w, report, record) + identity_section(w, report) + time_section(w, report) + proofs_section(w, report)
+        main += (about(w, record) + agreement_section(w, report, record) + delivery_record_section(w, record) + party_signing_section(w, report, record)
+                 + regions_section(w, report, record) + chronology_section(w, report, record) + known_issues_section(w, report) + identity_section(w, report) + time_section(w, report) + proofs_section(w, report)
                  + verify_section(w, inp) + limits_section(w, report))
     main += "<footer>" + p(w.t("footer.generated", {"schema": w.v(STATEMENT_SCHEMA)})) + "</footer>"
     title = w.t("title") + (" · " + FSI + esc(text_of(g(record, "identity", "resultId"))) + PDI if record else "")

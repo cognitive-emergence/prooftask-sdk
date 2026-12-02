@@ -32,6 +32,9 @@ OPERATIONS: Dict[str, Dict[str, Any]] = {
     "exportRecord": {"operationId":"exportRecord","method":"POST","path":"/projects/{id}/exports/record","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "handoffToHuman": {"operationId":"handoffToHuman","method":"POST","path":"/projects/{id}/handoff","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "requestResultIssuance": {"operationId":"requestResultIssuance","method":"POST","path":"/projects/{id}/issue-record","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+    "listNoDecisionRecords": {"operationId":"listNoDecisionRecords","method":"GET","path":"/projects/{id}/no-decision-records","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+    "requestNoDecisionRecord": {"operationId":"requestNoDecisionRecord","method":"POST","path":"/projects/{id}/no-decision-records","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":201},
+    "getNoDecisionRecord": {"operationId":"getNoDecisionRecord","method":"GET","path":"/projects/{id}/no-decision-records/{recordId}","basePath":"/api/agents/v1","auth":True,"pathParams":["id","recordId"],"queryParams":[],"body":"none","status":200},
     "getPrivateContent": {"operationId":"getPrivateContent","method":"GET","path":"/projects/{id}/private-content","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "getRecord": {"operationId":"getRecord","method":"GET","path":"/projects/{id}/record","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "getRelatedAgreements": {"operationId":"getRelatedAgreements","method":"GET","path":"/projects/{id}/related","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
@@ -177,6 +180,18 @@ class GeneratedOperations:
     def request_result_issuance(self, *, id: str, body: "T.IssueRecordCommand", request_options: Optional[Dict[str, Any]] = None) -> "T.ProjectView":
         """POST /api/agents/v1/projects/{id}/issue-record (requestResultIssuance)"""
         return self._call("requestResultIssuance", {"id": id, "body": body}, request_options)
+
+    def list_no_decision_records(self, *, id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.NoDecisionRecordList":
+        """GET /api/agents/v1/projects/{id}/no-decision-records (listNoDecisionRecords)"""
+        return self._call("listNoDecisionRecords", {"id": id}, request_options)
+
+    def request_no_decision_record(self, *, id: str, body: "T.NoDecisionRecordRequest", request_options: Optional[Dict[str, Any]] = None) -> "T.NoDecisionRecordSummary":
+        """POST /api/agents/v1/projects/{id}/no-decision-records (requestNoDecisionRecord)"""
+        return self._call("requestNoDecisionRecord", {"id": id, "body": body}, request_options)
+
+    def get_no_decision_record(self, *, id: str, record_id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.ResultRecordFile":
+        """GET /api/agents/v1/projects/{id}/no-decision-records/{recordId} (getNoDecisionRecord)"""
+        return self._call("getNoDecisionRecord", {"id": id, "recordId": record_id}, request_options)
 
     def get_private_content(self, *, id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.PrivateContent":
         """GET /api/agents/v1/projects/{id}/private-content (getPrivateContent)"""

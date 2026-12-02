@@ -660,6 +660,7 @@
                 "verdict": {
                   "enum": [
                     "MET",
+                    "MET_WITH_ISSUES",
                     "NEEDS_CHANGES",
                     "NOT_MET",
                     "UNDETERMINED"
@@ -675,6 +676,14 @@
                 "note": {
                   "type": "string",
                   "maxLength": 16000
+                },
+                "issues": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 20,
+                  "items": {
+                    "$ref": "#/$defs/knownIssue"
+                  }
                 }
               },
               "required": [
@@ -992,6 +1001,32 @@
         "type": "string",
         "pattern": "^[A-Z][A-Z0-9_]+$"
       }
+    },
+    "noDecision": {
+      "type": "object",
+      "properties": {
+        "deliveryId": {
+          "type": "string",
+          "maxLength": 256,
+          "minLength": 1
+        },
+        "reviewDeadline": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "asOf": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        }
+      },
+      "required": [
+        "deliveryId",
+        "reviewDeadline",
+        "asOf"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -1770,6 +1805,34 @@
           "pattern": "^sha256:[0-9a-f]{64}$"
         }
       }
+    },
+    "knownIssue": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "responsibleParty": {
+          "enum": [
+            "FIRST_PARTY",
+            "SECOND_PARTY",
+            "BOTH"
+          ]
+        },
+        "dueDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d\\d-\\d\\d$"
+        }
+      },
+      "required": [
+        "description",
+        "responsibleParty",
+        "dueDate"
+      ],
+      "additionalProperties": false
     }
   }
 }

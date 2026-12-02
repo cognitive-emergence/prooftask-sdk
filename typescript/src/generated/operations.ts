@@ -32,6 +32,9 @@ export const OPERATIONS = {
   exportRecord: {"operationId":"exportRecord","method":"POST","path":"/projects/{id}/exports/record","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   handoffToHuman: {"operationId":"handoffToHuman","method":"POST","path":"/projects/{id}/handoff","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   requestResultIssuance: {"operationId":"requestResultIssuance","method":"POST","path":"/projects/{id}/issue-record","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+  listNoDecisionRecords: {"operationId":"listNoDecisionRecords","method":"GET","path":"/projects/{id}/no-decision-records","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+  requestNoDecisionRecord: {"operationId":"requestNoDecisionRecord","method":"POST","path":"/projects/{id}/no-decision-records","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":201},
+  getNoDecisionRecord: {"operationId":"getNoDecisionRecord","method":"GET","path":"/projects/{id}/no-decision-records/{recordId}","basePath":"/api/agents/v1","auth":true,"pathParams":["id","recordId"],"queryParams":[],"body":"none","status":200},
   getPrivateContent: {"operationId":"getPrivateContent","method":"GET","path":"/projects/{id}/private-content","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   getRecord: {"operationId":"getRecord","method":"GET","path":"/projects/{id}/record","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   getRelatedAgreements: {"operationId":"getRelatedAgreements","method":"GET","path":"/projects/{id}/related","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
@@ -95,6 +98,9 @@ export interface OperationArgs {
   exportRecord: { id: string; body: T.ExportRequest; };
   handoffToHuman: { id: string; body: T.HandoffCommand; };
   requestResultIssuance: { id: string; body: T.IssueRecordCommand; };
+  listNoDecisionRecords: { id: string; };
+  requestNoDecisionRecord: { id: string; body: T.NoDecisionRecordRequest; };
+  getNoDecisionRecord: { id: string; recordId: string; };
   getPrivateContent: { id: string; };
   getRecord: { id: string; };
   getRelatedAgreements: { id: string; };
@@ -158,6 +164,9 @@ export interface OperationResults {
   exportRecord: T.ResultRecordFile;
   handoffToHuman: T.ProjectView;
   requestResultIssuance: T.ProjectView;
+  listNoDecisionRecords: T.NoDecisionRecordList;
+  requestNoDecisionRecord: T.NoDecisionRecordSummary;
+  getNoDecisionRecord: T.ResultRecordFile;
   getPrivateContent: T.PrivateContent;
   getRecord: T.ResultRecordFile;
   getRelatedAgreements: T.RelatedAgreements;
@@ -322,6 +331,21 @@ export abstract class GeneratedOperations {
   /** POST /api/agents/v1/projects/{id}/issue-record (requestResultIssuance) */
   requestResultIssuance(args: OperationArgs["requestResultIssuance"], options?: RequestOptions): Promise<OperationResults["requestResultIssuance"]> {
     return this.call("requestResultIssuance", args, options);
+  }
+
+  /** GET /api/agents/v1/projects/{id}/no-decision-records (listNoDecisionRecords) */
+  listNoDecisionRecords(args: OperationArgs["listNoDecisionRecords"], options?: RequestOptions): Promise<OperationResults["listNoDecisionRecords"]> {
+    return this.call("listNoDecisionRecords", args, options);
+  }
+
+  /** POST /api/agents/v1/projects/{id}/no-decision-records (requestNoDecisionRecord) */
+  requestNoDecisionRecord(args: OperationArgs["requestNoDecisionRecord"], options?: RequestOptions): Promise<OperationResults["requestNoDecisionRecord"]> {
+    return this.call("requestNoDecisionRecord", args, options);
+  }
+
+  /** GET /api/agents/v1/projects/{id}/no-decision-records/{recordId} (getNoDecisionRecord) */
+  getNoDecisionRecord(args: OperationArgs["getNoDecisionRecord"], options?: RequestOptions): Promise<OperationResults["getNoDecisionRecord"]> {
+    return this.call("getNoDecisionRecord", args, options);
   }
 
   /** GET /api/agents/v1/projects/{id}/private-content (getPrivateContent) */
