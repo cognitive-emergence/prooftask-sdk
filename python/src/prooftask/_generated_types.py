@@ -2323,10 +2323,15 @@ class Error(_ErrorRequired, total=False):
     documentationUrl: "str"
     field: "str"
     humanUrl: "str"
-    nextAction: "Literal[\"ASK_OWNER_TO_REAUTHORIZE\", \"WAIT_FOR_HUMAN\", \"READ_PROJECT_AND_REPLAN\", \"CORRECT_REQUEST_AND_RETRY\", \"REVIEW_PERMISSIONS_AND_REQUEST\", \"REVIEW_CREATION_REQUIREMENTS\", \"REUSE_OR_CHANGE_REQUEST_ID\", \"REVIEW_WITHOUT_AGREED_CHECKS\"]"
+    latestDigest: "str"
+    latestVersion: "int"
+    nextAction: "Literal[\"ASK_OWNER_TO_REAUTHORIZE\", \"WAIT_FOR_HUMAN\", \"READ_PROJECT_AND_REPLAN\", \"CORRECT_REQUEST_AND_RETRY\", \"REVIEW_PERMISSIONS_AND_REQUEST\", \"REVIEW_CREATION_REQUIREMENTS\", \"REUSE_OR_CHANGE_REQUEST_ID\", \"REVIEW_WITHOUT_AGREED_CHECKS\", \"USE_LATEST_TEMPLATE_VERSION\"]"
     reason: "str"
     recoveryInstruction: "str"
+    requestedVersion: "int"
     requiredHumanAction: "str"
+    slug: "str"
+    templateId: "str"
 
 
 class ExplicitJobSubmit(TypedDict):

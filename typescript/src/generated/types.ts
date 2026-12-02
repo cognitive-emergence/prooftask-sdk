@@ -1766,11 +1766,16 @@ export type Error = {
   error: string;
   field?: string;
   humanUrl?: string;
-  nextAction?: "ASK_OWNER_TO_REAUTHORIZE" | "WAIT_FOR_HUMAN" | "READ_PROJECT_AND_REPLAN" | "CORRECT_REQUEST_AND_RETRY" | "REVIEW_PERMISSIONS_AND_REQUEST" | "REVIEW_CREATION_REQUIREMENTS" | "REUSE_OR_CHANGE_REQUEST_ID" | "REVIEW_WITHOUT_AGREED_CHECKS";
+  latestDigest?: string;
+  latestVersion?: number;
+  nextAction?: "ASK_OWNER_TO_REAUTHORIZE" | "WAIT_FOR_HUMAN" | "READ_PROJECT_AND_REPLAN" | "CORRECT_REQUEST_AND_RETRY" | "REVIEW_PERMISSIONS_AND_REQUEST" | "REVIEW_CREATION_REQUIREMENTS" | "REUSE_OR_CHANGE_REQUEST_ID" | "REVIEW_WITHOUT_AGREED_CHECKS" | "USE_LATEST_TEMPLATE_VERSION";
   reason?: string;
   recoveryInstruction?: string;
+  requestedVersion?: number;
   requiredHumanAction?: string;
   retryable: false;
+  slug?: string;
+  templateId?: string;
 };
 
 export type ExplicitJobSubmit = {
