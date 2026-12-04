@@ -2357,6 +2357,12 @@ class File(TypedDict):
     size: "int"
 
 
+class FinanceReference(TypedDict, total=False):
+    billingPeriod: "str"
+    milestone: "str"
+    purchaseOrder: "str"
+
+
 class _GrantRequired(TypedDict):
     actions: "List[Literal[\"CREATE_DRAFT\", \"CREATE_PROJECT\", \"CREATE_PROPOSAL\", \"UPDATE_PROPOSAL\", \"PUBLISH_PROPOSAL\", \"RESPOND_PROPOSAL\", \"WITHDRAW_PROPOSAL\", \"RESPOND_TERMS\", \"SUBMIT_MATERIALS\", \"RUN_CHECKS\", \"REVIEW_DELIVERY\", \"CONFIRM_COMPLETION\", \"REQUEST_DATE_CHANGE\", \"RAISE_CONCERN\", \"ISSUE_RESULT_RECORD\", \"READ_WORKSPACE_AUDIT\"]]"
     agentId: "str"
@@ -2674,11 +2680,12 @@ class _ProjectEventRequired(TypedDict):
     sequence: "int"
     state: "ProjectState"
     submissionId: "Union[str, None]"
-    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\"]"
+    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\"]"
 
 class ProjectEvent(_ProjectEventRequired, total=False):
     check: "ProjectEventCheck"
     evidence: "ProjectEventEvidence"
+    record: "ProjectEventRecord"
 
 
 class ProjectEventCheck(TypedDict):
@@ -2690,6 +2697,12 @@ class ProjectEventCheck(TypedDict):
 class ProjectEventEvidence(TypedDict):
     change: "Literal[\"TIME_STAMP_COLLECTED\", \"TIME_STAMP_RENEWED\", \"BITCOIN_ATTESTED\", \"BITCOIN_HEADERS_LINKED\"]"
     recordDigest: "str"
+
+
+class ProjectEventRecord(TypedDict):
+    digest: "str"
+    id: "str"
+    packagePath: "str"
 
 
 class _ProjectExperienceRequired(TypedDict):
@@ -6063,11 +6076,12 @@ class _VerifiedProjectEventRequired(TypedDict):
 
 class VerifiedProjectEvent(_VerifiedProjectEventRequired, total=False):
     currentNextAction: "NextAction"
+    financeReference: "FinanceReference"
 
 
 class _WebhookCreateRequired(TypedDict):
     confirmed: "Literal[True]"
-    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\"]]"
+    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\"]]"
     expiresAt: "str"
     requestId: "str"
     target: "str"
@@ -6113,7 +6127,7 @@ WebhookList = List["WebhookSubscription"]
 
 class WebhookPreview(TypedDict):
     body: "Union[WebhookPreviewEnvelope, None]"
-    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\"]"
+    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\"]"
     projectId: "str"
     target: "str"
 
@@ -6131,11 +6145,13 @@ class _WebhookPreviewEnvelopeRequired(TypedDict):
     sequence: "int"
     state: "ProjectState"
     submissionId: "Union[str, None]"
-    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\"]"
+    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\"]"
 
 class WebhookPreviewEnvelope(_WebhookPreviewEnvelopeRequired, total=False):
     check: "WebhookPreviewEnvelopeCheck"
     evidence: "WebhookPreviewEnvelopeEvidence"
+    financeReference: "FinanceReference"
+    record: "WebhookPreviewEnvelopeRecord"
 
 
 class WebhookPreviewEnvelopeCheck(TypedDict):
@@ -6149,8 +6165,14 @@ class WebhookPreviewEnvelopeEvidence(TypedDict):
     recordDigest: "str"
 
 
+class WebhookPreviewEnvelopeRecord(TypedDict):
+    digest: "str"
+    id: "str"
+    packagePath: "str"
+
+
 class WebhookPreviewRequest(TypedDict):
-    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\"]"
+    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\"]"
     projectId: "str"
     target: "str"
 
@@ -6183,7 +6205,7 @@ class WebhookResult(_WebhookResultRequired, total=False):
 
 class _WebhookSubscriptionRequired(TypedDict):
     createdAt: "str"
-    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\"]]"
+    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\"]]"
     expiresAt: "str"
     id: "str"
     projectIds: "List[str]"
@@ -6192,6 +6214,7 @@ class _WebhookSubscriptionRequired(TypedDict):
 
 class WebhookSubscription(_WebhookSubscriptionRequired, total=False):
     coversFutureProjects: "Literal[True]"
+    financeReference: "FinanceReference"
     renewalRequired: "bool"
     scope: "Literal[\"PROJECTS\", \"WORKSPACE\"]"
     workspace: "WebhookSubscriptionWorkspace"

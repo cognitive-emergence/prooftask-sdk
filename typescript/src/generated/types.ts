@@ -1798,6 +1798,12 @@ export type File = {
   size: number;
 };
 
+export type FinanceReference = {
+  billingPeriod?: string;
+  milestone?: string;
+  purchaseOrder?: string;
+};
+
 export type Grant = {
   actions: Array<"CREATE_DRAFT" | "CREATE_PROJECT" | "CREATE_PROPOSAL" | "UPDATE_PROPOSAL" | "PUBLISH_PROPOSAL" | "RESPOND_PROPOSAL" | "WITHDRAW_PROPOSAL" | "RESPOND_TERMS" | "SUBMIT_MATERIALS" | "RUN_CHECKS" | "REVIEW_DELIVERY" | "CONFIRM_COMPLETION" | "REQUEST_DATE_CHANGE" | "RAISE_CONCERN" | "ISSUE_RESULT_RECORD" | "READ_WORKSPACE_AUDIT">;
   agentId: string;
@@ -2077,12 +2083,17 @@ export type ProjectEvent = {
   id: string;
   occurredAt: string;
   projectId: string;
+  record?: {
+    digest: string;
+    id: string;
+    packagePath: string;
+  };
   reviewId: (string | null);
   schema: "prooftask.project-event/v1";
   sequence: number;
   state: ProjectState;
   submissionId: (string | null);
-  type: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated";
+  type: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued";
 };
 
 export type ProjectExperience = {
@@ -4574,13 +4585,14 @@ export type UpdateProposal = {
 export type VerifiedProjectEvent = {
   currentNextAction?: NextAction;
   event: ProjectEvent;
+  financeReference?: FinanceReference;
   verified: true;
 };
 
 export type WebhookCreate = {
   confirmed: true;
   coversFutureProjects?: true;
-  eventTypes: Array<"agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated">;
+  eventTypes: Array<"agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued">;
   expiresAt: string;
   projectIds?: Array<string>;
   requestId: string;
@@ -4616,7 +4628,7 @@ export type WebhookList = Array<WebhookSubscription>;
 
 export type WebhookPreview = {
   body: (WebhookPreviewEnvelope | null);
-  eventType: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated";
+  eventType: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued";
   projectId: string;
   target: string;
 };
@@ -4634,20 +4646,26 @@ export type WebhookPreviewEnvelope = {
     change: "TIME_STAMP_COLLECTED" | "TIME_STAMP_RENEWED" | "BITCOIN_ATTESTED" | "BITCOIN_HEADERS_LINKED";
     recordDigest: string;
   };
+  financeReference?: FinanceReference;
   headEventHash: string;
   id: string;
   occurredAt: string;
   projectId: string;
+  record?: {
+    digest: string;
+    id: string;
+    packagePath: string;
+  };
   reviewId: (string | null);
   schema: "prooftask.project-event/v1";
   sequence: number;
   state: ProjectState;
   submissionId: (string | null);
-  type: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated";
+  type: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued";
 };
 
 export type WebhookPreviewRequest = {
-  eventType: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated";
+  eventType: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued";
   projectId: string;
   target: string;
 };
@@ -4679,8 +4697,9 @@ export type WebhookResult = {
 export type WebhookSubscription = {
   coversFutureProjects?: true;
   createdAt: string;
-  eventTypes: Array<"agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated">;
+  eventTypes: Array<"agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued">;
   expiresAt: string;
+  financeReference?: FinanceReference;
   id: string;
   projectIds: Array<string>;
   renewalRequired?: boolean;
