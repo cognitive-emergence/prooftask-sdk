@@ -185,6 +185,13 @@ def header(w, inp):
         out += p(w.t("partial.body"), "notice")
     if record and is_object(record.get("noDecision")):
         out += p(w.t("noDecisionRecord.notice"), "notice")
+    # Decision standing (record limitations): a withdrawn or contested decision is said first.
+    limitations = items(record.get("limitations")) if record else []
+    if "DECISION_WITHDRAWN" in limitations:
+        out += p(w.t("standing.withdrawn"), "notice")
+    for party in ("FIRST_PARTY", "SECOND_PARTY"):
+        if "DECISION_CONTESTED_BY_" + party in limitations:
+            out += p(w.t("standing.contested", {"party": w.label("role", party)}), "notice")
     return out + "</header>\n"
 
 

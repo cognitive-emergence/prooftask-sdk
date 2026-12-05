@@ -566,6 +566,8 @@ def check_reporters(record):
 
 
 NO_DECISION_LIMITATION = "NO_DECISION_NOT_ACCEPTANCE"
+DECISION_WITHDRAWN_LIMITATION = "DECISION_WITHDRAWN"
+DECISION_CONTESTED_LIMITATIONS = ("DECISION_CONTESTED_BY_FIRST_PARTY", "DECISION_CONTESTED_BY_SECOND_PARTY")
 KNOWN_ISSUE_LIMIT = 20
 _DATE = re.compile(r"(\d{4})-(\d\d)-(\d\d)\Z", re.ASCII)
 
@@ -773,6 +775,14 @@ def validate_record(record, handlers):
         demand(state == "SUBMITTED" and none["deliveryId"] == delivery_id and none["reviewDeadline"] < none["asOf"] and none["asOf"] >= last_at
                and none["asOf"] <= issued_at, "INVALID_NO_DECISION_STATEMENT")
     demand((NO_DECISION_LIMITATION in record.get("limitations", [])) == (none is not None), "INVALID_NO_DECISION_STATEMENT")
+    # Decision standing (RECORD_13 limitations): stated only where a decision is followed by an issuer-namespaced step, and at most
+    # one party's concern is stated open.
+    limitations = record.get("limitations", [])
+    contested = [c for c in DECISION_CONTESTED_LIMITATIONS if c in limitations]
+    if contested or DECISION_WITHDRAWN_LIMITATION in limitations:
+        kinds = [e["kind"] for e in record["history"]]
+        decided = kinds.index("DECISION") if "DECISION" in kinds else -1
+        demand(len(contested) <= 1 and decided >= 0 and any(k not in KNOWN_KINDS for k in kinds[decided + 1:]), "INVALID_DECISION_STANDING")
     return state, state == "CONFORM" and len(agreed) == 2
 
 
@@ -958,6 +968,14 @@ def verify_origin(record, tsto, events, keys, *, native_sessions=False):
         if native_sessions and h["kind"] == "https://prooftask.com/ns/events/confirmation-state":
             from ._sessions import check_concern_history
             check_concern_history(h, event, record)
+            accounted[h["eventDigest"]] = h["recordedAt"]
+            continue
+        if h["kind"] not in KNOWN_KINDS and record["schema"] == RECORD_13 and isinstance(event.get("ext"), dict) \
+                and "org.humanjudgment.record-binding" not in event["ext"]:
+            # RECORD_13: an issuer-namespaced history step is an issuer workflow event without a record binding; it is
+            # bound by its history entry (id and time) and authenticated below like every event.
+            demand(event.get("id") == h["id"] and is_integer(event.get("when")) and event["when"] == epoch_ms(h["recordedAt"]) // 1000
+                   and h["eventDigest"] not in accounted, "JEP_ORIGIN_EVIDENCE_INVALID")
             accounted[h["eventDigest"]] = h["recordedAt"]
             continue
         binding = event["ext"].get("org.humanjudgment.record-binding")
