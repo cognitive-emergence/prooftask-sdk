@@ -339,7 +339,17 @@
   "chronology.issue": "Known issue: {description} ({party}, due {due})",
   "knownIssues.heading": "Known issues recorded by the buyer",
   "knownIssues.intro": "Commitments recorded with the decision. ProofTask does not track or enforce them.",
-  "responsible.BOTH": "Both parties"
+  "responsible.BOTH": "Both parties",
+  "sessionCategory.PASSWORDLESS": "passwordless sign-in",
+  "sessionCategory.FEDERATED_LOGIN": "sign-in through an identity provider",
+  "sessionCategory.ENTERPRISE_SSO": "the organization's single sign-on",
+  "sessionCategory.PASSWORD": "password",
+  "sessionCategory.NATIONAL_EID": "national electronic identity",
+  "sessionCategory.OTHER": "other sign-in method",
+  "identity.stepUp": "Further authentication: {method}",
+  "stepUpCategory.ONE_TIME_CODE": "one-time code",
+  "stepUpCategory.OTHER": "other method",
+  "notProve.session.category": "Shows that the recorder observed this sign-in. Does not prove the person's identity or company authority."
  },
  "zh-CN": {
   "title": "证据说明书",
@@ -680,7 +690,17 @@
   "chronology.issue": "已知问题：{description}（{party}，到期日 {due}）",
   "knownIssues.heading": "买方记录的已知问题",
   "knownIssues.intro": "随决定记录的承诺。ProofTask 不跟踪也不强制执行。",
-  "responsible.BOTH": "双方"
+  "responsible.BOTH": "双方",
+  "sessionCategory.PASSWORDLESS": "无密码登录",
+  "sessionCategory.FEDERATED_LOGIN": "通过身份提供方登录",
+  "sessionCategory.ENTERPRISE_SSO": "组织的单点登录",
+  "sessionCategory.PASSWORD": "密码",
+  "sessionCategory.NATIONAL_EID": "国家电子身份",
+  "sessionCategory.OTHER": "其他登录方式",
+  "identity.stepUp": "进一步验证：{method}",
+  "stepUpCategory.ONE_TIME_CODE": "一次性验证码",
+  "stepUpCategory.OTHER": "其他方式",
+  "notProve.session.category": "表明记录方观察到了此次登录。不能证明该人的身份或公司授权。"
  },
  "ja": {
   "title": "証拠説明書",
@@ -1021,7 +1041,17 @@
   "chronology.issue": "既知の問題：{description}（{party}、期日 {due}）",
   "knownIssues.heading": "買い手が記録した既知の問題",
   "knownIssues.intro": "判断とともに記録された約束です。ProofTask は追跡も強制もしません。",
-  "responsible.BOTH": "両当事者"
+  "responsible.BOTH": "両当事者",
+  "sessionCategory.PASSWORDLESS": "パスワードレスのサインイン",
+  "sessionCategory.FEDERATED_LOGIN": "ID プロバイダー経由のサインイン",
+  "sessionCategory.ENTERPRISE_SSO": "組織のシングルサインオン",
+  "sessionCategory.PASSWORD": "パスワード",
+  "sessionCategory.NATIONAL_EID": "国の電子身分証明",
+  "sessionCategory.OTHER": "その他のサインイン方法",
+  "identity.stepUp": "追加の認証: {method}",
+  "stepUpCategory.ONE_TIME_CODE": "ワンタイムコード",
+  "stepUpCategory.OTHER": "その他の方法",
+  "notProve.session.category": "記録者がこのサインインを確認したことを示します。本人の身元や会社の権限を証明するものではありません。"
  },
  "ko": {
   "title": "증거 진술서",
@@ -1362,7 +1392,17 @@
   "chronology.issue": "알려진 문제: {description}({party}, 기한 {due})",
   "knownIssues.heading": "구매자가 기록한 알려진 문제",
   "knownIssues.intro": "결정과 함께 기록된 약속입니다. ProofTask는 추적하거나 강제하지 않습니다.",
-  "responsible.BOTH": "양 당사자"
+  "responsible.BOTH": "양 당사자",
+  "sessionCategory.PASSWORDLESS": "비밀번호 없는 로그인",
+  "sessionCategory.FEDERATED_LOGIN": "ID 제공자를 통한 로그인",
+  "sessionCategory.ENTERPRISE_SSO": "조직의 통합 로그인",
+  "sessionCategory.PASSWORD": "비밀번호",
+  "sessionCategory.NATIONAL_EID": "국가 전자 신원",
+  "sessionCategory.OTHER": "기타 로그인 방법",
+  "identity.stepUp": "추가 인증: {method}",
+  "stepUpCategory.ONE_TIME_CODE": "일회용 코드",
+  "stepUpCategory.OTHER": "기타 방법",
+  "notProve.session.category": "기록자가 이 로그인을 확인했음을 보여 줍니다. 본인의 신원이나 회사 권한을 증명하지 않습니다."
  },
  "ar": {
   "title": "بيان الأدلة",
@@ -1703,7 +1743,17 @@
   "chronology.issue": "مشكلة معروفة: {description} ({party}، الاستحقاق {due})",
   "knownIssues.heading": "المشكلات المعروفة التي سجّلها المشتري",
   "knownIssues.intro": "التزامات سُجِّلت مع القرار. لا تتابعها ProofTask ولا تفرضها.",
-  "responsible.BOTH": "الطرفان"
+  "responsible.BOTH": "الطرفان",
+  "sessionCategory.PASSWORDLESS": "تسجيل دخول دون كلمة مرور",
+  "sessionCategory.FEDERATED_LOGIN": "تسجيل الدخول عبر مزوّد هوية",
+  "sessionCategory.ENTERPRISE_SSO": "تسجيل الدخول الموحّد للمؤسسة",
+  "sessionCategory.PASSWORD": "كلمة مرور",
+  "sessionCategory.NATIONAL_EID": "هوية إلكترونية وطنية",
+  "sessionCategory.OTHER": "طريقة تسجيل دخول أخرى",
+  "identity.stepUp": "مصادقة إضافية: {method}",
+  "stepUpCategory.ONE_TIME_CODE": "رمز لمرة واحدة",
+  "stepUpCategory.OTHER": "طريقة أخرى",
+  "notProve.session.category": "يُظهر أن المسجِّل لاحظ تسجيل الدخول هذا. لا يُثبت هوية الشخص أو صلاحيته في الشركة."
  },
  "es": {
   "title": "Declaración de evidencia",
@@ -2044,7 +2094,17 @@
   "chronology.issue": "Problema conocido: {description} ({party}, vence el {due})",
   "knownIssues.heading": "Problemas conocidos registrados por el comprador",
   "knownIssues.intro": "Compromisos registrados con la decisión. ProofTask no les da seguimiento ni los hace cumplir.",
-  "responsible.BOTH": "Ambas partes"
+  "responsible.BOTH": "Ambas partes",
+  "sessionCategory.PASSWORDLESS": "inicio de sesión sin contraseña",
+  "sessionCategory.FEDERATED_LOGIN": "inicio de sesión mediante un proveedor de identidad",
+  "sessionCategory.ENTERPRISE_SSO": "el inicio de sesión único de la organización",
+  "sessionCategory.PASSWORD": "contraseña",
+  "sessionCategory.NATIONAL_EID": "identidad electrónica nacional",
+  "sessionCategory.OTHER": "otro método de inicio de sesión",
+  "identity.stepUp": "Autenticación adicional: {method}",
+  "stepUpCategory.ONE_TIME_CODE": "código de un solo uso",
+  "stepUpCategory.OTHER": "otro método",
+  "notProve.session.category": "Muestra que el registrador observó este inicio de sesión. No prueba la identidad de la persona ni su autoridad en la empresa."
  },
  "pt-BR": {
   "title": "Declaração de evidências",
@@ -2385,6 +2445,16 @@
   "chronology.issue": "Problema conhecido: {description} ({party}, prazo {due})",
   "knownIssues.heading": "Problemas conhecidos registrados pelo comprador",
   "knownIssues.intro": "Compromissos registrados com a decisão. A ProofTask não os acompanha nem exige o cumprimento.",
-  "responsible.BOTH": "Ambas as partes"
+  "responsible.BOTH": "Ambas as partes",
+  "sessionCategory.PASSWORDLESS": "login sem senha",
+  "sessionCategory.FEDERATED_LOGIN": "login por um provedor de identidade",
+  "sessionCategory.ENTERPRISE_SSO": "o login único da organização",
+  "sessionCategory.PASSWORD": "senha",
+  "sessionCategory.NATIONAL_EID": "identidade eletrônica nacional",
+  "sessionCategory.OTHER": "outro método de login",
+  "identity.stepUp": "Autenticação adicional: {method}",
+  "stepUpCategory.ONE_TIME_CODE": "código de uso único",
+  "stepUpCategory.OTHER": "outro método",
+  "notProve.session.category": "Mostra que o registrador observou este login. Não prova a identidade da pessoa nem a autoridade dela na empresa."
  }
 }

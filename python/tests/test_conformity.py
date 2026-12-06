@@ -132,8 +132,9 @@ class IndependentAnchorTest(unittest.TestCase):
         token = base64.b64decode(fixture["token"])
         carried = single(single(token).fields()[1].content).fields()[3].fields()[0].raw
         roots = [{"pem": root["pem"] + "-----BEGIN CERTIFICATE-----\n" + base64.encodebytes(carried).decode() + "-----END CERTIFICATE-----\n"}]
-        policy = {"time": {"rootSha256": [root["sha256"]], "requirement": "OPTIONAL"}}
-        record = {"specification": {"extensions": {"com.prooftask.agreement": {"trustPolicy": policy}}}}
+        # The record's agreed anchoring policy (the anchoring module) names the frozen roots; no issuer extension is read.
+        record = {"specification": {"anchoringPolicy": {"eventTime": {"requirement": "OPTIONAL", "tsaRoots": ["sha256:" + root["sha256"]], "policyOids": []},
+                                                        "publicChain": {"requirement": "OFF"}}}}
         selected, _ = restricted_tsa({"timeStampRoots": roots}, record)
         only = list(pem_blocks(selected[0]["pem"].encode(), b"CERTIFICATE"))
         self.assertEqual([hashlib.sha256(der).hexdigest() for der in only], [root["sha256"]])

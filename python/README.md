@@ -67,6 +67,9 @@ parameters in snake_case (`subscription_id`, `project_id`) and the JSON request 
 
 - Network failures, timeouts, 429 and 503 are retried (two retries by default). A write is retried only when its body
   carries a `requestId`, with the exact same bytes. `ProofTaskTransportError.outcome_unknown` means: resend the saved body.
+  These are exactly the refusals the server marks `retryable: true` with `nextAction: "RETRY_AFTER"` and
+  `retryAfterSeconds`; every other refusal is `retryable: false`, so follow its `next_action` instead of retrying. The
+  code list is https://prooftask.com/developers/agent-errors.md (JSON: https://prooftask.com/developers/agent-errors.json).
 - `client.iterate_webhook_deliveries(subscription_id=...)` yields every page and follows `next`; `paginate()` is generic.
 - Non-success answers raise `BadRequestError`, `AuthenticationError`, `PermissionDeniedError`, `NotFoundError`,
   `ConflictError`, `RateLimitError` or `ServiceUnavailableError`, all `ProofTaskApiError` with `status`, `code`,

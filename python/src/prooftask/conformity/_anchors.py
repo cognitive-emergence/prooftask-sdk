@@ -99,46 +99,51 @@ def obj(value):
     return value if isinstance(value, dict) else {}
 
 
-def event_heads(events):
-    previous = None
-    valid = True
-    seen = set()
-    result = []
+def event_heads(events, history):
+    """Eligible event heads from the signed history (conformity-module-anchoring-1.md): each DELIVERY and DECISION row and
+    the AGREEMENT row that completes the agreement (the second), in history order. JEP extensions are not read."""
+    committed = {}
     for event in events:
-        workflow = obj(obj(event.get("ext")).get("com.prooftask.workflow"))
-        event_id = workflow.get("workflow_event_id")
-        kind, time = workflow.get("workflow_kind"), workflow.get("recorded_at")
-        digest = "sha256:" + hashlib.sha256(canonical_bytes(event)).hexdigest()
-        if previous is None:
-            task, agreement = workflow.get("task_id"), workflow.get("agreement_digest")
-        valid = bool(valid and isinstance(event_id, str) and UUID.fullmatch(event_id) and event_id not in seen
-                     and event.get("id") == "urn:uuid:" + event_id and workflow.get("previous_event_hash", False) == previous
-                     and workflow.get("judgment_scope") == "buyer_confirmed_delivery"
-                     and isinstance(task, str) and task == workflow.get("task_id") and isinstance(agreement, str)
-                     and agreement == workflow.get("agreement_digest") and isinstance(time, str))
-        if isinstance(event_id, str):
-            seen.add(event_id)
-            if isinstance(time, str) and (kind in ("SUBMIT", "REVIEW") or
-                                         (kind == "SUPPLIER_RESPONSE" and obj(workflow.get("payload")).get("action") == "ACCEPT")):
-                result.append({"eventId": event_id, "eventHash": digest, "eventKind": kind, "recorderTime": time, "hashMatches": valid})
-        previous = digest
+        committed["sha256:" + hashlib.sha256(canonical_bytes(event)).hexdigest()] = event
+    result = []
+    agreements = 0
+    for row in history if isinstance(history, list) else []:
+        row = obj(row)
+        kind = row.get("kind")
+        if kind == "AGREEMENT":
+            agreements += 1
+        if not (kind in ("DELIVERY", "DECISION") or (kind == "AGREEMENT" and agreements == 2)):
+            continue
+        row_id, digest, time = row.get("id"), row.get("eventDigest"), row.get("recordedAt")
+        if not (isinstance(row_id, str) and row_id.startswith("urn:uuid:") and UUID.fullmatch(row_id[9:])
+                and isinstance(digest, str) and isinstance(time, str)):
+            continue
+        result.append({"eventId": row_id[9:], "eventHash": digest, "eventKind": kind, "recorderTime": time,
+                       "hashMatches": obj(committed.get(digest)).get("id") == row_id})
     return result
 
 
-def native_agreement(record):
-    return obj(record["specification"].get("extensions")).get("com.prooftask.agreement")
+def anchoring_policy(record):
+    """The agreed native anchoring policy, or None. The neutral reading never consults an issuer extension."""
+    policy = record["specification"].get("anchoringPolicy")
+    return policy if isinstance(policy, dict) else None
 
 
 def selected_time(record):
-    policy = obj(obj(native_agreement(record)).get("trustPolicy"))
-    return obj(policy.get("time")).get("requirement") in ("REQUIRED", "OPTIONAL")
+    policy = anchoring_policy(record)
+    return policy is not None and policy["eventTime"]["requirement"] != "OFF"
+
+
+def bitcoin_allowed(record):
+    policy = anchoring_policy(record)
+    return policy is None or policy["publicChain"]["requirement"] != "OFF"
 
 
 def restricted_tsa(trust, record):
     roots, oids = trust["timeStampRoots"], trust.get("timeStampPolicyOids")
     if selected_time(record):
-        frozen = record["specification"]["extensions"]["com.prooftask.agreement"]["trustPolicy"]["time"]
-        pins = frozen.get("rootSha256")
+        frozen = record["specification"]["anchoringPolicy"]["eventTime"]
+        pins = [root[len("sha256:"):] for root in frozen.get("tsaRoots", [])]
         if pins:
             selected = []
             for root in roots:
@@ -171,7 +176,7 @@ def verify_anchors(presentation, record, events, read, trust=None):
     required = selected_time(record)
     if raw is None:
         reasons = ["ANCHOR_EVIDENCE_NOT_PRESENT"]
-        heads = event_heads(events) if required else []
+        heads = event_heads(events, record.get("history")) if required else []
         if heads:
             report["eventHeads"] = [dict(h, time=absent) for h in heads]
             reasons.append("EVENT_HEAD_TIME_ANCHOR_NOT_PRESENT")
@@ -192,7 +197,7 @@ def verify_anchors(presentation, record, events, read, trust=None):
     roots, oids = restricted_tsa(trust, record)
     times, blocks, unbound, independent, record_times = [], [], [], [], []
     signatures, matches = {}, {}
-    heads = event_heads(events) if typed or required else []
+    heads = event_heads(events, record.get("history")) if typed or required else []
     by_id = {h["eventId"]: h for h in heads}
     reasons = ["ANCHOR_EVIDENCE_OMITTED"] if "omitted" in index else []
     failures = set()
@@ -273,9 +278,7 @@ def verify_anchors(presentation, record, events, read, trust=None):
                     record_times.append(failed.copy())
         else:
             try:
-                agreement = native_agreement(record)
-                chain = obj(obj(obj(agreement).get("trustPolicy")).get("publicChain"))
-                need("com.prooftask.agreement" not in obj(record["specification"].get("extensions")) or (chain.get("creatorOptIn") is True and chain.get("requirement") in ("OPTIONAL", "REQUIRED")))
+                need(bitcoin_allowed(record))
                 proof = read(item["proof"], 1024 * 1024)
                 headers = item.get("headers")
                 header_bytes = read(headers["path"], 60000 * 80) if headers else None

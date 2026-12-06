@@ -17,7 +17,7 @@ import os
 import re
 from datetime import date as _calendar_date, datetime, timedelta, timezone
 
-from . import _anchors, _ed25519, _party_signing
+from . import _anchors, _ed25519, _modules, _party_signing
 from ._json import InputError, canonical, canonical_bytes, decode_utf8, is_integer, parse_bytes, parse_text, same
 
 RECORD_10 = "https://humanjudgment.org/ns/conformity-record/1.0"
@@ -38,6 +38,7 @@ REPORTER_STATEMENT_SCHEME = "urn:conformity:reporter-statement"
 ACCEPTERMS = "https://humanjudgment.org/ns/accepterms/2027"
 NATIVE_TSTO_PROFILE = "https://humanjudgment.org/profiles/conformity/1.0"
 KNOWN_KINDS = ("AGREEMENT", "DELIVERY", "DECISION", "EVALUATION")
+KIND_SCOPE = {"AGREEMENT": "AGREE", "DELIVERY": "DELIVER", "DECISION": "JUDGE", "EVALUATION": "VERIFY"}
 SD_RESERVED = ("_sd", "_sd_alg", "...")
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -533,6 +534,10 @@ def operation_attributions(record, with_events):
         if "evidenceRef" in claim:
             demand(claim["evidenceRef"] == event["objectId"] and ("stepUp" not in claim or "sessionMethod" in claim),
                    "INVALID_ACTOR_ATTRIBUTION")
+            if "delegatedAction" in claim:
+                scope = claim["delegatedAction"]["scope"]
+                demand(scope == KIND_SCOPE.get(event["kind"]) and (actor.get("delegation") is None or actor["delegation"]["scope"] == scope),
+                       "INVALID_ACTOR_ATTRIBUTION")
         rows.append({"objectId": event["objectId"], "actorId": actor["id"], "kind": event["kind"],
                      "recordedAt": event["recordedAt"], "declaredBy": claim.get("reporter", record["identity"]["issuer"]),
                      "basis": claim.get("basis", "RECORDER_ASSERTION"),
@@ -614,7 +619,9 @@ def record_statement_members(record):
 
 def validate_record(record, handlers):
     """Structure, digests and the one closure machine (conformity-record.md). Returns the derived state."""
+    _modules.check_declared(record, record.get("schema") == RECORD_13, demand)
     check_schema(record, SCHEMAS[record["schema"]])
+    _modules.check_members(record, record["schema"] == RECORD_13, demand)
     check_limitations(record)
     check_reporters(record)
     _party_signing.check_signing_members(record, language_tag, demand)
@@ -817,13 +824,16 @@ def verify_record_jwt(presentation, keys, full, handlers):
     issued_ms = epoch_ms(issuance.get("issuedAt"))
     demand(value.get("schema") in (RECORD_10,) + SUPPLEMENTED and issued_ms is not None and value["iat"] == issued_ms / 1000
            and not isinstance(value.get("disclosureCount"), bool) and value.get("disclosureCount") == total, "RECORD_ENVELOPE_MISMATCH")
+    _modules.check_declared(value, value.get("schema") == RECORD_13, demand)
     manifest = value.get("criticalManifest")
     demand(isinstance(manifest, list) and all(isinstance(m, dict) and isinstance(m.get("path"), str) and isinstance(m.get("keys"), list) for m in manifest), "CRITICAL_MANIFEST_INVALID")
     for item in manifest:
         for name in item["keys"]:
-            demand(isinstance(name, str) and name in handlers, "UNSUPPORTED_CRITICAL_EXTENSION")
+            demand(isinstance(name, str) and name in handlers,
+                   _modules.unsupported_critical(value.get("schema") == RECORD_13, name) if isinstance(name, str) else "UNSUPPORTED_CRITICAL_EXTENSION")
     record = {k: v for k, v in value.items() if k not in ("iss", "iat", "disclosureCount", "criticalManifest")}
     check_schema(record, PARTIAL_SCHEMAS[record["schema"]])
+    _modules.check_members(record, record["schema"] == RECORD_13, demand)
     require_time(record["issuance"]["issuedAt"])
     for row in record["agreements"] + record["deliveries"] + record["decisions"] + record["history"]:
         require_time(row["recordedAt"])
@@ -1469,6 +1479,10 @@ def verify_artifact(artifact, trust, checked_at=None, expected_status=None, hand
             raise Fail("INVALID_PARTIAL_PRESENTATION")
         raise Fail("UNSUPPORTED_CONFORMITY_ARTIFACT")
     except (Fail, InputError) as error:
+        if error.code == _modules.NEWER_THAN_VERIFIER:
+            # A neutral feature of a later revision: the artifact may be valid under a newer verifier.
+            return {"schema": REPORT_13, "status": "INDETERMINATE", "closure": "NOT_ESTABLISHED",
+                    "disclosures": {"disclosed": 0, "total": 0}, "reasons": [error.code]}
         return invalid_report(error.code)
     except (KeyError, TypeError, AttributeError, IndexError, ValueError):
         # A member the checks above needed was missing or of the wrong type after the schema step.

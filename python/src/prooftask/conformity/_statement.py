@@ -507,6 +507,19 @@ def chronology_section(w, report, record):
         "chronology.number", "chronology.event", "chronology.party", "chronology.recorderTime", "chronology.details", "chronology.independent"], rows))
 
 
+_KNOWN_SESSIONS = {"com.prooftask.session.email-code": "EMAIL_CODE", "https://accounts.google.com": "GOOGLE",
+                   "https://github.com": "GITHUB", "https://appleid.apple.com": "APPLE"}
+
+
+def _known_session(value):
+    """Well-known session identifiers keep their specific wording (mirrors the JavaScript statement)."""
+    if not isinstance(value, dict):
+        return None
+    if value.get("category") == "ENTERPRISE_SSO" and "id" not in value:
+        return "WORKSPACE_SSO"
+    return _KNOWN_SESSIONS.get(value.get("id")) if value.get("category") in ("PASSWORDLESS", "FEDERATED_LOGIN") else None
+
+
 def identity_section(w, report):
     actions = items(g(report, "actorEvidence"))
     body = p(w.t("identity.authority"))
@@ -514,23 +527,29 @@ def identity_section(w, report):
         return section("identity", w.t("identity.heading"), body + p(w.t("identity.none")))
     rows = []
     for a in actions:
-        session = g(a, "sessionMethod")
+        session, step, delegated = g(a, "sessionMethod"), g(a, "stepUp"), g(a, "delegatedAction")
+        known = _known_session(session)
         method = [w.label("binding", g(a, "bindingMethod"))]
-        if isinstance(session, str):
-            method.append(w.t("identity.signIn", {"method": w.label("session", session)}))
-        if g(a, "stepUp") == "PASSKEY":
-            method.append(w.t("identity.passkey"))
-        if isinstance(g(a, "delegatedAction"), str):
-            method.append(w.t("identity.delegated", {"action": w.v(a["delegatedAction"])}))
+        if isinstance(session, dict):
+            shown = w.label("session", known) if known else (w.label("sessionCategory", session.get("category"))
+                                                               + (" (" + w.v(session["id"]) + ")" if isinstance(session.get("id"), str) else ""))
+            method.append(w.t("identity.signIn", {"method": shown}))
+        if isinstance(step, dict):
+            method.append(w.t("identity.passkey") if step.get("category") == "PHISHING_RESISTANT"
+                          else w.t("identity.stepUp", {"method": w.label("stepUpCategory", step.get("category"))}))
+        if isinstance(delegated, dict):
+            method.append(w.t("identity.delegated", {"action": w.v(delegated.get("id"))}))
         binding = text_of(g(a, "bindingMethod"))
-        if isinstance(session, str) and "notProve.session." + session in TEXT["en"]:
-            key = "notProve.session." + session
+        if known:
+            key = "notProve.session." + known
+        elif isinstance(session, dict):
+            key = "notProve.session.category"
         elif "notProve.binding." + binding in TEXT["en"]:
             key = "notProve.binding." + binding
         else:
             key = "notProve.binding.UNSPECIFIED"
         limits = [w.t(key)]
-        if g(a, "stepUp") == "PASSKEY":
+        if isinstance(step, dict) and step.get("category") == "PHISHING_RESISTANT":
             limits.append(w.t("notProve.passkey"))
         rows.append([w.label("kind", g(a, "kind")) + "<br>" + w.v(g(a, "objectId")) + "<br>" + w.v(g(a, "recordedAt")) + ' <span class="note">' + w.t("time.recorderDeclared") + "</span>",
                      w.v(g(a, "actorId")), w.v(g(a, "declaredBy")), "<br>".join(method), " ".join(limits)])

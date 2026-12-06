@@ -6,6 +6,16 @@ from ._json import is_integer, same
 from .verifier import canonical_time, critical_manifest, epoch_ms, json_digest
 
 PRIVATE_CONTENT = "com.prooftask.private-content"
+# ProofTask's sign-in methods and agent actions in the neutral vocabularies (mirrors src/acceptance/action-attribution.ts).
+SESSION_METHODS = {"EMAIL_CODE": {"category": "PASSWORDLESS", "id": "com.prooftask.session.email-code"},
+                   "GOOGLE": {"category": "FEDERATED_LOGIN", "id": "https://accounts.google.com"},
+                   "GITHUB": {"category": "FEDERATED_LOGIN", "id": "https://github.com"},
+                   "APPLE": {"category": "FEDERATED_LOGIN", "id": "https://appleid.apple.com"},
+                   "WORKSPACE_SSO": {"category": "ENTERPRISE_SSO"}}
+AGENT_ACTION_SCOPE = {"CREATE_PROJECT": "AGREE", "CREATE_PROPOSAL": "AGREE", "UPDATE_PROPOSAL": "AGREE", "PUBLISH_PROPOSAL": "AGREE",
+                      "RESPOND_PROPOSAL": "AGREE", "WITHDRAW_PROPOSAL": "AGREE", "RESPOND_TERMS": "AGREE", "CREATE_DRAFT": "AGREE",
+                      "SUBMIT_MATERIALS": "DELIVER", "REVIEW_DELIVERY": "JUDGE", "CONFIRM_COMPLETION": "JUDGE", "RAISE_CONCERN": "JUDGE",
+                      "REQUEST_DATE_CHANGE": "JUDGE", "RUN_CHECKS": "VERIFY", "ISSUE_RESULT_RECORD": "VERIFY"}
 _PRIVATE_FIELDS = {"schema": "prooftask.private-content/v1", "commitment": "sd-jwt-disclosure-sha256", "titles": "CLEAR"}
 _METHODS = {"EMAIL_CODE", "GOOGLE", "APPLE", "GITHUB", "WORKSPACE_SSO"}
 
@@ -85,9 +95,10 @@ def _action_attribution(actor, ref):
     else:
         method, assurance = "API_CREDENTIAL", "CREDENTIAL_USE_RECORDED"
     return {"basis":"ISSUER_OBSERVATION","bindingMethod":method,"assurance":assurance,"evidenceRef":ref,
-            **({"delegatedAction":actor["execution"]["action"]} if actor.get("execution") else {}),
-            **({"sessionMethod":session["method"]} if session else {}),
-            **({"stepUp":"PASSKEY"} if "passkeyVerifiedAt" in session else {})}
+            **({"delegatedAction":{"scope":AGENT_ACTION_SCOPE.get(actor["execution"]["action"], "AGREE"),
+                                   "id":"com.prooftask.agent-action." + actor["execution"]["action"]}} if actor.get("execution") else {}),
+            **({"sessionMethod":dict(SESSION_METHODS[session["method"]])} if session else {}),
+            **({"stepUp":{"category":"PHISHING_RESISTANT"}} if "passkeyVerifiedAt" in session else {})}
 
 
 def session_observations(record, events, operations=None):
@@ -140,14 +151,14 @@ def session_observations(record, events, operations=None):
             raise ValueError("SESSION_SOURCE_BINDING_INVALID")
         if obj is not None:
             signed = obj["actor"]
-            if spec.get("com.prooftask.record-revision") == 2 and not same(signed.get("attribution"), _action_attribution(actor, event["id"])):
+            if spec.get("com.prooftask.record-revision") in (2, 3) and not same(signed.get("attribution"), _action_attribution(actor, event["id"])):
                 raise ValueError("SESSION_SOURCE_BINDING_INVALID")
             if (signed["id"] != who or not same(signed["extensions"].get("com.prooftask.actor"), actor)
                     or obj["recordedAt"] != at or (collection == "decisions" and obj["action"] != action)
                     or (collection == "agreements" and obj["party"] != ("SECOND_PARTY" if kind == "BUYER_COMMIT" else "FIRST_PARTY"))):
                 raise ValueError("SESSION_SOURCE_BINDING_INVALID")
         supplier_authorized_at = _supplier_authorized_at(workflows, index)
-        if operations is not None and spec.get("com.prooftask.record-revision") == 2:
+        if operations is not None and spec.get("com.prooftask.record-revision") in (2, 3):
             claim = _action_attribution(actor, event["id"])
             session = actor.get("sessionAuthentication", {})
             parties = {agreement["buyer"]["id"]: "BUYER", agreement["provider"]["id"]: "SUPPLIER"}

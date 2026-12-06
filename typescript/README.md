@@ -53,6 +53,12 @@ It retries a write only when its body carries a `requestId` (or `input.requestId
 the exact same bytes. A write that still has no answer throws `ProofTaskTransportError` with `outcomeUnknown: true`:
 resend the saved body with the same request ID. `newRequestId()` and `withRequestId(body)` create IDs.
 
+The server says the same thing in every error body: `retryable: true` and `nextAction: "RETRY_AFTER"` (with
+`retryAfterSeconds`) appear exactly on rate limits and a busy service (429 and 503), the cases the client retries by
+itself. Every other refusal has `retryable: false`: retrying it unchanged only repeats it, so follow its `nextAction`
+(for example `CORRECT_REQUEST_AND_RETRY` on every 400, with `field`). The list of codes is
+https://prooftask.com/developers/agent-errors.md (JSON: https://prooftask.com/developers/agent-errors.json).
+
 ## Pagination
 
 `client.iterateWebhookDeliveries({ subscriptionId })` yields every page and follows `next` until it is `null`.
