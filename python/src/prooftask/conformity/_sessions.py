@@ -80,7 +80,7 @@ def check_concern_history(entry, event, record):
         raise ValueError("SESSION_SOURCE_BINDING_INVALID")
 
 
-def _action_attribution(actor, ref):
+def _action_attribution(actor, ref, act=None):
     if "attribution" in actor:
         return {**actor["attribution"], "bindingMethod":"REPORTER", "assurance":"REPORTED_BY_PLATFORM", "evidenceRef":ref}
     session = actor.get("sessionAuthentication", {})
@@ -96,7 +96,7 @@ def _action_attribution(actor, ref):
         method, assurance = "API_CREDENTIAL", "CREDENTIAL_USE_RECORDED"
     return {"basis":"ISSUER_OBSERVATION","bindingMethod":method,"assurance":assurance,"evidenceRef":ref,
             **({"delegatedAction":{"scope":AGENT_ACTION_SCOPE.get(actor["execution"]["action"], "AGREE"),
-                                   "id":"com.prooftask.agent-action." + actor["execution"]["action"]}} if actor.get("execution") else {}),
+                                   "id":"com.prooftask.agent-action." + ("REJECT_DELIVERY" if actor["execution"]["action"] == "REVIEW_DELIVERY" and act == "REJECT" else actor["execution"]["action"])}} if actor.get("execution") else {}),
             **({"sessionMethod":dict(SESSION_METHODS[session["method"]])} if session else {}),
             **({"stepUp":{"category":"PHISHING_RESISTANT"}} if "passkeyVerifiedAt" in session else {})}
 
@@ -151,7 +151,7 @@ def session_observations(record, events, operations=None):
             raise ValueError("SESSION_SOURCE_BINDING_INVALID")
         if obj is not None:
             signed = obj["actor"]
-            if spec.get("com.prooftask.record-revision") in (2, 3) and not same(signed.get("attribution"), _action_attribution(actor, event["id"])):
+            if spec.get("com.prooftask.record-revision") in (2, 3) and not same(signed.get("attribution"), _action_attribution(actor, event["id"], action)):
                 raise ValueError("SESSION_SOURCE_BINDING_INVALID")
             if (signed["id"] != who or not same(signed["extensions"].get("com.prooftask.actor"), actor)
                     or obj["recordedAt"] != at or (collection == "decisions" and obj["action"] != action)
@@ -159,7 +159,7 @@ def session_observations(record, events, operations=None):
                 raise ValueError("SESSION_SOURCE_BINDING_INVALID")
         supplier_authorized_at = _supplier_authorized_at(workflows, index)
         if operations is not None and spec.get("com.prooftask.record-revision") in (2, 3):
-            claim = _action_attribution(actor, event["id"])
+            claim = _action_attribution(actor, event["id"], action)
             session = actor.get("sessionAuthentication", {})
             parties = {agreement["buyer"]["id"]: "BUYER", agreement["provider"]["id"]: "SUPPLIER"}
             party = parties.get(actor["organizationId"])

@@ -140,17 +140,63 @@ def profile_text(w, profile):
     return w.t("profile.reference", {"id": w.v(profile.get("id")), "version": w.v(profile.get("version"))}) if is_object(profile) else ""
 
 
-def sources_text(w, part):
-    return "<br>".join(w.label("source", g(s, "kind")) + ": " + w.label("level", g(s, "level"))
-                       + (" (" + profile_text(w, s["profile"]) + ")" if is_object(g(s, "profile")) else "") for s in items(g(part, "sources")))
-
-
 def met_text(w, value):
     if value is True:
         return '<b class="met">' + w.t("result.met") + "</b>"
     if value is False:
         return '<b class="not-met">' + w.t("result.notMet") + "</b>"
     return w.t("value.none")
+
+
+_SIGNING_LEVELS = ("ACCOUNT_CONFIRMATION", "PARTY_HELD_KEY", "EXTERNAL_SIGNATURE", "QUALIFIED_SIGNATURE")
+
+
+def party_id_of_role(record, role):
+    for party in items(g(record, "specification", "parties")):
+        if g(party, "role") == role:
+            return party.get("id")
+    return ""
+
+
+def requirement_of(record, r):
+    """The signed requirement a report entry names (party and act)."""
+    for x in items(g(record, "specification", "signingRequirements")):
+        if g(x, "party") == g(r, "party") and g(x, "act") == g(r, "act"):
+            return x
+    return None
+
+
+def assurance_text(w, record, r):
+    """An agreed requirement: its assurance, the schemes it names, and as a note its origin, the party's method and the rules it cites."""
+    spec = requirement_of(record, r)
+    assurance = g(r, "assurance")
+    level = w.label("level", assurance) if assurance in _SIGNING_LEVELS else w.v(assurance)
+    frameworks = ", ".join(w.v(f) for f in items(g(spec, "frameworks")))
+    note = ""
+    if is_object(spec):
+        parts = [w.label("source", spec.get("origin")),
+                 w.t("signing.method") + ": " + (w.t("signing.noSigningStep") if "methodLevel" in spec and spec["methodLevel"] is None else w.label("level", spec.get("methodLevel")))]
+        if is_object(spec.get("profile")):
+            parts.append(profile_text(w, spec["profile"]))
+        note = "<br>".join(parts)
+    return level + (" · " + frameworks if frameworks else "") + ('<br><span class="note">' + note + "</span>" if note else "")
+
+
+def requirement_status(w, status):
+    if status == "MET":
+        return met_text(w, True)
+    if status == "NOT_MET":
+        return met_text(w, False)
+    return w.label("stageStatus", status)
+
+
+def provider_entries(record, role):
+    out = []
+    for o in items(g(record, "deliveries")) + items(g(record, "decisions")):
+        for s in items(g(o, "partySignatures")):
+            if g(s, "party") == role and is_object(g(s, "provider")):
+                out.append({"act": s.get("act"), "provider": s["provider"]})
+    return out
 
 
 def agreement_extension(record):
@@ -185,6 +231,14 @@ def header(w, inp):
         out += p(w.t("partial.body"), "notice")
     if record and is_object(record.get("noDecision")):
         out += p(w.t("noDecisionRecord.notice"), "notice")
+    if record and is_object(record.get("nonDelivery")):
+        out += p(w.t("nonDeliveryRecord.notice"), "notice")
+    if record and isinstance(record.get("terminationNotices"), list):
+        out += p(w.t("terminationNotice.notice"), "notice")
+    if record and any(is_object(d) and is_object(d.get("afterReviewDeadline")) for d in items(record.get("decisions"))):
+        out += p(w.t("lateDecision.notice"), "notice")
+    if record and any(is_object(d) and d.get("acceptedWithoutFileMatch") is True for d in items(record.get("decisions"))):
+        out += p(w.t("fileMatch.notice"), "notice")
     # Decision standing (record limitations): a withdrawn or contested decision is said first.
     limitations = items(record.get("limitations")) if record else []
     if "DECISION_WITHDRAWN" in limitations:
@@ -202,6 +256,13 @@ def about(w, record):
     return section("about", w.t("about.heading"), body)
 
 
+def agreed_text(w, value, spec):
+    """S27: agreed text in the direction the specification states (ltr or rtl); otherwise as v."""
+    html, direction = w.v(value), g(spec, "textDirection")
+    plain = '<bdi class="v" translate="no">'
+    return '<bdi class="v" dir="' + direction + '" translate="no">' + html[len(plain):] if direction in ("ltr", "rtl") and html.startswith(plain) else html
+
+
 def agreement_section(w, report, record):
     spec = first(record.get("specification"), {})
     ext = agreement_extension(record)
@@ -209,10 +270,15 @@ def agreement_section(w, report, record):
                  [[w.label("role", g(party, "role")), w.v(g(party, "name")), w.v(g(party, "id"))] for party in items(g(spec, "parties"))])
     rows = []
     if ext and isinstance(ext.get("title"), str):
-        rows.append(w.row("agreement.title", w.v(ext["title"])))
+        rows.append(w.row("agreement.title", agreed_text(w, ext["title"], spec)))
     rows += [w.row("agreement.reference", w.t("agreement.referenceValue", {"id": w.v(g(spec, "reference", "id")), "version": w.v(g(spec, "reference", "version"))})),
              w.row("agreement.fingerprint", w.v(g(spec, "reference", "digest")))]
-    rows.append(w.row("agreement.criteria", "<br>".join(w.v(g(c, "id")) + ": " + w.v(g(c, "title")) for c in items(g(spec, "criteria"))) or w.t("value.none")))
+    rows.append(w.row("agreement.criteria", "<br>".join(w.v(g(c, "id")) + ": " + agreed_text(w, g(c, "title"), spec) for c in items(g(spec, "criteria"))) or w.t("value.none")))
+    references = items(g(spec, "externalReferences"))
+    if references:
+        rows.append(w.row("agreement.externalReferences", "<br>".join((w.v(r["label"]) + ": " if isinstance(g(r, "label"), str) else "") + w.v(g(r, "id")) + " (" + w.v(g(r, "scheme")) + ")" for r in references)))
+    if isinstance(g(spec, "timeZone"), str):
+        rows.append(w.row("agreement.timeZone", w.v(spec["timeZone"])))
     rows.append(w.row("agreement.terms", w.t("agreement.termsValue", {"terms": w.v(g(spec, "acceptanceTerms", "terms")),
                                                                       "window": w.v(g(spec, "acceptanceTerms", "judgmentWindow")),
                                                                       "notice": w.v(g(spec, "acceptanceTerms", "defectNotificationPeriod"))})))
@@ -222,6 +288,11 @@ def agreement_section(w, report, record):
     if is_object(lv):
         rows.append(w.row("agreement.languageVersions", w.t("agreement.languageVersionsValue", {
             "versions": "<br>".join(w.v(g(x, "language")) + " " + w.v(g(x, "digest")) for x in items(lv.get("versions"))), "precedence": w.v(lv.get("precedence"))})))
+    if isinstance(g(spec, "actorRequirements"), list):
+        rows.append(w.row("agreement.actorRequirements", "<br>".join(
+            w.label("role", g(r, "party")) + ": " + w.label("kind", g(r, "act")) + " — " + w.label("actorRule", g(r, "rule")) for r in spec["actorRequirements"])))
+    if g(spec, "fileMatchBeforeAcceptance") == "NOT_REQUIRED":
+        rows.append(w.row("agreement.fileMatch", w.t("fileMatch.notRequired")))
     if ext and isinstance(ext.get("transactionType"), str):
         rows.append(w.row("agreement.transactionType", w.label("transactionType", ext["transactionType"])))
     tc = g(ext, "legalContext", "transactionContext")
@@ -230,11 +301,17 @@ def agreement_section(w, report, record):
         rows.append(w.row("agreement.governingLaw", w.v(law.get("jurisdiction")) + (" · " + w.v(law["detail"]) if isinstance(law.get("detail"), str) else "")))
     dispute = g(tc, "disputeResolution")
     if is_object(dispute):
-        rows.append(w.row("agreement.disputes", w.label("dispute", dispute.get("method")) + " · " + w.v(dispute.get("forum"))
-                          + (" · " + w.v(dispute["seat"]) if isinstance(dispute.get("seat"), str) else "")))
+        steps = dispute["steps"] if isinstance(dispute.get("steps"), list) else [dispute]
+        rows.append(w.row("agreement.disputes", "<br>".join(
+            w.label("dispute", s.get("method") if is_object(s) else None) + (" · " + w.v(s["forum"]) if is_object(s) and isinstance(s.get("forum"), str) else "")
+            + (" · " + w.v(s["seat"]) if is_object(s) and isinstance(s.get("seat"), str) else "") for s in steps)))
     jp = g(report, "jurisdictionProfile")
     if is_object(jp):
         rows.append(w.row("agreement.legalProfile", profile_text(w, jp) + "<br>" + w.v(jp.get("digest")) + "<br>" + w.label("profileDocument", jp.get("status"))))
+        if items(jp.get("citedRules")):
+            rows.append(w.row("agreement.citedRules", "<br>".join(w.v(g(r, "pointer")) + " · " + w.label("ruleReview", g(r, "review"))
+                                                                 + (" · " + w.v(r["reviewedAt"]) if isinstance(g(r, "reviewedAt"), str) else "")
+                                                                 + (" · " + w.v(r["reviewRef"]) if isinstance(g(r, "reviewRef"), str) else "") for r in items(jp["citedRules"]))))
     body += facts(rows)
     agreed = [[w.label("role", g(a, "party")), w.v(g(a, "recordedAt")), w.v(g(a, "actor", "id"))] for a in items(record.get("agreements"))]
     if agreed:
@@ -255,41 +332,24 @@ def agreement_section(w, report, record):
 
 
 def party_signing_section(w, report, record):
-    parties = items(g(report, "partySigning"))
-    if not parties:
+    requirements, credentials = items(g(report, "partySigning")), items(g(report, "credentials"))
+    roles = [role for role in ("FIRST_PARTY", "SECOND_PARTY") if any(g(r, "party") == role for r in requirements)
+             or any(g(c, "party") == role for c in credentials) or provider_entries(record, role)]
+    if not roles:
         return section("signing", w.t("signing.heading"), p(w.t("signing.none")))
     body = p(w.t("signing.intro")) + p(w.t("signing.levels"), "note")
-    for party in parties:
-        agreed, recommended = g(party, "agreed"), g(party, "recommended")
-        body += '<div class="party"><h3>' + party_heading(w, record, g(party, "partyId"), g(party, "role")) + "</h3>"
-        no_method = is_object(party) and "methodLevel" in party and party["methodLevel"] is None
-        body += facts([
-            w.row("signing.method", w.t("signing.noSigningStep") if no_method else w.label("level", g(party, "methodLevel"))),
-            w.row("signing.agreed", w.label("level", agreed.get("level")) + '<br><span class="note">' + sources_text(w, agreed) + "</span>" if is_object(agreed) else w.t("signing.noneAgreed")),
-            w.row("signing.recommended", w.label("level", recommended.get("level")) + '<br><span class="note">' + sources_text(w, recommended) + "</span>"
-                  if is_object(recommended) else w.t("signing.noneRecommended")),
-        ])
-        stages = []
-        for s in items(g(party, "stages")):
-            recorded = g(s, "status") == "RECORDED"
-            stages.append([w.label("stage", g(s, "stage")), w.label("stageStatus", g(s, "status")), w.label("level", s.get("achievedLevel")) if recorded else w.t("value.none"),
-                           met_text(w, s.get("agreedMet")) if recorded and is_object(agreed) else w.t("value.none"),
-                           met_text(w, s.get("recommendedMet")) if recorded and is_object(recommended) else w.t("value.none"),
-                           w.v(s["evidenceRef"]) if isinstance(g(s, "evidenceRef"), str) else w.t("value.none")])
-        body += table(w, ["signing.stage", "signing.status", "signing.achieved", "signing.agreedResult", "signing.recommendedResult", "signing.evidence"], stages)
-        overall = g(party, "overall")
-        if g(overall, "status") == "DETERMINED":
-            body += p(w.t("signing.overallDetermined", {"level": w.label("level", overall.get("achievedLevel")),
-                                                       "agreed": met_text(w, overall.get("agreedMet")) if is_object(agreed) else w.t("value.none"),
-                                                       "recommended": met_text(w, overall.get("recommendedMet")) if is_object(recommended) else w.t("value.none")}))
-        else:
-            body += p(w.t("signing.overallUndetermined", {"reason": w.label("overallReason", g(overall, "reason"))}))
-        for c in items(g(report, "credentials")):
-            if g(c, "partyId") == g(party, "partyId"):
+    for role in roles:
+        body += '<div class="party"><h3>' + party_heading(w, record, party_id_of_role(record, role), role) + "</h3>"
+        mine = [r for r in requirements if g(r, "party") == role]
+        body += table(w, ["signing.stage", "signing.agreed", "regions.recorded", "signing.achieved", "signing.evidence"], [[
+            w.label("stage", g(r, "act")), assurance_text(w, record, r), requirement_status(w, g(r, "status")),
+            w.label("level", r["achievedLevel"]) if isinstance(g(r, "achievedLevel"), str) else w.t("value.none"),
+            w.v(r["evidenceRef"]) if isinstance(g(r, "evidenceRef"), str) else w.t("value.none")] for r in mine]) if mine else p(w.t("signing.noneAgreed"))
+        for c in credentials:
+            if g(c, "party") == role:
                 body += credential_block(w, c)
-        for s in items(g(party, "stages")):
-            if is_object(g(s, "provider")):
-                body += provider_block(w, s)
+        for s in provider_entries(record, role):
+            body += provider_block(w, s)
         body += "</div>"
     body += p(w.t("signing.notMetNote"), "note")
     return section("signing", w.t("signing.heading"), body)
@@ -297,7 +357,7 @@ def party_signing_section(w, report, record):
 
 def provider_block(w, s):
     v = g(s, "provider")
-    return ('<div class="credential"><h4>' + w.t("provider.heading", {"stage": w.label("stage", g(s, "stage"))}) + "</h4>"
+    return ('<div class="credential"><h4>' + w.t("provider.heading", {"stage": w.label("stage", g(s, "act"))}) + "</h4>"
             + facts([w.row("provider.name", w.v(g(v, "name")) + " · " + w.v(g(v, "service"))), w.row("provider.transaction", w.v(g(v, "transactionId"))),
                      w.row("provider.original", w.v(g(v, "originalDigest")))])
             + p(w.t("provider.note"), "note") + "</div>")
@@ -352,7 +412,7 @@ def credential_block(w, c):
             "revocation": w.label("presence", ltv.get("revocationData")), "timestamp": w.label("presence", ltv.get("documentTimestamp"))})))
     result = g(c, "trustListResult")
     meaning = "OPERATOR_PINNED" if g(c, "basis") == "OPERATOR_PINNED" else result if result in ("QUALIFIED", "NOT_QUALIFIED", "UNDETERMINED") else "UNDETERMINED"
-    return ('<div class="credential"><h4>' + w.t("credential.heading", {"stage": w.label("stage", g(c, "stage"))}) + "</h4>" + facts(rows)
+    return ('<div class="credential"><h4>' + w.t("credential.heading", {"stage": w.label("stage", g(c, "act"))}) + "</h4>" + facts(rows)
             + p(w.t("credentialMeaning." + meaning) + " " + w.t("credential.notRefetchedRevocation" if is_object(r) else "credential.notRefetched"), "note")
             + (p(w.t("credential.authorityMeaning"), "note") if is_object(issuer) else "")
             + (p(w.t("credential.ltvMeaning"), "note") if is_object(ltv) else "") + "</div>")
@@ -367,14 +427,14 @@ def regions_section(w, report, record):
         body += '<div class="region"><h3>' + (w.v(r["region"]) + " · " if isinstance(g(r, "region"), str) else "") + profile_text(w, g(r, "profile")) + "</h3>"
         body += facts([w.row("regions.digest", w.v(g(r, "profile", "digest"))), w.row("regions.document", w.label("regionDocument", g(r, "document")))])
         requirements = items(g(r, "requirements"))
-        body += table(w, ["regions.party", "regions.part", "regions.source", "regions.level", "regions.recorded", "regions.achieved"], [[
-            party_heading(w, record, g(x, "partyId"), party_role(record, g(x, "partyId"))), w.label("part", g(x, "part")), w.label("source", g(x, "kind")),
-            w.label("level", g(x, "level")), w.label("regionStatus", g(x, "status")),
+        body += table(w, ["regions.party", "signing.stage", "signing.agreed", "regions.recorded", "regions.achieved"], [[
+            party_heading(w, record, party_id_of_role(record, g(x, "party")), g(x, "party")), w.label("stage", g(x, "act")), assurance_text(w, record, x),
+            requirement_status(w, g(x, "status")),
             w.label("level", x["achievedLevel"]) if isinstance(g(x, "achievedLevel"), str) else w.t("value.none")] for x in requirements]) if requirements else p(w.t("regions.noRequirements"))
         credentials = items(g(r, "credentials"))
         if g(r, "document") == "VERIFIED":
             body += ("<h4>" + w.t("regions.credentials") + "</h4>" + table(w, ["regions.party", "signing.stage", "credential.scheme", "credential.result"], [[
-                party_heading(w, record, g(c, "partyId"), party_role(record, g(c, "partyId"))), w.label("stage", g(c, "stage")), w.v(g(c, "scheme")),
+                party_heading(w, record, party_id_of_role(record, g(c, "party")), g(c, "party")), w.label("stage", g(c, "act")), w.v(g(c, "scheme")),
                 w.label("trustList", g(c, "trustListResult"))] for c in credentials]) if credentials else p(w.t("regions.noCredentials")))
         body += "</div>"
     return section("regions", w.t("regions.heading"), body)
@@ -429,7 +489,7 @@ def event_details(w, record, row):
 
     def signatures(o):
         for s in items(g(o, "partySignatures")):
-            lines.append(w.t("chronology.signature", {"party": party_heading(w, record, g(s, "partyId"), party_role(record, g(s, "partyId"))),
+            lines.append(w.t("chronology.signature", {"party": party_heading(w, record, party_id_of_role(record, g(s, "party")), g(s, "party")),
                                                       "level": w.label("level", g(s, "level")), "ref": w.v(g(s, "evidenceRef"))}))
     if kind == "AGREEMENT":
         for a in items(record.get("agreements")):
@@ -461,6 +521,47 @@ def event_details(w, record, row):
                 return (w.t("event.decision", {"action": w.label("action", d.get("action"))}),
                         w.label("role", party_role(record, g(d, "actor", "partyId"))) + "<br>" + w.v(g(d, "actor", "id")), "<br>".join(lines))
     return w.t("event.other", {"kind": w.v(kind)}), w.t("value.none"), "<br>".join(lines)
+
+
+def non_delivery_record_section(w, record):
+    """A non-delivery record (the record member nonDelivery); facts only, never breach, fault or a decision."""
+    none = record.get("nonDelivery")
+    if not is_object(none):
+        return ""
+    return section("nonDeliveryRecord", w.t("kind.nonDeliveryRecord"), p("<b>" + w.t("nonDeliveryRecord.asOf", {"time": w.v(none.get("asOf"))}) + "</b>")
+                   + facts([w.row("nonDeliveryRecord.deadline", w.v(none.get("deadline")))]) + p(w.t("nonDeliveryRecord.notice"), "notice"))
+
+
+def late_decisions_section(w, record):
+    """Decisions recorded after the agreed review deadline (decision member afterReviewDeadline), with both times."""
+    late = [d for d in items(record.get("decisions")) if is_object(d) and is_object(d.get("afterReviewDeadline"))]
+    if not late:
+        return ""
+    body = "".join(facts([w.row("kind.DECISION", w.label("action", d.get("action")) + " · " + w.v((d.get("reference") or {}).get("id"))),
+                          w.row("lateDecision.deadline", w.v(d["afterReviewDeadline"].get("reviewDeadline"))),
+                          w.row("lateDecision.decidedAt", w.v(d.get("recordedAt")))]) for d in late)
+    return section("lateDecisions", w.t("kind.lateDecisions"), body + p(w.t("lateDecision.notice"), "notice"))
+
+
+def termination_notices_section(w, record):
+    """Termination notices (the record member terminationNotices): party statements, never worded as an ended agreement."""
+    notices = items(record.get("terminationNotices"))
+    if not notices:
+        return ""
+
+    def statement(value):
+        return '<span dir="auto">' + w.v(value) + "</span>" if isinstance(value, str) else w.t("terminationNotice.hidden")
+
+    body = ""
+    for n in notices:
+        response = n.get("response") if is_object(n) else None
+        rows = [w.row("terminationNotice.statement", statement(n.get("statement")))]
+        if is_object(response):
+            rows += [w.row("terminationNotice.response", statement(response.get("statement"))), w.row("terminationNotice.respondedAt", w.v(response.get("recordedAt")))]
+        else:
+            rows.append(w.row("terminationNotice.response", w.t("terminationNotice.noResponse")))
+        body += p("<b>" + w.t("terminationNotice.given", {"party": w.label("role", n.get("by")), "time": w.v(n.get("recordedAt"))}) + "</b>") + facts(rows)
+    return section("terminationNotices", w.t("kind.terminationNotices"), body + p(w.t("terminationNotice.notice"), "notice"))
 
 
 def delivery_record_section(w, record):
@@ -617,7 +718,7 @@ def render_evidence_statement(report, record, record_fingerprint, checked_at, lo
     inp = {"report": report, "record": record, "recordFingerprint": record_fingerprint, "checkedAt": checked_at}
     main = header(w, inp)
     if record:
-        main += (about(w, record) + agreement_section(w, report, record) + delivery_record_section(w, record) + party_signing_section(w, report, record)
+        main += (about(w, record) + agreement_section(w, report, record) + delivery_record_section(w, record) + non_delivery_record_section(w, record) + late_decisions_section(w, record) + termination_notices_section(w, record) + party_signing_section(w, report, record)
                  + regions_section(w, report, record) + chronology_section(w, report, record) + known_issues_section(w, report) + identity_section(w, report) + time_section(w, report) + proofs_section(w, report)
                  + verify_section(w, inp) + limits_section(w, report))
     main += "<footer>" + p(w.t("footer.generated", {"schema": w.v(STATEMENT_SCHEMA)})) + "</footer>"

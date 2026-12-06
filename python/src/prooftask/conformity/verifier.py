@@ -50,7 +50,8 @@ def _data(name):
 
 
 # Reports use the current catalog (1.3); a record's limitations come from the catalog of its own version.
-REASONS = frozenset(_data("conformity-reasons-1.3.json")["reasons"])
+# S34: the 1.3 catalog is structured; verifiers read reasons[].code.
+REASONS = frozenset(r["code"] for r in _data("conformity-reasons-1.3.json")["reasons"])
 LIMITATION_CATALOGS = {RECORD_10: frozenset(_data("conformity-reasons-1.1.json")["reasons"]), RECORD_11: frozenset(_data("conformity-reasons-1.1.json")["reasons"]),
                        RECORD_12: frozenset(_data("conformity-reasons-1.2.json")["reasons"]), RECORD_13: REASONS}
 SCHEMAS = {RECORD_10: _data("conformity-record.schema.json"), RECORD_11: _data("conformity-record-1.1.schema.json"),
@@ -232,17 +233,28 @@ def revoked_decision(uses, independent_time=None):
 
 
 # ---------- compact JWS ----------
-def verify_compact_jwt(token, keys):
+SIGNATURE_ALGORITHMS = ("EdDSA", "ES256", "ML-DSA-44", "ML-DSA-65")
+
+
+def verify_compact_jwt(token, keys, agile=False):
+    """`agile` (a 1.3 record, S11; TypeScript: verifyCompactJwt): any registered header alg, equal to the selected trust key's
+    alg; an allow-listed algorithm this verifier does not implement is SIGNATURE_ALGORITHM_UNSUPPORTED (INDETERMINATE)."""
     parts = token.split(".")
     demand(len(parts) == 3, "INVALID_JWT")
     header_bytes = b64url_decode(parts[0])
     demand(len(header_bytes) <= 4096, "LIMIT_EXCEEDED")
     header, payload = parse_bytes(header_bytes), parse_bytes(b64url_decode(parts[1]))
-    demand(isinstance(header, dict) and header.get("alg") == "EdDSA" and isinstance(header.get("kid"), str)
-           and set(header) <= {"alg", "kid", "typ"}, "UNSUPPORTED_JWT_HEADER")
+    record13 = agile and isinstance(payload, dict) and payload.get("schema") == RECORD_13
+    demand(isinstance(header, dict) and (header.get("alg") in SIGNATURE_ALGORITHMS if record13 else header.get("alg") == "EdDSA")
+           and isinstance(header.get("kid"), str) and set(header) <= {"alg", "kid", "typ"}, "UNSUPPORTED_JWT_HEADER")
     iat = payload.get("iat") if isinstance(payload, dict) else None
     demand(isinstance(payload, dict) and isinstance(payload.get("iss"), str) and not isinstance(iat, bool)
            and isinstance(iat, (int, float)) and is_integer(iat * 1000), "INVALID_JWT_CLAIMS")
+    if record13:
+        matching = [k for k in keys.issuers.get(payload["iss"], []) if isinstance(k, dict) and k.get("id") == header["kid"]]
+        if len(matching) == 1:
+            demand(matching[0].get("alg", "EdDSA") == header["alg"], "UNTRUSTED_ISSUER_KEY")
+            demand(header["alg"] == "EdDSA", "SIGNATURE_ALGORITHM_UNSUPPORTED")
     signature = b64url_decode(parts[2])
     demand(len(signature) == 64, "INVALID_SIGNATURE")
     at = time_of_ms(int(iat * 1000))
@@ -407,6 +419,15 @@ def partial_schema(schema):
     relaxed["properties"]["specification"]["properties"]["criteria"]["minItems"] = 0
     decisions = relaxed["properties"]["decisions"]["items"]
     decisions["required"] = [k for k in decisions["required"] if k != "note"]
+    notices = relaxed["properties"].get("terminationNotices", {}).get("items")
+    if notices:
+        # W1: a termination notice's statement and its response's statement are each one disclosure.
+        notices["required"] = [k for k in notices["required"] if k != "statement"]
+        response = next(r for r in notices["properties"]["response"]["anyOf"] if r.get("type") == "object")
+    contests = relaxed["properties"].get("contests", {}).get("items")
+    if contests:
+        contests["required"] = [k for k in contests["required"] if k != "statement"]
+        response["required"] = [k for k in response["required"] if k != "statement"]
     return relaxed
 
 
@@ -571,6 +592,10 @@ def check_reporters(record):
 
 
 NO_DECISION_LIMITATION = "NO_DECISION_NOT_ACCEPTANCE"
+NON_DELIVERY_LIMITATION = "NON_DELIVERY_NOT_FAULT"
+TERMINATION_NOTICE_LIMITATION = "TERMINATION_NOTICE_NOT_ADJUDICATED"
+LATE_DECISION_LIMITATION = "DECISION_AFTER_REVIEW_DEADLINE"
+FILE_MATCH_LIMITATION = "ACCEPTED_WITHOUT_FILE_MATCH"
 DECISION_WITHDRAWN_LIMITATION = "DECISION_WITHDRAWN"
 DECISION_CONTESTED_LIMITATIONS = ("DECISION_CONTESTED_BY_FIRST_PARTY", "DECISION_CONTESTED_BY_SECOND_PARTY")
 KNOWN_ISSUE_LIMIT = 20
@@ -606,6 +631,25 @@ def record_statement_members(record):
     none = record.get("noDecision")
     if none is not None:
         out["noDecision"] = {"deliveryId": none["deliveryId"], "reviewDeadline": none["reviewDeadline"], "asOf": none["asOf"]}
+    missing = record.get("nonDelivery")
+    if missing is not None:
+        out["nonDelivery"] = {"deadline": missing["deadline"], "asOf": missing["asOf"]}
+    if record.get("specification", {}).get("actorRequirements"):
+        out["actorRequirements"] = actor_requirement_status(record)
+    unmatched = [d["reference"]["id"] for d in record.get("decisions", []) if isinstance(d, dict) and "acceptedWithoutFileMatch" in d]
+    if unmatched:
+        out["acceptedWithoutFileMatch"] = unmatched
+    late = [d for d in record.get("decisions", []) if isinstance(d, dict) and "afterReviewDeadline" in d]
+    if late:
+        out["lateDecisions"] = [{"decisionId": d["reference"]["id"], "reviewDeadline": d["afterReviewDeadline"]["reviewDeadline"],
+                                 "decidedAt": d["recordedAt"]} for d in late]
+    contests = record.get("contests")
+    if contests is not None:
+        out["contests"] = [{"id": c["id"], "by": c["by"], "decisionId": c["decisionId"], "recordedAt": c["recordedAt"], "closedAt": c["closedAt"]} for c in contests]
+    notices = record.get("terminationNotices")
+    if notices is not None:
+        out["terminationNotices"] = [{"id": n["id"], "by": n["by"], "recordedAt": n["recordedAt"],
+                                      "respondedAt": n["response"]["recordedAt"] if n.get("response") else None} for n in notices]
     issues = []
     for d in record.get("decisions", []):
         for c in d.get("criteria", []) if isinstance(d.get("criteria"), list) else []:
@@ -615,6 +659,83 @@ def record_statement_members(record):
     if issues:
         out["knownIssues"] = issues
     return out
+
+
+def _duration_ms(text):
+    demand(duration_ok(text), "INVALID_ELAPSED_DURATION")
+    match = _DURATION.match(text)
+    days, hours, minutes, seconds = (match.group(i) for i in range(1, 5))
+    return round((int(days or 0) * 86400 + int(hours or 0) * 3600 + int(minutes or 0) * 60 + float(seconds or 0)) * 1000)
+
+
+def actor_requirement_status(record):
+    """S33/A8 (TypeScript: actorRequirementStatus): every recorded act obeys the agreed rule for its party and act."""
+    rules = record["specification"].get("actorRequirements") or []
+    demand(len({(r["party"], r["act"]) for r in rules}) == len(rules), "INVALID_ACTOR_REQUIREMENT")
+    acts = ([(a["party"], "AGREEMENT", a["actor"]) for a in record["agreements"]]
+            + [("FIRST_PARTY", "DELIVERY", d["actor"]) for d in record["deliveries"]]
+            + [(d["judgeParty"], "DECISION", d["actor"]) for d in record["decisions"] if d.get("purpose") != "EVALUATION"])
+    out = []
+    for rule in rules:
+        matching = [actor for party, act, actor in acts if party == rule["party"] and act == rule["act"]]
+        for actor in matching:
+            grant = actor["delegation"]
+            if rule["rule"] == "NATURAL_PERSON_REQUIRED":
+                demand(grant is None, "INVALID_ACTOR_REQUIREMENT")
+            elif grant is not None:
+                demand(("scopes" not in rule or grant["scope"] in rule["scopes"])
+                       and ("maxValidity" not in rule or epoch_ms(grant["validUntil"]) - epoch_ms(grant["validFrom"]) <= _duration_ms(rule["maxValidity"])),
+                       "INVALID_ACTOR_REQUIREMENT")
+        out.append({"party": rule["party"], "act": rule["act"], "rule": rule["rule"], "status": "MET" if matching else "NOT_YET_RECORDED"})
+    return out
+
+
+def check_file_match(record):
+    """I11 (TypeScript: checkFileMatch): only an acceptance may be marked as made without matching the received files, only where
+    the specification records that matching is not required, and the limitation is listed exactly then."""
+    marked = [d for d in record["decisions"] if "acceptedWithoutFileMatch" in d]
+    demand((FILE_MATCH_LIMITATION in record.get("limitations", [])) == bool(marked)
+           and all(d["action"] == "ACCEPT" and record["specification"].get("fileMatchBeforeAcceptance") == "NOT_REQUIRED" for d in marked),
+           "INVALID_FILE_MATCH_STATEMENT")
+
+
+def check_late_decisions(record):
+    """W2 (TypeScript: checkLateDecisions): decisions marked as made after the agreed review deadline."""
+    marked = [d for d in record["decisions"] if "afterReviewDeadline" in d]
+    demand((LATE_DECISION_LIMITATION in record.get("limitations", [])) == bool(marked), "INVALID_LATE_DECISION")
+    if not marked:
+        return
+    deadline = marked[0]["afterReviewDeadline"]["reviewDeadline"]
+    require_time(deadline)
+    none = record.get("noDecision")
+    demand(all(d["recordedAt"] <= deadline if "afterReviewDeadline" not in d
+               else d["afterReviewDeadline"]["reviewDeadline"] == deadline and d["recordedAt"] > deadline for d in record["decisions"])
+           and (none is None or none["reviewDeadline"] == deadline), "INVALID_LATE_DECISION")
+
+
+def check_termination_notices(record, issued_at):
+    """W1 termination notices (TypeScript: checkTerminationNotices): party statements after both agreed, at most one per party in
+    time order, each response after its notice, all events distinct from the history; the limitation exactly when present."""
+    notices = record.get("terminationNotices")
+    demand((TERMINATION_NOTICE_LIMITATION in record.get("limitations", [])) == (notices is not None), "INVALID_TERMINATION_NOTICE")
+    if notices is None:
+        return
+    first = sorted(a["recordedAt"] for a in record["agreements"] if a["party"] == "FIRST_PARTY")
+    second = sorted(a["recordedAt"] for a in record["agreements"] if a["party"] == "SECOND_PARTY")
+    agreed = max(first[0], second[0]) if first and second else None
+    digests, parties, previous = {h["eventDigest"] for h in record["history"]}, set(), ""
+    for n in notices:
+        require_time(n["recordedAt"])
+        demand(agreed is not None and n["recordedAt"] >= agreed and n["recordedAt"] >= previous and n["recordedAt"] <= issued_at
+               and n["by"] not in parties and n["eventDigest"] not in digests, "INVALID_TERMINATION_NOTICE")
+        parties.add(n["by"])
+        digests.add(n["eventDigest"])
+        previous = n["recordedAt"]
+        response = n.get("response")
+        if response is not None:
+            require_time(response["recordedAt"])
+            demand(n["recordedAt"] <= response["recordedAt"] <= issued_at and response["eventDigest"] not in digests, "INVALID_TERMINATION_NOTICE")
+            digests.add(response["eventDigest"])
 
 
 def validate_record(record, handlers):
@@ -636,6 +757,11 @@ def validate_record(record, handlers):
     commitments = record["commitments"]
     committed = [commitments["tsto"]] + commitments["jepEvents"] + [commitments["attachmentManifest"]]
     demand(len({c["path"] for c in committed}) == len(committed) and all(safe_path(c["path"]) and c["mediaType"] and _REF.match(c["sha256"]) for c in committed), "INVALID_EVIDENCE_COMMITMENT")
+    # S26 (TypeScript: validateRecord): a 1.3 record under acceptance terms this verifier does not interpret cannot be checked here.
+    if record["schema"] == RECORD_13 and not spec["acceptanceTerms"]["terms"].startswith(ACCEPTERMS + "#"):
+        raise Fail("ACCEPTANCE_TERMS_NOT_SUPPORTED")
+    references = spec.get("externalReferences") or []
+    demand(len({(r["scheme"], r["id"]) for r in references}) == len(references), "INVALID_EXTERNAL_REFERENCES")
     ref = spec["reference"]
     demand(isinstance(ref.get("id"), str) and ref["id"] and is_integer(ref.get("version"), 1) and _REF.match(ref["digest"]), "INVALID_REFERENCE")
     demand(ref["digest"] == specification_digest(spec), "SPECIFICATION_DIGEST_MISMATCH")
@@ -663,6 +789,8 @@ def validate_record(record, handlers):
         demand(actor["id"] and parties.get(actor["partyId"]) == party, "ACTOR_PARTY_MISMATCH")
         check_extensions(actor, handlers)
         demand(all(_URI.match(i["scheme"]) and i["value"] for i in actor["identifiers"]), "INVALID_PARTY_IDENTIFIER")
+        if record["schema"] == RECORD_13:
+            demand(actor.get("kind") == ("AGENT" if actor["delegation"] is not None else "PERSON"), "INVALID_ACTOR_KIND")
         grant = actor["delegation"]
         if grant is not None:
             require_time(grant["validFrom"])
@@ -714,6 +842,8 @@ def validate_record(record, handlers):
         else:
             demand(len(ids) == len(criteria) and len(set(ids)) == len(criteria), "EXACT_AGREED_CRITERIA_REQUIRED")
         for c in d["criteria"]:
+            if record["schema"] == RECORD_13:
+                demand(c.get("judgedBy") == d["actor"].get("kind"), "INVALID_CRITERION_DECISION")
             demand(c["criterionId"] in criteria and c["outcome"] == OUTCOMES.get(c["verdict"]), "CRITERION_OUTCOME_MISMATCH")
             check_issues(c)
             if evaluation:
@@ -782,6 +912,19 @@ def validate_record(record, handlers):
         demand(state == "SUBMITTED" and none["deliveryId"] == delivery_id and none["reviewDeadline"] < none["asOf"] and none["asOf"] >= last_at
                and none["asOf"] <= issued_at, "INVALID_NO_DECISION_STATEMENT")
     demand((NO_DECISION_LIMITATION in record.get("limitations", [])) == (none is not None), "INVALID_NO_DECISION_STATEMENT")
+    # A non-delivery record: both parties agreed, nothing was delivered, the agreed deadline passed before the stated time, and the
+    # no-fault limitation listed exactly when the statement is present.
+    missing = record.get("nonDelivery")
+    if missing is not None:
+        require_time(missing["deadline"])
+        require_time(missing["asOf"])
+        demand(state == "AGREED" and not record["deliveries"] and missing["deadline"] < missing["asOf"] and missing["asOf"] >= last_at
+               and missing["asOf"] <= issued_at, "INVALID_NON_DELIVERY_STATEMENT")
+    demand((NON_DELIVERY_LIMITATION in record.get("limitations", [])) == (missing is not None), "INVALID_NON_DELIVERY_STATEMENT")
+    check_termination_notices(record, issued_at)
+    check_late_decisions(record)
+    check_file_match(record)
+    actor_requirement_status(record)
     # Decision standing (RECORD_13 limitations): stated only where a decision is followed by an issuer-namespaced step, and at most
     # one party's concern is stated open.
     limitations = record.get("limitations", [])
@@ -790,7 +933,28 @@ def validate_record(record, handlers):
         kinds = [e["kind"] for e in record["history"]]
         decided = kinds.index("DECISION") if "DECISION" in kinds else -1
         demand(len(contested) <= 1 and decided >= 0 and any(k not in KNOWN_KINDS for k in kinds[decided + 1:]), "INVALID_DECISION_STANDING")
+    if record["schema"] == RECORD_13:
+        check_contests(record, issued_at)
     return state, state == "CONFORM" and len(agreed) == 2
+
+
+def check_contests(record, issued_at):
+    """S44 (TypeScript: checkContests): each contest names a recorded decision and an issuer-namespaced step, closes at most once
+    later, and a party's DECISION_CONTESTED_BY_* limitation is listed exactly when that party has an open contest."""
+    contests, limitations = record.get("contests") or [], record.get("limitations", [])
+    steps = {h["eventDigest"] for h in record["history"] if h["kind"] not in KNOWN_KINDS}
+    ids = set()
+    for c in contests:
+        decision = next((d for d in record["decisions"] if d["reference"]["id"] == c["decisionId"] and d.get("purpose") != "EVALUATION"), None)
+        require_time(c["recordedAt"])
+        if c["closedAt"] is not None:
+            require_time(c["closedAt"])
+        demand(c["id"] not in ids and decision is not None and decision["recordedAt"] <= c["recordedAt"] <= issued_at and c["eventDigest"] in steps
+               and all(any(k["criterionId"] == i for k in decision["criteria"]) for i in c["criteria"])
+               and (c["closedAt"] is None or c["recordedAt"] <= c["closedAt"] <= issued_at), "INVALID_DECISION_STANDING")
+        ids.add(c["id"])
+    for party, code in (("FIRST_PARTY", "DECISION_CONTESTED_BY_FIRST_PARTY"), ("SECOND_PARTY", "DECISION_CONTESTED_BY_SECOND_PARTY")):
+        demand((code in limitations) == any(c["by"] == party and c["closedAt"] is None for c in contests), "INVALID_DECISION_STANDING")
 
 
 def critical_manifest(value, path=""):
@@ -813,7 +977,7 @@ def verify_record_jwt(presentation, keys, full, handlers):
     jwt, disclosures = parts[0], parts[1:]
     demand(len(parts) >= 2 and disclosures[-1] == "" and all(disclosures[:-1]), "INVALID_SD_JWT")
     disclosures = disclosures[:-1]
-    header, payload = verify_compact_jwt(jwt, keys)
+    header, payload = verify_compact_jwt(jwt, keys, True)
     demand(header.get("typ") == "sd-jwt", "UNSUPPORTED_SD_JWT_TYPE")
     demand(payload.get("_sd_alg") == "sha-256", "UNSUPPORTED_SD_ALGORITHM")
     value, disclosed, total, missing = resolve_disclosures(payload, disclosures)
@@ -829,8 +993,9 @@ def verify_record_jwt(presentation, keys, full, handlers):
     demand(isinstance(manifest, list) and all(isinstance(m, dict) and isinstance(m.get("path"), str) and isinstance(m.get("keys"), list) for m in manifest), "CRITICAL_MANIFEST_INVALID")
     for item in manifest:
         for name in item["keys"]:
-            demand(isinstance(name, str) and name in handlers,
-                   _modules.unsupported_critical(value.get("schema") == RECORD_13, name) if isinstance(name, str) else "UNSUPPORTED_CRITICAL_EXTENSION")
+            demand(isinstance(name, str), "UNSUPPORTED_CRITICAL_EXTENSION")
+            error = _modules.critical_extension_error(value.get("schema") == RECORD_13, name, name in handlers)
+            demand(error is None, error)
     record = {k: v for k, v in value.items() if k not in ("iss", "iat", "disclosureCount", "criticalManifest")}
     check_schema(record, PARTIAL_SCHEMAS[record["schema"]])
     _modules.check_members(record, record["schema"] == RECORD_13, demand)
@@ -1013,6 +1178,15 @@ def verify_origin(record, tsto, events, keys, *, native_sessions=False):
         if delivery is not None:
             demand(what.get("decision") == "propose", "JEP_JUDGMENT_KIND_MISMATCH")
         accounted[h["eventDigest"]] = h["recordedAt"]
+    # W1: each termination notice and response names one committed event without a record binding, at its stated time.
+    for n in record.get("terminationNotices") or []:
+        for statement, event_id in [(n, n["id"])] + ([(n["response"], None)] if n.get("response") else []):
+            event = by_digest.get(statement["eventDigest"])
+            seen = accounted.get(statement["eventDigest"])
+            demand(isinstance(event, dict) and isinstance(event.get("ext"), dict) and "org.humanjudgment.record-binding" not in event["ext"]
+                   and (event_id is None or event.get("id") == event_id) and is_integer(event.get("when"))
+                   and event["when"] == epoch_ms(statement["recordedAt"]) // 1000 and seen in (None, statement["recordedAt"]), "JEP_ORIGIN_EVIDENCE_INVALID")
+            accounted[statement["eventDigest"]] = statement["recordedAt"]
     auxiliary = 0
     if "limitations" in record:
         # Package supplement 1.1: a neutral reader authenticates unbound supplementary events without interpreting them.
@@ -1119,6 +1293,159 @@ def reporter_statements(record, files):
     return found
 
 
+PARTY_VALIDATION_INDEX, PARTY_VALIDATION_PREFIX = "evidence/party-validation.json", "evidence/party/"
+PARTY_VALIDATION_SCHEMA = "https://humanjudgment.org/ns/conformity-party-validation/1.3"
+_PARTY_MATERIAL_KINDS = ("CERTIFICATE", "OCSP_RESPONSE", "CRL", "TRUST_LIST", "MEMBER_LIST")
+
+
+def _party_material_path(path):
+    return path == PARTY_VALIDATION_INDEX or path.startswith(PARTY_VALIDATION_PREFIX)
+
+
+def party_validation(record, files):
+    """Signing module, "Validation material" (TypeScript: partyValidation). None without an index; otherwise the accepted
+    paths and the supplied (evidenceRef, kind, digest) keys. Unsigned and self-authenticating; never changes the verdict."""
+    index = files.get(PARTY_VALIDATION_INDEX)
+    if index is None or record["schema"] != RECORD_13:
+        return None
+    named = set()
+    for row in record["deliveries"] + record["decisions"]:
+        for s in row.get("partySignatures", []):
+            for kind, digest in _party_signing.validation_material_named(s):
+                named.add((s["evidenceRef"], kind, digest))
+    paths, supplied = [], set()
+    try:
+        data = _file_bytes(index)
+        v = parse_bytes(data) if index.get("mediaType") == "application/json" and "sha256:" + sha256_hex(data) == index.get("sha256") else None
+        if not isinstance(v, dict) or sorted(v) != ["items", "schema"] or v["schema"] != PARTY_VALIDATION_SCHEMA \
+                or not isinstance(v["items"], list) or len(v["items"]) > 256:
+            return paths, supplied
+        paths.append(PARTY_VALIDATION_INDEX)
+        for item in v["items"]:
+            if not isinstance(item, dict) or sorted(item) != ["digest", "evidenceRef", "kind", "path"]:
+                continue
+            path, kind, ref, digest = item["path"], item["kind"], item["evidenceRef"], item["digest"]
+            if not isinstance(path, str) or not path.startswith(PARTY_VALIDATION_PREFIX) or kind not in _PARTY_MATERIAL_KINDS \
+                    or not isinstance(ref, str) or not isinstance(digest, str) or (ref, kind, digest) not in named:
+                continue
+            entry = files.get(path)
+            if entry is None or not isinstance(entry.get("data"), str) or len(entry["data"]) > -(-1024 * 1024 * 4 // 3) or entry.get("sha256") != digest:
+                continue
+            try:
+                content = _file_bytes(entry)
+            except (Fail, InputError, ValueError):
+                continue
+            if len(content) > 1024 * 1024 or "sha256:" + sha256_hex(content) != digest:
+                continue
+            paths.append(path)
+            supplied.add((ref, kind, digest))
+    except (Fail, InputError, ValueError):
+        pass
+    return paths, supplied
+
+
+def credentials_with_material(record, supplied):
+    """Report credentials; with a validation index each entry adds `material` (TypeScript: credentialsWithMaterial)."""
+    report = _party_signing.credentials_report(record)
+    if supplied is None or "credentials" not in report:
+        return report
+    signatures = {}
+    for row in record["deliveries"] + record["decisions"]:
+        for s in row.get("partySignatures", []):
+            signatures[(row["reference"]["id"], s["party"], s["act"])] = s
+    out = []
+    for c in report["credentials"]:
+        s = signatures[(c["objectId"], c["party"], c["act"])]
+        named = _party_signing.validation_material_named(s)
+        has = [(s["evidenceRef"], kind, digest) in supplied for kind, digest in named]
+        out.append(dict(c, material={"supplied": [k for (k, _), h in zip(named, has) if h], "missing": [k for (k, _), h in zip(named, has) if not h]}))
+    return {"credentials": out}
+
+
+def delegated_acts(record):
+    """The delegated acts of a 1.3 record, in agreement, delivery and decision order (TypeScript: delegatedActs)."""
+    if record["schema"] != RECORD_13:
+        return []
+    objects = [(o["id"], o) for o in record["agreements"]] + [(o["reference"]["id"], o) for o in record["deliveries"] + record["decisions"]]
+    return [(object_id, o["recordedAt"], o["actor"]["delegation"]) for object_id, o in objects
+            if isinstance(o.get("actor"), dict) and o["actor"].get("delegation")]
+
+
+_GRANT_KEYS = ["actions", "agent", "approvedAt", "id", "principal", "scope", "validFrom", "validUntil"]
+
+
+def grant_statements(record, files, trust):
+    """The delegation module, "Grant statements" (TypeScript: grantStatements). grants/<name>.json is {grant, kid,
+    signature}: the issuer's Ed25519 signature over the canonical JSON of `grant` under a trusted issuer key valid at
+    issuance, whose digest the delegated act commits to. It never changes the verdict; a failing file stays uncommitted."""
+    acts = delegated_acts(record)
+    verified, paths = set(), []
+    if not acts:
+        return paths, verified
+    for path in sorted((p for p in files if p.startswith("grants/")), key=lambda p: p.encode("utf-16-be")):
+        try:
+            entry = files[path]
+            data = _file_bytes(entry)
+            if entry.get("mediaType") != "application/json" or "sha256:" + sha256_hex(data) != entry.get("sha256"):
+                continue
+            v = parse_bytes(data)
+            if not isinstance(v, dict) or sorted(v) != ["grant", "kid", "signature"]:
+                continue
+            grant, kid, signature = v["grant"], v["kid"], v["signature"]
+            if not isinstance(grant, dict) or not isinstance(kid, str) or not 0 < len(kid) <= 200 or not isinstance(signature, str):
+                continue
+            agent, actions = grant.get("agent"), grant.get("actions")
+            times = [grant.get("approvedAt"), grant.get("validFrom"), grant.get("validUntil")] + ([grant["revokedAt"]] if "revokedAt" in grant else [])
+            if sorted(k for k in grant if k != "revokedAt") != _GRANT_KEYS or not isinstance(agent, dict) or sorted(agent) != ["id", "name"] \
+                    or not isinstance(agent["id"], str) or not agent["id"] or not isinstance(agent["name"], str) or not agent["name"] \
+                    or not isinstance(actions, list) or not 0 < len(actions) <= 100 or not all(isinstance(a, str) and 0 < len(a) <= 200 for a in actions) \
+                    or not all(canonical_time(t) for t in times):
+                continue
+            committed = "sha256:" + sha256_hex(canonical_bytes(grant))
+            matching = [object_id for object_id, at, d in acts if d.get("grant") == committed and d["id"] == grant["id"] and d["principal"] == grant["principal"]
+                        and d["scope"] == grant["scope"] and d["validFrom"] == grant["validFrom"] and d["validUntil"] == grant["validUntil"]
+                        and ("revokedAt" not in grant or at < grant["revokedAt"])]
+            if not matching:
+                continue
+            raw = b64url_decode(signature)
+            key = KeyPolicy(trust).key(record["identity"]["issuer"], kid, record["issuance"]["issuedAt"])
+            if len(raw) != 64 or not _ed25519.verify(key, canonical_bytes(grant), raw):
+                continue
+            verified.update(matching)
+            paths.append(path)
+        except (Fail, InputError, ValueError):
+            continue
+    return paths, verified
+
+
+def delegations_member(record, verified):
+    """Report 1.3 `delegations`: each delegated act and whether its grant statement was supplied and verified."""
+    acts = delegated_acts(record)
+    if not acts:
+        return {}
+    return {"delegations": [{"objectId": object_id, "id": d["id"], "scope": d["scope"], "grant": "VERIFIED" if object_id in verified else "NOT_SUPPLIED"}
+                            for object_id, _, d in acts]}
+
+
+PROJECTION_PATH = "projection/record.json"
+PROJECTION_NOTICE = "NON_NORMATIVE \u2014 verify record.sd-jwt"
+
+
+def projection_matches(entry, record):
+    """The optional decoded copy of a current record is accepted only when it equals the verified decoded record."""
+    if entry is None or entry.get("mediaType") != "application/json":
+        return False
+    try:
+        data = _file_bytes(entry)
+        if "sha256:" + sha256_hex(data) != entry.get("sha256"):
+            return False
+        value = parse_bytes(data)
+    except (Fail, InputError, ValueError):
+        return False
+    return isinstance(value, dict) and set(value) == {"projection", "record"} and value["projection"] == PROJECTION_NOTICE \
+        and canonical(value["record"]) == canonical(record)
+
+
 def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessions=False, result_file=None):
     demand(isinstance(package, dict) and set(package) == {"schema", "files"} and isinstance(package["files"], list)
            and len(package["files"]) <= 10000, "INVALID_PACKAGE")
@@ -1158,7 +1485,7 @@ def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessi
     origin_keys = keys if supplemented else KeyPolicy(trust)
     auxiliary = verify_origin(record, tsto, events, origin_keys, native_sessions=inspect_sessions)
     anchors, anchor_reasons, typed = None, [], False
-    if supplemented and (_anchors.selected_time(record) or any(path.startswith("evidence/") for path in files)):
+    if supplemented and (_anchors.selected_time(record) or any(path.startswith("evidence/") and not _party_material_path(path) for path in files)):
         def read_evidence(path, limit):
             entry = files.get(path)
             if entry is None:
@@ -1177,6 +1504,11 @@ def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessi
         accepted.update(paths & files.keys())
     statements = reporter_statements(record, files)
     accepted.update(s["path"] for s in statements)
+    grant_paths, granted = grant_statements(record, files, trust)
+    accepted.update(grant_paths)
+    material = party_validation(record, files)
+    if material is not None:
+        accepted.update(material[0])
     reference = record["specification"].get("legalContext", {}).get("jurisdictionProfile")
     profile_path = "profiles/jurisdiction.json"
     profile = None
@@ -1194,6 +1526,11 @@ def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessi
         jurisdiction_profile(ref, files[path])
         region_documents[ref["digest"]] = parse_bytes(_file_bytes(files[path]), max_bytes=65536)
         accepted.add(path)
+    cited = record["specification"].get("legalContext", {}).get("citedRules")
+    if profile and cited:
+        profile = dict(profile, citedRules=cited_rules_report(cited, reference, lambda d: region_documents.get(d)))
+    if record["schema"] == RECORD_13 and projection_matches(files.get(PROJECTION_PATH), record):
+        accepted.add(PROJECTION_PATH)
     ignored = [path for path in files if path not in accepted]
     uses = keys.revoked_uses + (origin_keys.revoked_uses if origin_keys is not keys else [])
     status, key_reasons = revoked_decision(uses, anchors["earliestIndependentTime"] if anchors else None)
@@ -1216,11 +1553,12 @@ def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessi
     if profile:
         report["jurisdictionProfile"] = profile
     report.update(_party_signing.party_signing_report(record))
-    report.update(_party_signing.credentials_report(record))
+    report.update(credentials_with_material(record, material[1] if material is not None else None))
     report.update(_party_signing.regions_report(record, lambda ref: region_documents.get(ref["digest"])))
     report.update(record_statement_members(record))
     if statements:
         report["reporterStatements"] = [{k: s[k] for k in ("objectId", "reporter", "kid", "publicKey")} for s in statements]
+    report.update(delegations_member(record, granted))
     if anchors:
         report["anchors"] = anchors
     report.update({"reasons": reasons + anchor_reasons + key_reasons, "ignoredFiles": ignored, "commitments": commitments})
@@ -1320,7 +1658,49 @@ def jurisdiction_profile(reference, entry=None):
     demand("sha256:" + sha256_hex(data) == entry.get("sha256"), reason)
     demand(isinstance(document, dict) and document.get("id") == reference["id"]
            and document.get("version") == reference["version"] and json_digest(document) == reference["digest"], reason)
+    # S25: a document in the neutral profile format must have its shape; no publisher's naming rule is applied.
+    if document.get("schema") == NEUTRAL_PROFILE_SCHEMA:
+        try:
+            check_schema(document, _data("jurisdiction-profile-1.schema.json"))
+        except (Fail, InputError) as error:
+            raise Fail(reason) from error
     return {**reference, "status": "VERIFIED"}
+
+
+NEUTRAL_PROFILE_SCHEMA = "https://humanjudgment.org/ns/jurisdiction-profile/1"
+
+
+def cited_rules_report(rules, legal, documents):
+    """S23 (TypeScript: citedRulesReport): each cited rule, checked against its profile document when supplied."""
+    out = []
+    for rule in rules:
+        document = documents((rule.get("profile") or legal)["digest"])
+        if document is not None:
+            node = document
+            for part in [p.replace("~1", "/").replace("~0", "~") for p in rule["pointer"].split("/")[1:]]:
+                if isinstance(node, dict):
+                    node = node.get(part)
+                elif isinstance(node, list) and part.isdigit() and str(int(part)) == part and int(part) < len(node):
+                    node = node[int(part)]
+                else:
+                    node = None
+            review = node.get("review") if isinstance(node, dict) else None
+            ok = isinstance(review, dict) and review.get("status") == rule["review"]
+            if rule["review"] == "REVIEWED":
+                ok = ok and review.get("date") == rule.get("reviewedAt") and review.get("ref") == rule.get("reviewRef")
+            else:
+                ok = ok and "reviewedAt" not in rule and "reviewRef" not in rule
+            demand(ok, "JURISDICTION_PROFILE_MISMATCH")
+        entry = {}
+        if "profile" in rule:
+            entry["profile"] = {k: rule["profile"][k] for k in ("id", "version", "digest")}
+        entry.update({"pointer": rule["pointer"], "review": rule["review"]})
+        for k in ("reviewedAt", "reviewRef"):
+            if k in rule:
+                entry[k] = rule[k]
+        entry["status"] = "VERIFIED" if document is not None else "REFERENCE_ONLY"
+        out.append(entry)
+    return out
 
 
 def verify_presentation(presentation, trust, handlers):
@@ -1340,9 +1720,13 @@ def verify_presentation(presentation, trust, handlers):
         report["limitations"] = limitations
     if reporters:
         report["reporters"] = reporters
+    report.update(delegations_member(record, set()))
     reference = record["specification"].get("legalContext", {}).get("jurisdictionProfile")
     if reference:
         report["jurisdictionProfile"] = jurisdiction_profile(reference)
+        cited = record["specification"]["legalContext"].get("citedRules")
+        if cited:
+            report["jurisdictionProfile"]["citedRules"] = cited_rules_report(cited, reference, lambda d: None)
     report.update(_party_signing.party_signing_report(record))
     report.update(_party_signing.credentials_report(record))
     report.update(_party_signing.regions_report(record, lambda ref: None))
@@ -1479,7 +1863,7 @@ def verify_artifact(artifact, trust, checked_at=None, expected_status=None, hand
             raise Fail("INVALID_PARTIAL_PRESENTATION")
         raise Fail("UNSUPPORTED_CONFORMITY_ARTIFACT")
     except (Fail, InputError) as error:
-        if error.code == _modules.NEWER_THAN_VERIFIER:
+        if error.code in (_modules.NEWER_THAN_VERIFIER, "ACCEPTANCE_TERMS_NOT_SUPPORTED", "SIGNATURE_ALGORITHM_UNSUPPORTED"):
             # A neutral feature of a later revision: the artifact may be valid under a newer verifier.
             return {"schema": REPORT_13, "status": "INDETERMINATE", "closure": "NOT_ESTABLISHED",
                     "disclosures": {"disclosed": 0, "total": 0}, "reasons": [error.code]}

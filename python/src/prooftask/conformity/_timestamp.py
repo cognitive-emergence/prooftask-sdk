@@ -290,7 +290,10 @@ def prepare_validation(roots, validation):
     return trusted, pool, crls
 
 
-def timestamp(token, imprint, roots, validation=b"", policies=None, material=None):
+IMPRINT_ALGORITHMS = {"sha-256": SHA256, "sha-512": "2.16.840.1.101.3.4.2.3"}
+
+
+def timestamp(token, imprint, roots, validation=b"", policies=None, material=None, imprint_alg="sha-256"):
     require(0 < len(token) <= 65536 and len(validation) <= 1024 * 1024)
     kind, explicit = single(token).fields()
     require(kind.oid() == "1.2.840.113549.1.7.2")
@@ -304,7 +307,7 @@ def timestamp(token, imprint, roots, validation=b"", policies=None, material=Non
     if policies and policy not in policies:
         raise ValueError("TRUST_TIME_POLICY_MISMATCH")
     alg, message = info[2].as_tag(48).fields()
-    require(algorithm(alg) == SHA256 and message.as_tag(4).content == bytes.fromhex(imprint))
+    require(algorithm(alg) == IMPRINT_ALGORITHMS[imprint_alg] and message.as_tag(4).content == bytes.fromhex(imprint))
     require(len(alg.fields()) == 1 or (len(alg.fields()) == 2 and alg.fields()[1].raw == b"\x05\0"))
     info[3].as_tag(2).number()
     gen = time_value(info[4].as_tag(24))

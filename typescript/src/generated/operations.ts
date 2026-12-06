@@ -35,6 +35,9 @@ export const OPERATIONS = {
   listNoDecisionRecords: {"operationId":"listNoDecisionRecords","method":"GET","path":"/projects/{id}/no-decision-records","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   requestNoDecisionRecord: {"operationId":"requestNoDecisionRecord","method":"POST","path":"/projects/{id}/no-decision-records","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":201},
   getNoDecisionRecord: {"operationId":"getNoDecisionRecord","method":"GET","path":"/projects/{id}/no-decision-records/{recordId}","basePath":"/api/agents/v1","auth":true,"pathParams":["id","recordId"],"queryParams":[],"body":"none","status":200},
+  listNonDeliveryRecords: {"operationId":"listNonDeliveryRecords","method":"GET","path":"/projects/{id}/non-delivery-records","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+  requestNonDeliveryRecord: {"operationId":"requestNonDeliveryRecord","method":"POST","path":"/projects/{id}/non-delivery-records","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":201},
+  getNonDeliveryRecord: {"operationId":"getNonDeliveryRecord","method":"GET","path":"/projects/{id}/non-delivery-records/{recordId}","basePath":"/api/agents/v1","auth":true,"pathParams":["id","recordId"],"queryParams":[],"body":"none","status":200},
   getPrivateContent: {"operationId":"getPrivateContent","method":"GET","path":"/projects/{id}/private-content","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   getRecord: {"operationId":"getRecord","method":"GET","path":"/projects/{id}/record","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   getRelatedAgreements: {"operationId":"getRelatedAgreements","method":"GET","path":"/projects/{id}/related","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
@@ -42,6 +45,7 @@ export const OPERATIONS = {
   reviewDelivery: {"operationId":"reviewDelivery","method":"POST","path":"/projects/{id}/review","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   getStatus: {"operationId":"getStatus","method":"POST","path":"/projects/{id}/status","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   submitMaterials: {"operationId":"submitMaterials","method":"POST","path":"/projects/{id}/submit","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+  sendTerminationNotice: {"operationId":"sendTerminationNotice","method":"POST","path":"/projects/{id}/termination-notice","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   listProposals: {"operationId":"listProposals","method":"GET","path":"/proposals","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":[],"body":"none","status":200},
   createProposal: {"operationId":"createProposal","method":"POST","path":"/proposals","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":[],"body":"required","status":201},
   getProposal: {"operationId":"getProposal","method":"GET","path":"/proposals/{id}","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
@@ -101,6 +105,9 @@ export interface OperationArgs {
   listNoDecisionRecords: { id: string; };
   requestNoDecisionRecord: { id: string; body: T.NoDecisionRecordRequest; };
   getNoDecisionRecord: { id: string; recordId: string; };
+  listNonDeliveryRecords: { id: string; };
+  requestNonDeliveryRecord: { id: string; body: T.NoDecisionRecordRequest; };
+  getNonDeliveryRecord: { id: string; recordId: string; };
   getPrivateContent: { id: string; };
   getRecord: { id: string; };
   getRelatedAgreements: { id: string; };
@@ -108,6 +115,7 @@ export interface OperationArgs {
   reviewDelivery: { id: string; body: T.ReviewCommand; };
   getStatus: { id: string; body: T.NonceRequest; };
   submitMaterials: { id: string; body: T.SubmitCommand; };
+  sendTerminationNotice: { id: string; body: T.TerminationNoticeCommand; };
   listProposals: {  };
   createProposal: { body: T.CreateProposal; };
   getProposal: { id: string; };
@@ -167,6 +175,9 @@ export interface OperationResults {
   listNoDecisionRecords: T.NoDecisionRecordList;
   requestNoDecisionRecord: T.NoDecisionRecordSummary;
   getNoDecisionRecord: T.ResultRecordFile;
+  listNonDeliveryRecords: T.NonDeliveryRecordList;
+  requestNonDeliveryRecord: T.NonDeliveryRecordSummary;
+  getNonDeliveryRecord: T.ResultRecordFile;
   getPrivateContent: T.PrivateContent;
   getRecord: T.ResultRecordFile;
   getRelatedAgreements: T.RelatedAgreements;
@@ -174,6 +185,7 @@ export interface OperationResults {
   reviewDelivery: T.ProjectView;
   getStatus: T.AgentStatusExport;
   submitMaterials: T.ProjectView;
+  sendTerminationNotice: T.ProjectView;
   listProposals: T.ProposalList;
   createProposal: T.ProposalView;
   getProposal: T.ProposalView;
@@ -348,6 +360,21 @@ export abstract class GeneratedOperations {
     return this.call("getNoDecisionRecord", args, options);
   }
 
+  /** GET /api/agents/v1/projects/{id}/non-delivery-records (listNonDeliveryRecords) */
+  listNonDeliveryRecords(args: OperationArgs["listNonDeliveryRecords"], options?: RequestOptions): Promise<OperationResults["listNonDeliveryRecords"]> {
+    return this.call("listNonDeliveryRecords", args, options);
+  }
+
+  /** POST /api/agents/v1/projects/{id}/non-delivery-records (requestNonDeliveryRecord) */
+  requestNonDeliveryRecord(args: OperationArgs["requestNonDeliveryRecord"], options?: RequestOptions): Promise<OperationResults["requestNonDeliveryRecord"]> {
+    return this.call("requestNonDeliveryRecord", args, options);
+  }
+
+  /** GET /api/agents/v1/projects/{id}/non-delivery-records/{recordId} (getNonDeliveryRecord) */
+  getNonDeliveryRecord(args: OperationArgs["getNonDeliveryRecord"], options?: RequestOptions): Promise<OperationResults["getNonDeliveryRecord"]> {
+    return this.call("getNonDeliveryRecord", args, options);
+  }
+
   /** GET /api/agents/v1/projects/{id}/private-content (getPrivateContent) */
   getPrivateContent(args: OperationArgs["getPrivateContent"], options?: RequestOptions): Promise<OperationResults["getPrivateContent"]> {
     return this.call("getPrivateContent", args, options);
@@ -381,6 +408,11 @@ export abstract class GeneratedOperations {
   /** POST /api/agents/v1/projects/{id}/submit (submitMaterials) */
   submitMaterials(args: OperationArgs["submitMaterials"], options?: RequestOptions): Promise<OperationResults["submitMaterials"]> {
     return this.call("submitMaterials", args, options);
+  }
+
+  /** POST /api/agents/v1/projects/{id}/termination-notice (sendTerminationNotice) */
+  sendTerminationNotice(args: OperationArgs["sendTerminationNotice"], options?: RequestOptions): Promise<OperationResults["sendTerminationNotice"]> {
+    return this.call("sendTerminationNotice", args, options);
   }
 
   /** GET /api/agents/v1/proposals (listProposals) */

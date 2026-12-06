@@ -12,7 +12,7 @@ KNOWN = frozenset(MODULES.values())
 MAX_MODULES = 16
 NEWER_THAN_VERIFIER = "RECORD_NEWER_THAN_VERIFIER"
 NEUTRAL_EXTENSION_NAMESPACE = "org.humanjudgment."
-STANDING_LIMITATIONS = ("NO_DECISION_NOT_ACCEPTANCE", "DECISION_WITHDRAWN", "DECISION_CONTESTED_BY_FIRST_PARTY",
+STANDING_LIMITATIONS = ("NO_DECISION_NOT_ACCEPTANCE", "NON_DELIVERY_NOT_FAULT", "TERMINATION_NOTICE_NOT_ADJUDICATED", "DECISION_AFTER_REVIEW_DEADLINE", "ACCEPTED_WITHOUT_FILE_MATCH", "DECISION_WITHDRAWN", "DECISION_CONTESTED_BY_FIRST_PARTY",
                         "DECISION_CONTESTED_BY_SECOND_PARTY")
 _ABSOLUTE_URI = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*:\S+\Z", re.ASCII)
 
@@ -62,7 +62,7 @@ def used_modules(record):
         used.add(MODULES["language"])
     if "signingRequirements" in spec or any("partySignatures" in o for o in objects):
         used.add(MODULES["signing"])
-    if "noDecision" in r or "contests" in r or any(code in STANDING_LIMITATIONS for code in _arr(r.get("limitations"))):
+    if "noDecision" in r or "nonDelivery" in r or "terminationNotices" in r or "contests" in r or any("afterReviewDeadline" in o or "acceptedWithoutFileMatch" in o for o in _arr(r.get("decisions")) if isinstance(o, dict)) or "fileMatchBeforeAcceptance" in spec or any(code in STANDING_LIMITATIONS for code in _arr(r.get("limitations"))):
         used.add(MODULES["standing"])
     return sorted(used, key=_utf16)
 
@@ -79,3 +79,21 @@ def check_members(record, versioned, demand):
 
 def unsupported_critical(versioned, name):
     return NEWER_THAN_VERIFIER if versioned and name.startswith(NEUTRAL_EXTENSION_NAMESPACE) else "UNSUPPORTED_CRITICAL_EXTENSION"
+
+
+# The extension registry of this revision (standards/conformity-extensions-1.3.json; a test keeps the two equal): the names a
+# record may use and whether it may mark them critical. The candidate file itself is not shipped with this package.
+CRITICAL_ALLOWED = {"com.prooftask.private-content": True, "org.humanjudgment.accreditation": False, "org.humanjudgment.condition": False,
+                    "org.humanjudgment.judgment-window": False, "org.humanjudgment.party-signature": False,
+                    "org.humanjudgment.time-anchor": False, "org.humanjudgment.upstream": False}
+
+
+def critical_extension_error(versioned, name, handled):
+    """S14 (TypeScript: criticalExtensionError): the reason a critical extension is refused, or None."""
+    if versioned:
+        allowed = CRITICAL_ALLOWED.get(name)
+        if allowed is None:
+            return NEWER_THAN_VERIFIER if name.startswith(NEUTRAL_EXTENSION_NAMESPACE) else "INVALID_EXTENSION_SLOT"
+        if not allowed:
+            return "INVALID_EXTENSION_SLOT"
+    return None if handled else unsupported_critical(versioned, name)

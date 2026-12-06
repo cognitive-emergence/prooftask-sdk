@@ -33,6 +33,19 @@ def path(value, directory):
          and re.fullmatch(r"[a-z0-9/._-]+", value))
 
 
+IMPRINT_ALGS = ("sha-256", "sha-384", "sha-512")
+
+
+def _subject(s):
+    """TypeScript: isAnchorSubject."""
+    if not isinstance(s, dict):
+        return False
+    if s.get("kind") in ("RECORD", "PARTY_SIGNATURE"):
+        return len(s) == 2 and isinstance(s.get("digest"), str) and HEX.fullmatch(s["digest"]) is not None
+    return (s.get("kind") == "EVENT_HEAD" and len(s) == 3 and isinstance(s.get("eventId"), str) and UUID.fullmatch(s["eventId"]) is not None
+            and isinstance(s.get("eventHash"), str) and re.fullmatch(r"sha256:[a-f0-9]{64}", s["eventHash"]) is not None)
+
+
 def validate_index(raw):
     index = parse_bytes(raw, 1024 * 1024)
     typed = index["schema"] == TYPED
@@ -46,6 +59,13 @@ def validate_index(raw):
     referenced = {INDEX}
     used_tokens = set()
     for item in index["items"]:
+        if typed and item.get("type") == "rfc4998-ers":
+            # S10: an RFC 4998 evidence record is reserved: listed as unsupported, never failed.
+            exact(item, ("type", "path", "subjects"))
+            need(isinstance(item["subjects"], list) and 1 <= len(item["subjects"]) <= 16 and all(_subject(s) for s in item["subjects"]))
+            path(item["path"], "ers")
+            referenced.add(item["path"])
+            continue
         time = item["type"] == "rfc3161"
         need(time or item["type"] == "opentimestamps")
         if typed:
@@ -62,7 +82,8 @@ def validate_index(raw):
                     need(time)
         if time:
             exact(item, ("type", "token", "subject", "assurance") if typed else ("type", "token"),
-                  ("renewals", "validation") if typed else ("renewals", "validation", "target"))
+                  ("alg", "renewals", "validation") if typed else ("renewals", "validation", "target"))
+            need(item.get("alg", "sha-256") in IMPRINT_ALGS)
             if typed:
                 need(item["assurance"] in ("BEST_EFFORT", "CONTRACTED"))
             if "target" in item:
@@ -72,7 +93,8 @@ def validate_index(raw):
             if "renewals" in item:
                 need(isinstance(item["renewals"], list) and 1 <= len(item["renewals"]) <= 32)
                 for renewal in item["renewals"]:
-                    exact(renewal, ("token",), ("validation",))
+                    exact(renewal, ("token",), ("alg", "validation") if typed else ("validation",))
+                    need(renewal.get("alg", "sha-256") in IMPRINT_ALGS)
             for ref in [item] + item.get("renewals", []):
                 path(ref["token"], "rfc3161")
                 if typed:
@@ -205,6 +227,8 @@ def verify_anchors(presentation, record, events, read, trust=None):
     # Keep only the most recent snapshot, independently of the number of index entries.
     material_path, material = object(), None
 
+    unsupported, unsupported_alg = [], False
+
     def token(entry, imprint):
         data = read(entry["token"], 65536)
         nonlocal material_path, material
@@ -214,7 +238,7 @@ def verify_anchors(presentation, record, events, read, trust=None):
             material = prepare_validation(roots, pem)
             material_path = path
         try:
-            return data, timestamp(data, imprint, roots, policies=oids, material=material)
+            return data, timestamp(data, imprint, roots, policies=oids, material=material, imprint_alg="sha-512" if entry.get("alg") == "sha-512" else "sha-256")
         except ValueError as error:
             if str(error) == "TRUST_TIME_POLICY_MISMATCH":
                 failures.add(str(error))
@@ -222,12 +246,16 @@ def verify_anchors(presentation, record, events, read, trust=None):
 
     def check_time(item, imprint):
         previous, result = token(item, imprint)
-        if "renewals" in item:
+        if "renewals" in item and any(r.get("alg") == "sha-384" for r in item["renewals"]):
+            nonlocal unsupported_alg
+            unsupported_alg = True
+            result["renewals"] = {"status": "UNSUPPORTED", "count": len(item["renewals"])}
+        elif "renewals" in item:
             latest = result["genTime"]
             renewal = {"status": "VERIFIED", "count": len(item["renewals"])}
             try:
                 for ref in item["renewals"]:
-                    previous, nxt = token(ref, hashlib.sha256(previous).hexdigest())
+                    previous, nxt = token(ref, (hashlib.sha512 if ref.get("alg") == "sha-512" else hashlib.sha256)(previous).hexdigest())
                     need(nxt["genTime"] >= latest)
                     latest = nxt["genTime"]
                 renewal["latestGenTime"] = latest
@@ -238,7 +266,24 @@ def verify_anchors(presentation, record, events, read, trust=None):
         return result
 
     for item in items:
+        if item["type"] == "rfc4998-ers":
+            unsupported.append({"type": item["type"], "path": item["path"]})
+            continue
         sub = item.get("subject", {})
+        if item["type"] == "rfc3161" and (item.get("alg") == "sha-384" or (item.get("alg") == "sha-512" and (sub.get("kind") != "RECORD" or "target" in item))):
+            # S10 (TypeScript: verifyAnchorEvidence): an imprint algorithm this verifier does not implement for the subject.
+            unsupported_alg = True
+            if sub.get("kind") == "EVENT_HEAD":
+                head = by_id.get(sub["eventId"])
+                same = bool(head and head["eventHash"] == sub["eventHash"])
+                entry = {"eventId": sub["eventId"], "eventHash": sub["eventHash"], "hashMatches": bool(same and head["hashMatches"])}
+                if head:
+                    entry.update(eventKind=head["eventKind"], recorderTime=head["recorderTime"])
+                entry.update(assurance=item["assurance"], time={"status": "UNSUPPORTED"})
+                (matches.setdefault(sub["eventId"], []) if same else unbound).append(entry)
+            elif sub.get("kind") != "PARTY_SIGNATURE" and "target" not in item:
+                record_times.append({"status": "UNSUPPORTED"})
+            continue
         if sub.get("kind") == "EVENT_HEAD":
             event_id, event_hash = sub["eventId"], sub["eventHash"]
             head = by_id.get(event_id)
@@ -263,7 +308,8 @@ def verify_anchors(presentation, record, events, read, trust=None):
             party = sub.get("digest") if sub.get("kind") == "PARTY_SIGNATURE" else item.get("target", {}).get("digest")
             entries = signatures.setdefault(party, []) if party else times
             try:
-                result = check_time(item, party or digest)
+                record_imprint = hashlib.sha512(presentation.split("~", 1)[0].encode("ascii")).hexdigest() if item.get("alg") == "sha-512" else digest
+                result = check_time(item, party or record_imprint)
                 if typed:
                     result["assurance"] = item["assurance"]
                 entries.append(result)
@@ -296,6 +342,10 @@ def verify_anchors(presentation, record, events, read, trust=None):
         report["eventHeads"] = entries + unbound
     if record_times:
         report["recordTimes"] = record_times
+    if unsupported:
+        report["unsupported"] = unsupported
+    if unsupported_alg:
+        reasons.append("TIME_ANCHOR_ALGORITHM_UNSUPPORTED")
     if times:
         chosen = select_time(times).copy()
         if not typed:

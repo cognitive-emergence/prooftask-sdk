@@ -35,6 +35,9 @@ OPERATIONS: Dict[str, Dict[str, Any]] = {
     "listNoDecisionRecords": {"operationId":"listNoDecisionRecords","method":"GET","path":"/projects/{id}/no-decision-records","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "requestNoDecisionRecord": {"operationId":"requestNoDecisionRecord","method":"POST","path":"/projects/{id}/no-decision-records","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":201},
     "getNoDecisionRecord": {"operationId":"getNoDecisionRecord","method":"GET","path":"/projects/{id}/no-decision-records/{recordId}","basePath":"/api/agents/v1","auth":True,"pathParams":["id","recordId"],"queryParams":[],"body":"none","status":200},
+    "listNonDeliveryRecords": {"operationId":"listNonDeliveryRecords","method":"GET","path":"/projects/{id}/non-delivery-records","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+    "requestNonDeliveryRecord": {"operationId":"requestNonDeliveryRecord","method":"POST","path":"/projects/{id}/non-delivery-records","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":201},
+    "getNonDeliveryRecord": {"operationId":"getNonDeliveryRecord","method":"GET","path":"/projects/{id}/non-delivery-records/{recordId}","basePath":"/api/agents/v1","auth":True,"pathParams":["id","recordId"],"queryParams":[],"body":"none","status":200},
     "getPrivateContent": {"operationId":"getPrivateContent","method":"GET","path":"/projects/{id}/private-content","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "getRecord": {"operationId":"getRecord","method":"GET","path":"/projects/{id}/record","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "getRelatedAgreements": {"operationId":"getRelatedAgreements","method":"GET","path":"/projects/{id}/related","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
@@ -42,6 +45,7 @@ OPERATIONS: Dict[str, Dict[str, Any]] = {
     "reviewDelivery": {"operationId":"reviewDelivery","method":"POST","path":"/projects/{id}/review","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "getStatus": {"operationId":"getStatus","method":"POST","path":"/projects/{id}/status","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "submitMaterials": {"operationId":"submitMaterials","method":"POST","path":"/projects/{id}/submit","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+    "sendTerminationNotice": {"operationId":"sendTerminationNotice","method":"POST","path":"/projects/{id}/termination-notice","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "listProposals": {"operationId":"listProposals","method":"GET","path":"/proposals","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":[],"body":"none","status":200},
     "createProposal": {"operationId":"createProposal","method":"POST","path":"/proposals","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":[],"body":"required","status":201},
     "getProposal": {"operationId":"getProposal","method":"GET","path":"/proposals/{id}","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
@@ -193,6 +197,18 @@ class GeneratedOperations:
         """GET /api/agents/v1/projects/{id}/no-decision-records/{recordId} (getNoDecisionRecord)"""
         return self._call("getNoDecisionRecord", {"id": id, "recordId": record_id}, request_options)
 
+    def list_non_delivery_records(self, *, id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.NonDeliveryRecordList":
+        """GET /api/agents/v1/projects/{id}/non-delivery-records (listNonDeliveryRecords)"""
+        return self._call("listNonDeliveryRecords", {"id": id}, request_options)
+
+    def request_non_delivery_record(self, *, id: str, body: "T.NoDecisionRecordRequest", request_options: Optional[Dict[str, Any]] = None) -> "T.NonDeliveryRecordSummary":
+        """POST /api/agents/v1/projects/{id}/non-delivery-records (requestNonDeliveryRecord)"""
+        return self._call("requestNonDeliveryRecord", {"id": id, "body": body}, request_options)
+
+    def get_non_delivery_record(self, *, id: str, record_id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.ResultRecordFile":
+        """GET /api/agents/v1/projects/{id}/non-delivery-records/{recordId} (getNonDeliveryRecord)"""
+        return self._call("getNonDeliveryRecord", {"id": id, "recordId": record_id}, request_options)
+
     def get_private_content(self, *, id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.PrivateContent":
         """GET /api/agents/v1/projects/{id}/private-content (getPrivateContent)"""
         return self._call("getPrivateContent", {"id": id}, request_options)
@@ -220,6 +236,10 @@ class GeneratedOperations:
     def submit_materials(self, *, id: str, body: "T.SubmitCommand", request_options: Optional[Dict[str, Any]] = None) -> "T.ProjectView":
         """POST /api/agents/v1/projects/{id}/submit (submitMaterials)"""
         return self._call("submitMaterials", {"id": id, "body": body}, request_options)
+
+    def send_termination_notice(self, *, id: str, body: "T.TerminationNoticeCommand", request_options: Optional[Dict[str, Any]] = None) -> "T.ProjectView":
+        """POST /api/agents/v1/projects/{id}/termination-notice (sendTerminationNotice)"""
+        return self._call("sendTerminationNotice", {"id": id, "body": body}, request_options)
 
     def list_proposals(self, *, request_options: Optional[Dict[str, Any]] = None) -> "T.ProposalList":
         """GET /api/agents/v1/proposals (listProposals)"""

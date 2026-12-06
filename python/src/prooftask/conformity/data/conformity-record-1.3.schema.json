@@ -131,14 +131,10 @@
           "type": "object",
           "properties": {
             "terms": {
-              "enum": [
-                "https://humanjudgment.org/ns/accepterms/2027#SA",
-                "https://humanjudgment.org/ns/accepterms/2027#BD",
-                "https://humanjudgment.org/ns/accepterms/2027#MV",
-                "https://humanjudgment.org/ns/accepterms/2027#TI",
-                "https://humanjudgment.org/ns/accepterms/2027#BE",
-                "https://humanjudgment.org/ns/accepterms/2027#BR"
-              ]
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 512,
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s]+$"
             },
             "judgmentWindow": {
               "type": "string",
@@ -166,6 +162,62 @@
               "maxLength": 100
             }
           ]
+        },
+        "fileMatchBeforeAcceptance": {
+          "const": "NOT_REQUIRED"
+        },
+        "actorRequirements": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "party",
+              "act",
+              "rule"
+            ],
+            "properties": {
+              "party": {
+                "enum": [
+                  "FIRST_PARTY",
+                  "SECOND_PARTY"
+                ]
+              },
+              "act": {
+                "enum": [
+                  "AGREEMENT",
+                  "DELIVERY",
+                  "DECISION"
+                ]
+              },
+              "rule": {
+                "enum": [
+                  "NATURAL_PERSON_REQUIRED",
+                  "DELEGATION_ALLOWED"
+                ]
+              },
+              "scopes": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 4,
+                "items": {
+                  "enum": [
+                    "AGREE",
+                    "DELIVER",
+                    "JUDGE",
+                    "VERIFY"
+                  ]
+                }
+              },
+              "maxValidity": {
+                "type": "string",
+                "maxLength": 32,
+                "pattern": "^P"
+              }
+            }
+          }
         },
         "extensions": {
           "type": "object",
@@ -199,8 +251,9 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "minLength": 1,
-                  "maxLength": 256
+                  "minLength": 3,
+                  "maxLength": 512,
+                  "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s]+$"
                 },
                 "version": {
                   "type": "string",
@@ -212,25 +265,106 @@
                   "pattern": "^sha256:[a-f0-9]{64}$"
                 }
               }
+            },
+            "citedRules": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "pointer",
+                  "review"
+                ],
+                "properties": {
+                  "profile": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "version",
+                      "digest"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 512,
+                        "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s]+$"
+                      },
+                      "version": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      },
+                      "digest": {
+                        "type": "string",
+                        "pattern": "^sha256:[a-f0-9]{64}$"
+                      }
+                    }
+                  },
+                  "pointer": {
+                    "type": "string",
+                    "maxLength": 512,
+                    "pattern": "^(/[^/]*)+$"
+                  },
+                  "review": {
+                    "enum": [
+                      "DRAFT",
+                      "REVIEWED"
+                    ]
+                  },
+                  "reviewedAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "reviewRef": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                }
+              }
             }
           }
         },
         "signingRequirements": {
           "type": "array",
           "minItems": 1,
-          "maxItems": 2,
+          "maxItems": 6,
           "items": {
             "type": "object",
             "additionalProperties": false,
             "required": [
-              "partyId",
-              "methodLevel"
+              "party",
+              "act",
+              "assurance",
+              "frameworks",
+              "methodLevel",
+              "origin"
             ],
             "properties": {
-              "partyId": {
+              "party": {
+                "$ref": "#/$defs/partyRole"
+              },
+              "act": {
+                "$ref": "#/$defs/signingAct"
+              },
+              "assurance": {
                 "type": "string",
-                "minLength": 1,
-                "maxLength": 256
+                "maxLength": 81,
+                "pattern": "^[A-Z][A-Z0-9_]{1,80}$"
+              },
+              "frameworks": {
+                "type": "array",
+                "maxItems": 10,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "maxLength": 41,
+                  "pattern": "^[A-Z][A-Z0-9_]{1,40}$"
+                }
               },
               "methodLevel": {
                 "anyOf": [
@@ -242,133 +376,35 @@
                   }
                 ]
               },
-              "agreed": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "level",
-                  "sources"
-                ],
-                "properties": {
-                  "level": {
-                    "$ref": "#/$defs/signingLevel"
-                  },
-                  "sources": {
-                    "type": "array",
-                    "minItems": 1,
-                    "maxItems": 10,
-                    "items": {
-                      "type": "object",
-                      "additionalProperties": false,
-                      "required": [
-                        "kind",
-                        "level"
-                      ],
-                      "properties": {
-                        "kind": {
-                          "enum": [
-                            "PARTY_LOCATION",
-                            "GOVERNING_LAW",
-                            "TRANSACTION_TYPE",
-                            "PARTIES_AGREED",
-                            "WORKSPACE_POLICY"
-                          ]
-                        },
-                        "level": {
-                          "$ref": "#/$defs/signingLevel"
-                        },
-                        "profile": {
-                          "type": "object",
-                          "additionalProperties": false,
-                          "required": [
-                            "id",
-                            "version",
-                            "digest"
-                          ],
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 256
-                            },
-                            "version": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 128
-                            },
-                            "digest": {
-                              "type": "string",
-                              "pattern": "^sha256:[a-f0-9]{64}$"
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
+              "origin": {
+                "enum": [
+                  "PARTIES_AGREED",
+                  "WORKSPACE_POLICY"
+                ]
               },
-              "recommended": {
+              "profile": {
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
-                  "level",
-                  "sources"
+                  "id",
+                  "version",
+                  "digest"
                 ],
                 "properties": {
-                  "level": {
-                    "$ref": "#/$defs/signingLevel"
+                  "id": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 512,
+                    "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s]+$"
                   },
-                  "sources": {
-                    "type": "array",
-                    "minItems": 1,
-                    "maxItems": 10,
-                    "items": {
-                      "type": "object",
-                      "additionalProperties": false,
-                      "required": [
-                        "kind",
-                        "level"
-                      ],
-                      "properties": {
-                        "kind": {
-                          "enum": [
-                            "PARTY_LOCATION",
-                            "GOVERNING_LAW",
-                            "TRANSACTION_TYPE",
-                            "PARTIES_AGREED",
-                            "WORKSPACE_POLICY"
-                          ]
-                        },
-                        "level": {
-                          "$ref": "#/$defs/signingLevel"
-                        },
-                        "profile": {
-                          "type": "object",
-                          "additionalProperties": false,
-                          "required": [
-                            "id",
-                            "version",
-                            "digest"
-                          ],
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 256
-                            },
-                            "version": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 128
-                            },
-                            "digest": {
-                              "type": "string",
-                              "pattern": "^sha256:[a-f0-9]{64}$"
-                            }
-                          }
-                        }
-                      }
-                    }
+                  "version": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "digest": {
+                    "type": "string",
+                    "pattern": "^sha256:[a-f0-9]{64}$"
                   }
                 }
               }
@@ -408,6 +444,13 @@
                   "digest": {
                     "type": "string",
                     "pattern": "^sha256:[a-f0-9]{64}$"
+                  },
+                  "textDirection": {
+                    "enum": [
+                      "ltr",
+                      "rtl",
+                      "auto"
+                    ]
                   }
                 }
               }
@@ -489,6 +532,48 @@
                     "OFF"
                   ]
                 }
+              }
+            }
+          }
+        },
+        "textDirection": {
+          "enum": [
+            "ltr",
+            "rtl",
+            "auto"
+          ]
+        },
+        "timeZone": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$"
+        },
+        "externalReferences": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "scheme",
+              "id"
+            ],
+            "properties": {
+              "scheme": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^(?:[A-Za-z][A-Za-z0-9+.-]*:[^\\s]+|[a-z0-9-]+(?:\\.[a-z0-9-]+)+(?:\\.[A-Za-z0-9_-]+)*)$"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
               }
             }
           }
@@ -624,30 +709,30 @@
           "partySignatures": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 2,
+            "maxItems": 3,
             "items": {
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "partyId",
-                "stage",
+                "party",
+                "act",
                 "level",
                 "evidenceRef"
               ],
               "properties": {
-                "partyId": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 256
+                "party": {
+                  "$ref": "#/$defs/partyRole"
                 },
-                "stage": {
-                  "enum": [
-                    "AGREEMENT",
-                    "ACCEPTANCE"
-                  ]
+                "act": {
+                  "$ref": "#/$defs/signingAct"
                 },
                 "level": {
                   "$ref": "#/$defs/signingLevel"
+                },
+                "assuranceClass": {
+                  "type": "string",
+                  "maxLength": 81,
+                  "pattern": "^[A-Z][A-Z0-9_]{1,80}$"
                 },
                 "evidenceRef": {
                   "type": "string",
@@ -774,13 +859,20 @@
                   "items": {
                     "$ref": "#/$defs/knownIssue"
                   }
+                },
+                "judgedBy": {
+                  "enum": [
+                    "PERSON",
+                    "AGENT"
+                  ]
                 }
               },
               "required": [
                 "criterionId",
                 "verdict",
                 "outcome",
-                "note"
+                "note",
+                "judgedBy"
               ],
               "additionalProperties": false
             },
@@ -813,30 +905,30 @@
           "partySignatures": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 2,
+            "maxItems": 1,
             "items": {
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "partyId",
-                "stage",
+                "party",
+                "act",
                 "level",
                 "evidenceRef"
               ],
               "properties": {
-                "partyId": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 256
+                "party": {
+                  "$ref": "#/$defs/partyRole"
                 },
-                "stage": {
-                  "enum": [
-                    "AGREEMENT",
-                    "ACCEPTANCE"
-                  ]
+                "act": {
+                  "$ref": "#/$defs/signingAct"
                 },
                 "level": {
                   "$ref": "#/$defs/signingLevel"
+                },
+                "assuranceClass": {
+                  "type": "string",
+                  "maxLength": 81,
+                  "pattern": "^[A-Z][A-Z0-9_]{1,80}$"
                 },
                 "evidenceRef": {
                   "type": "string",
@@ -850,6 +942,23 @@
                 }
               }
             }
+          },
+          "afterReviewDeadline": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "reviewDeadline"
+            ],
+            "properties": {
+              "reviewDeadline": {
+                "type": "string",
+                "maxLength": 24,
+                "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+              }
+            }
+          },
+          "acceptedWithoutFileMatch": {
+            "const": true
           }
         },
         "required": [
@@ -1117,6 +1226,175 @@
         "asOf"
       ],
       "additionalProperties": false
+    },
+    "nonDelivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deadline",
+        "asOf"
+      ],
+      "properties": {
+        "deadline": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "asOf": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        }
+      }
+    },
+    "terminationNotices": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "by",
+          "statement",
+          "recordedAt",
+          "eventDigest",
+          "response"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "by": {
+            "enum": [
+              "FIRST_PARTY",
+              "SECOND_PARTY"
+            ]
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000
+          },
+          "recordedAt": {
+            "type": "string",
+            "maxLength": 24,
+            "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+          },
+          "eventDigest": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "response": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "statement",
+                  "recordedAt",
+                  "eventDigest"
+                ],
+                "properties": {
+                  "statement": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 8000
+                  },
+                  "recordedAt": {
+                    "type": "string",
+                    "maxLength": 24,
+                    "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+                  },
+                  "eventDigest": {
+                    "type": "string",
+                    "pattern": "^sha256:[a-f0-9]{64}$"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "contests": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "by",
+          "decisionId",
+          "criteria",
+          "statement",
+          "recordedAt",
+          "eventDigest",
+          "closedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "by": {
+            "enum": [
+              "FIRST_PARTY",
+              "SECOND_PARTY"
+            ]
+          },
+          "decisionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "criteria": {
+            "type": "array",
+            "maxItems": 1000,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000
+          },
+          "recordedAt": {
+            "type": "string",
+            "maxLength": 24,
+            "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+          },
+          "eventDigest": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "closedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 24,
+                "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
     }
   },
   "required": [
@@ -1238,6 +1516,10 @@
                   "type": "string",
                   "maxLength": 24,
                   "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+                },
+                "grant": {
+                  "type": "string",
+                  "pattern": "^(sha256|sha384|sha512|sha3-256):[a-f0-9]{64,128}$"
                 }
               },
               "required": [
@@ -1568,6 +1850,12 @@
           },
           "uniqueItems": true,
           "maxItems": 100
+        },
+        "kind": {
+          "enum": [
+            "PERSON",
+            "AGENT"
+          ]
         }
       },
       "required": [
@@ -1577,7 +1865,8 @@
         "identifiers",
         "delegation",
         "extensions",
-        "critical"
+        "critical",
+        "kind"
       ],
       "additionalProperties": false
     },
@@ -1946,12 +2235,19 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "id",
         "name",
         "service",
         "transactionId",
         "originalDigest"
       ],
       "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^(?:[A-Za-z][A-Za-z0-9+.-]*:[^\\s]+|[a-z0-9-]+(?:\\.[a-z0-9-]+)+(?:\\.[A-Za-z0-9_-]+)*)$"
+        },
         "name": {
           "type": "string",
           "minLength": 1,
@@ -1991,6 +2287,11 @@
           "type": "string",
           "maxLength": 10,
           "pattern": "^\\d{4}-\\d\\d-\\d\\d$"
+        },
+        "timeZone": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$"
         }
       },
       "required": [
@@ -2005,6 +2306,19 @@
       "minLength": 1,
       "maxLength": 40,
       "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]{1,18})?$"
+    },
+    "partyRole": {
+      "enum": [
+        "FIRST_PARTY",
+        "SECOND_PARTY"
+      ]
+    },
+    "signingAct": {
+      "enum": [
+        "AGREEMENT",
+        "DELIVERY",
+        "DECISION"
+      ]
     }
   }
 }

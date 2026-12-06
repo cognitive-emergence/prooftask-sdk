@@ -84,7 +84,7 @@ export type AutomationContinuation = {
 export type AutomationDecision = {
   agreementDigest: string;
   automationMode: "AGENT" | "HUMAN" | "UNKNOWN";
-  availableActions: Array<"CREATE_DRAFT" | "CREATE_PROJECT" | "CREATE_PROPOSAL" | "UPDATE_PROPOSAL" | "PUBLISH_PROPOSAL" | "RESPOND_PROPOSAL" | "WITHDRAW_PROPOSAL" | "RESPOND_TERMS" | "SUBMIT_MATERIALS" | "RUN_CHECKS" | "REVIEW_DELIVERY" | "REJECT_DELIVERY" | "CONFIRM_COMPLETION" | "REQUEST_DATE_CHANGE" | "RAISE_CONCERN" | "ISSUE_RESULT_RECORD" | "READ_WORKSPACE_AUDIT">;
+  availableActions: Array<"CREATE_DRAFT" | "CREATE_PROJECT" | "CREATE_PROPOSAL" | "UPDATE_PROPOSAL" | "PUBLISH_PROPOSAL" | "RESPOND_PROPOSAL" | "WITHDRAW_PROPOSAL" | "RESPOND_TERMS" | "SUBMIT_MATERIALS" | "RUN_CHECKS" | "REVIEW_DELIVERY" | "REJECT_DELIVERY" | "CONFIRM_COMPLETION" | "REQUEST_DATE_CHANGE" | "RAISE_CONCERN" | "SEND_TERMINATION_NOTICE" | "ISSUE_RESULT_RECORD" | "READ_WORKSPACE_AUDIT">;
   headEventHash: string;
   humanUrl: string;
   note: string;
@@ -168,7 +168,7 @@ export type AutomationJobStatus = {
 };
 
 export type BlockedAction = {
-  action: "CREATE_DRAFT" | "CREATE_PROJECT" | "CREATE_PROPOSAL" | "UPDATE_PROPOSAL" | "PUBLISH_PROPOSAL" | "RESPOND_PROPOSAL" | "WITHDRAW_PROPOSAL" | "RESPOND_TERMS" | "SUBMIT_MATERIALS" | "RUN_CHECKS" | "REVIEW_DELIVERY" | "REJECT_DELIVERY" | "CONFIRM_COMPLETION" | "REQUEST_DATE_CHANGE" | "RAISE_CONCERN" | "ISSUE_RESULT_RECORD" | "READ_WORKSPACE_AUDIT";
+  action: "CREATE_DRAFT" | "CREATE_PROJECT" | "CREATE_PROPOSAL" | "UPDATE_PROPOSAL" | "PUBLISH_PROPOSAL" | "RESPOND_PROPOSAL" | "WITHDRAW_PROPOSAL" | "RESPOND_TERMS" | "SUBMIT_MATERIALS" | "RUN_CHECKS" | "REVIEW_DELIVERY" | "REJECT_DELIVERY" | "CONFIRM_COMPLETION" | "REQUEST_DATE_CHANGE" | "RAISE_CONCERN" | "SEND_TERMINATION_NOTICE" | "ISSUE_RESULT_RECORD" | "READ_WORKSPACE_AUDIT";
   humanUrl: string;
   nextAction: "WAIT_FOR_HUMAN";
   reason: string;
@@ -476,7 +476,7 @@ export type ConnectionPollRequest = {
 
 export type ConnectionRequest = {
   name: string;
-  requestedActions?: Array<"CREATE_DRAFT" | "CREATE_PROJECT" | "CREATE_PROPOSAL" | "UPDATE_PROPOSAL" | "PUBLISH_PROPOSAL" | "RESPOND_PROPOSAL" | "WITHDRAW_PROPOSAL" | "RESPOND_TERMS" | "SUBMIT_MATERIALS" | "RUN_CHECKS" | "REVIEW_DELIVERY" | "REJECT_DELIVERY" | "CONFIRM_COMPLETION" | "REQUEST_DATE_CHANGE" | "RAISE_CONCERN" | "ISSUE_RESULT_RECORD" | "READ_WORKSPACE_AUDIT">;
+  requestedActions?: Array<"CREATE_DRAFT" | "CREATE_PROJECT" | "CREATE_PROPOSAL" | "UPDATE_PROPOSAL" | "PUBLISH_PROPOSAL" | "RESPOND_PROPOSAL" | "WITHDRAW_PROPOSAL" | "RESPOND_TERMS" | "SUBMIT_MATERIALS" | "RUN_CHECKS" | "REVIEW_DELIVERY" | "REJECT_DELIVERY" | "CONFIRM_COMPLETION" | "REQUEST_DATE_CHANGE" | "RAISE_CONCERN" | "SEND_TERMINATION_NOTICE" | "ISSUE_RESULT_RECORD" | "READ_WORKSPACE_AUDIT">;
 };
 
 export type ContentKeyWrap = {
@@ -1139,6 +1139,11 @@ export type CreateProject = {
   confirmationDigest: string;
   criteria: Array<Criterion>;
   deadline: string;
+  externalReferences?: Array<{
+    id: string;
+    label?: string;
+    scheme: string;
+  }>;
   externalSigning?: DeliverySigningPolicy;
   historyReference?: {
     adoptedArrangement: string;
@@ -1147,9 +1152,9 @@ export type CreateProject = {
     schema: "prooftask.agreement-history-reference/v1";
   };
   jurisdictionProfile?: {
-    digest: "sha256:19070c25b90aa00ab5125a09920780f150734d6058f79ec826596aa6dd920c99";
-    id: "urn:prooftask:jurisdiction-profile:generic";
-    version: "1";
+    digest: unknown;
+    id: unknown;
+    version: unknown;
   };
   languageVersions?: {
     precedence: string;
@@ -1160,6 +1165,10 @@ export type CreateProject = {
   };
   legalContext: LegalContext;
   materialPolicy: "FILE_DIGESTS";
+  partyExt?: {
+    buyer?: Record<string, unknown>;
+    provider?: Record<string, unknown>;
+  };
   partyRequirements?: AgreementPartyRequirements;
   providerName: string;
   publicRegistration?: true;
@@ -1552,6 +1561,7 @@ export type CreateProject = {
     workDigest: string;
   };
   termsPolicy: TermsPolicy;
+  timeZone?: string;
   transactionType?: "GENERAL_DELIVERY_ACCEPTANCE" | "REGULATED_SECTOR" | "STATUTORY_WRITTEN_FORM" | "OTHER";
 };
 
@@ -1821,7 +1831,7 @@ export type FinanceReference = {
 };
 
 export type Grant = {
-  actions: Array<"CREATE_DRAFT" | "CREATE_PROJECT" | "CREATE_PROPOSAL" | "UPDATE_PROPOSAL" | "PUBLISH_PROPOSAL" | "RESPOND_PROPOSAL" | "WITHDRAW_PROPOSAL" | "RESPOND_TERMS" | "SUBMIT_MATERIALS" | "RUN_CHECKS" | "REVIEW_DELIVERY" | "REJECT_DELIVERY" | "CONFIRM_COMPLETION" | "REQUEST_DATE_CHANGE" | "RAISE_CONCERN" | "ISSUE_RESULT_RECORD" | "READ_WORKSPACE_AUDIT">;
+  actions: Array<"CREATE_DRAFT" | "CREATE_PROJECT" | "CREATE_PROPOSAL" | "UPDATE_PROPOSAL" | "PUBLISH_PROPOSAL" | "RESPOND_PROPOSAL" | "WITHDRAW_PROPOSAL" | "RESPOND_TERMS" | "SUBMIT_MATERIALS" | "RUN_CHECKS" | "REVIEW_DELIVERY" | "REJECT_DELIVERY" | "CONFIRM_COMPLETION" | "REQUEST_DATE_CHANGE" | "RAISE_CONCERN" | "SEND_TERMINATION_NOTICE" | "ISSUE_RESULT_RECORD" | "READ_WORKSPACE_AUDIT">;
   agentId: string;
   createdAt: string;
   delegatedBy: string;
@@ -1986,6 +1996,23 @@ export type NoDecisionRecordSummary = {
     }>;
     id: string;
   }>;
+};
+
+export type NonDeliveryRecordList = {
+  canRequest: boolean;
+  records: Array<NonDeliveryRecordSummary>;
+  taskId: string;
+  unavailableReason?: "NON_DELIVERY_RECORD_DEADLINE_NOT_PASSED" | "NON_DELIVERY_RECORD_DELIVERY_RECORDED" | "NON_DELIVERY_RECORD_NOT_AVAILABLE" | "NON_DELIVERY_RECORD_NOT_SUPPORTED" | "NON_DELIVERY_RECORD_LIMIT_REACHED" | "FORBIDDEN_NON_DELIVERY_RECORD_BUYER_ONLY";
+};
+
+export type NonDeliveryRecordSummary = {
+  deadline: string;
+  issuedAt: string;
+  kind: "NON_DELIVERY_RECORD";
+  nonDeliveryAsOf: string;
+  nonDeliveryRecordId: string;
+  recordId: string;
+  statement: "FACTS_ONLY";
 };
 
 export type NonceRequest = {
@@ -2181,7 +2208,7 @@ export type ProjectView = {
     revision: number;
   };
   automationHistory?: Array<AutomationHistoryEntry>;
-  availableActions: Array<"CREATE_DRAFT" | "CREATE_PROJECT" | "CREATE_PROPOSAL" | "UPDATE_PROPOSAL" | "PUBLISH_PROPOSAL" | "RESPOND_PROPOSAL" | "WITHDRAW_PROPOSAL" | "RESPOND_TERMS" | "SUBMIT_MATERIALS" | "RUN_CHECKS" | "REVIEW_DELIVERY" | "REJECT_DELIVERY" | "CONFIRM_COMPLETION" | "REQUEST_DATE_CHANGE" | "RAISE_CONCERN" | "ISSUE_RESULT_RECORD" | "READ_WORKSPACE_AUDIT">;
+  availableActions: Array<"CREATE_DRAFT" | "CREATE_PROJECT" | "CREATE_PROPOSAL" | "UPDATE_PROPOSAL" | "PUBLISH_PROPOSAL" | "RESPOND_PROPOSAL" | "WITHDRAW_PROPOSAL" | "RESPOND_TERMS" | "SUBMIT_MATERIALS" | "RUN_CHECKS" | "REVIEW_DELIVERY" | "REJECT_DELIVERY" | "CONFIRM_COMPLETION" | "REQUEST_DATE_CHANGE" | "RAISE_CONCERN" | "SEND_TERMINATION_NOTICE" | "ISSUE_RESULT_RECORD" | "READ_WORKSPACE_AUDIT">;
   blockedActions: Array<BlockedAction>;
   decisionActions?: Array<DecisionAction>;
   emailUpdate?: Record<string, unknown>;
@@ -2213,6 +2240,18 @@ export type ProjectView = {
       requestId: string;
     } | null);
     taskId: string;
+    terminationNotices?: Array<{
+      notice: {
+        at: string;
+        id: string;
+        payload: Record<string, unknown>;
+      };
+      response?: {
+        at: string;
+        id: string;
+        payload: Record<string, unknown>;
+      };
+    }>;
   };
   recordIssuance?: RecordIssuance;
   replayed?: boolean;
@@ -2254,6 +2293,11 @@ export type ProposalTerms = {
   commercialReference?: string;
   criteria: Array<Criterion>;
   deadline: string;
+  externalReferences?: Array<{
+    id: string;
+    label?: string;
+    scheme: string;
+  }>;
   externalSigning?: DeliverySigningPolicy;
   historyReference?: {
     adoptedArrangement: string;
@@ -2262,9 +2306,9 @@ export type ProposalTerms = {
     schema: "prooftask.agreement-history-reference/v1";
   };
   jurisdictionProfile?: {
-    digest: "sha256:19070c25b90aa00ab5125a09920780f150734d6058f79ec826596aa6dd920c99";
-    id: "urn:prooftask:jurisdiction-profile:generic";
-    version: "1";
+    digest: unknown;
+    id: unknown;
+    version: unknown;
   };
   languageVersions?: {
     precedence: string;
@@ -2275,6 +2319,10 @@ export type ProposalTerms = {
   };
   legalContext: LegalContext;
   materialPolicy: "FILE_DIGESTS";
+  partyExt?: {
+    buyer?: Record<string, unknown>;
+    provider?: Record<string, unknown>;
+  };
   partyRequirements?: AgreementPartyRequirements;
   providerName: string;
   publicRegistration?: true;
@@ -2666,6 +2714,7 @@ export type ProposalTerms = {
     workDigest: string;
   };
   termsPolicy: TermsPolicy;
+  timeZone?: string;
   transactionType?: "GENERAL_DELIVERY_ACCEPTANCE" | "REGULATED_SECTOR" | "STATUTORY_WRITTEN_FORM" | "OTHER";
 };
 
@@ -2685,7 +2734,7 @@ export type ProposalView = {
     mode: "AGENT" | "HUMAN";
     revision: number;
   };
-  availableActions: Array<"CREATE_DRAFT" | "CREATE_PROJECT" | "CREATE_PROPOSAL" | "UPDATE_PROPOSAL" | "PUBLISH_PROPOSAL" | "RESPOND_PROPOSAL" | "WITHDRAW_PROPOSAL" | "RESPOND_TERMS" | "SUBMIT_MATERIALS" | "RUN_CHECKS" | "REVIEW_DELIVERY" | "REJECT_DELIVERY" | "CONFIRM_COMPLETION" | "REQUEST_DATE_CHANGE" | "RAISE_CONCERN" | "ISSUE_RESULT_RECORD" | "READ_WORKSPACE_AUDIT">;
+  availableActions: Array<"CREATE_DRAFT" | "CREATE_PROJECT" | "CREATE_PROPOSAL" | "UPDATE_PROPOSAL" | "PUBLISH_PROPOSAL" | "RESPOND_PROPOSAL" | "WITHDRAW_PROPOSAL" | "RESPOND_TERMS" | "SUBMIT_MATERIALS" | "RUN_CHECKS" | "REVIEW_DELIVERY" | "REJECT_DELIVERY" | "CONFIRM_COMPLETION" | "REQUEST_DATE_CHANGE" | "RAISE_CONCERN" | "SEND_TERMINATION_NOTICE" | "ISSUE_RESULT_RECORD" | "READ_WORKSPACE_AUDIT">;
   blockedActions: Array<Record<string, unknown>>;
   confirmation?: Record<string, unknown>;
   decisionActions: Array<Record<string, unknown>>;
@@ -2852,6 +2901,7 @@ export type Review = {
     verdict: "MET" | "MET_WITH_ISSUES" | "NEEDS_CHANGES" | "NOT_MET" | "UNDETERMINED";
   }>;
   expectedEventHash: string;
+  ext?: Record<string, unknown>;
   nextAction?: "PAYMENT_REVIEW" | "NEXT_STEP" | "WAIT_FOR_CORRECTION" | "WAIT_FOR_EVIDENCE" | "DO_NOT_PROCEED";
   reason: string;
   recordedNextStep?: "PAYMENT_REVIEW" | "NEXT_STEP" | "WAIT_FOR_CORRECTION" | "WAIT_FOR_EVIDENCE" | "DO_NOT_PROCEED";
@@ -2948,6 +2998,7 @@ export type SubmissionItem = {
 
 export type Submit = {
   agreementDigest: string;
+  ext?: Record<string, unknown>;
   items: Array<{
     criterionId: string;
     files: Array<File>;
@@ -4566,7 +4617,25 @@ export type TemplateUseResult = {
   };
 };
 
+export type TerminationNotice = {
+  action: "SEND_TERMINATION_NOTICE" | "RESPOND_TERMINATION_NOTICE";
+  agreementDigest: string;
+  expectedEventHash: string;
+  reason: string;
+  requestId: string;
+  sealedEnvelope?: SealedEnvelope;
+  targetEventId?: string;
+};
+
+export type TerminationNoticeCommand = {
+  automationRevision: number;
+  expectedEventHash: string;
+  input: TerminationNotice;
+};
+
 export type TermsPolicy = {
+  fileMatchBeforeAcceptance?: "NOT_REQUIRED";
+  maxCorrectionRounds?: number;
   noResponse: "NO_AUTOMATIC_ACCEPTANCE";
   originals: {
     access: string;
@@ -4592,6 +4661,21 @@ export type TransactionContext = {
     forum: string;
     method: "ARBITRATION";
     seat?: string;
+  } | {
+    steps: Array<({
+      forum?: string;
+      method: "NEGOTIATION";
+    } | {
+      forum: string;
+      method: "MEDIATION";
+    } | {
+      forum: string;
+      method: "COURT";
+    } | {
+      forum: string;
+      method: "ARBITRATION";
+      seat?: string;
+    })>;
   });
   governingLaw: {
     detail?: string;

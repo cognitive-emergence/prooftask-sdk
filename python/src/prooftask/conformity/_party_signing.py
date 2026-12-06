@@ -1,56 +1,41 @@
-"""Per-party signing requirements, party signatures and language versions.
+"""Agreed signing requirements, party signatures and language versions (TypeScript: party-signing.ts).
 
-The report member ``partySigning`` states recorded facts only: what each party agreed, what was recommended, and the level
-recorded for each signing act, stage by stage.
+The report member ``partySigning`` states recorded facts only: for each agreed requirement, whether the act it names is recorded
+and whether the level the issuer recorded reaches what was agreed.
 """
 
 LEVELS = ("ACCOUNT_CONFIRMATION", "PARTY_HELD_KEY", "EXTERNAL_SIGNATURE", "QUALIFIED_SIGNATURE")
-_BINDING = ("PARTIES_AGREED", "WORKSPACE_POLICY")
 
 
 def _rank(level):
     return LEVELS.index(level) if level in LEVELS else -1
 
 
-def _highest(levels):
-    high = "ACCOUNT_CONFIRMATION"
-    for level in levels:
-        if _rank(level) > _rank(high):
-            high = level
-    return high
-
-
 def check_signing_members(record, language_tag, _demand):
     """Semantic rules beyond the schema shape; ``_demand(ok, code)`` raises the verifier's failure."""
     spec = record["specification"]
-    roles = {p["id"]: p["role"] for p in spec["parties"]}
-    required = spec.get("signingRequirements")
-    if required is not None:
-        seen = set()
-        for r in required:
-            _demand(r["partyId"] in roles and roles[r["partyId"]] != "THIRD_PARTY" and r["partyId"] not in seen, "INVALID_PARTY_SIGNING_REQUIREMENT")
-            seen.add(r["partyId"])
-            for name, binding in (("agreed", True), ("recommended", False)):
-                part = r.get(name)
-                if part is None:
-                    continue
-                _demand(len(part["sources"]) > 0 and part["level"] == _highest([s["level"] for s in part["sources"]])
-                        and all((s["kind"] in _BINDING) == binding for s in part["sources"]), "INVALID_PARTY_SIGNING_REQUIREMENT")
-            method = r["methodLevel"]
-            _demand((method is None or _rank(method) >= 0)
-                    and ("agreed" not in r or _rank(method or "ACCOUNT_CONFIRMATION") >= _rank(r["agreed"]["level"])), "INVALID_PARTY_SIGNING_REQUIREMENT")
+    required = spec.get("signingRequirements") or []
+    seen = set()
+    for r in required:
+        neutral = _rank(r["assurance"]) >= 0
+        _demand((r["party"], r["act"]) not in seen and (r["act"] != "DELIVERY" or r["party"] == "FIRST_PARTY")
+                and (r["act"] != "DECISION" or r["party"] == "SECOND_PARTY") and len(set(r["frameworks"])) == len(r["frameworks"])
+                and ((neutral and not r["frameworks"]) or "profile" in r)
+                and (not neutral or _rank(r["methodLevel"] or "ACCOUNT_CONFIRMATION") >= _rank(r["assurance"])), "INVALID_PARTY_SIGNING_REQUIREMENT")
+        seen.add((r["party"], r["act"]))
 
-    def check(rows, stage):
+    def check(rows, delivery):
         for row in rows:
             if "partySignatures" not in row:
                 continue
-            _demand(required is not None, "INVALID_PARTY_SIGNATURE")
-            parties = set()
+            acts = set()
             for s in row["partySignatures"]:
-                entry = next((r for r in required if r["partyId"] == s["partyId"]), None)
-                _demand(s["stage"] == stage and entry is not None and entry["methodLevel"] is not None and s["partyId"] not in parties
-                        and (stage == "AGREEMENT" or roles.get(s["partyId"]) == "SECOND_PARTY"), "INVALID_PARTY_SIGNATURE")
-                parties.add(s["partyId"])
+                entry = next((r for r in required if r["party"] == s["party"] and r["act"] == s["act"]), None)
+                # A delivery carries agreement signatures and the first party's delivery signature; a decision only its judging party's.
+                placed = (s["act"] == "AGREEMENT" or (s["act"] == "DELIVERY" and s["party"] == "FIRST_PARTY")) if delivery \
+                    else (s["act"] == "DECISION" and s["party"] == row.get("judgeParty"))
+                _demand(placed and (s["party"], s["act"]) not in acts and (entry is None or entry["methodLevel"] is not None), "INVALID_PARTY_SIGNATURE")
+                acts.add((s["party"], s["act"]))
                 credential = s.get("credential")
                 if credential is not None:
                     c = credential["trustListCheck"]
@@ -81,8 +66,8 @@ def check_signing_members(record, language_tag, _demand):
                 # A qualified level rests on the official list: only with a credential the list check found QUALIFIED.
                 _demand(s["level"] != "QUALIFIED_SIGNATURE" or (s.get("credential") or {}).get("trustListCheck", {}).get("result") == "QUALIFIED", "INVALID_PARTY_SIGNATURE_LEVEL")
 
-    check(record["deliveries"], "AGREEMENT")
-    check(record["decisions"], "ACCEPTANCE")
+    check(record["deliveries"], True)
+    check(record["decisions"], False)
     versions = spec.get("languageVersions")
     if versions is not None:
         languages = [v["language"] for v in versions["versions"]]
@@ -92,74 +77,37 @@ def check_signing_members(record, language_tag, _demand):
                 and (spec["textLanguage"] is None or spec["textLanguage"] in languages), "INVALID_LANGUAGE_VERSIONS")
 
 
-def _copy_part(part):
-    return {"level": part["level"], "sources": [dict({"kind": s["kind"], "level": s["level"]},
-                                                     **({"profile": {k: s["profile"][k] for k in ("id", "version", "digest")}} if "profile" in s else {}))
-                                                for s in part["sources"]]}
-
-
-def _met(achieved, r):
-    out = {}
-    if "agreed" in r:
-        out["agreedMet"] = _rank(achieved) >= _rank(r["agreed"]["level"])
-    if "recommended" in r:
-        out["recommendedMet"] = _rank(achieved) >= _rank(r["recommended"]["level"])
-    return out
+def _act_object(record, party, act):
+    """The latest delivery for AGREEMENT and DELIVERY; the party's latest ACCEPT or REJECT decision for DECISION."""
+    if act == "DECISION":
+        finals = [d for d in record["decisions"] if d.get("judgeParty") == party and d["action"] in ("ACCEPT", "REJECT")]
+        return finals[-1] if finals else None
+    return record["deliveries"][-1] if record["deliveries"] else None
 
 
 def party_signing_report(record):
-    spec = record["specification"]
-    required = spec.get("signingRequirements")
+    """One entry per agreed requirement (TypeScript: partySigningReport): NOT_YET_RECORDED, or MET / NOT_MET against the agreed
+    assurance (a neutral level by order, an assurance class by the class the signature names, named schemes by its credential)."""
+    required = record["specification"].get("signingRequirements")
     if required is None:
         return {}
-    roles = {p["id"]: p["role"] for p in spec["parties"]}
-    last_delivery = record["deliveries"][-1] if record["deliveries"] else None
-    finals = [d for d in record["decisions"] if d["action"] in ("ACCEPT", "REJECT")]
-    last_final = finals[-1] if finals else None
     rows = []
     for r in required:
-        role = roles[r["partyId"]]
-        agreement = next((a for a in record["agreements"] if a["party"] == role), None)
-        stages = []
-        for stage in ("AGREEMENT", "ACCEPTANCE"):
-            if r["methodLevel"] is None or (stage == "ACCEPTANCE" and role != "SECOND_PARTY"):
-                stages.append({"stage": stage, "status": "NOT_APPLICABLE"})
-                continue
-            row = last_delivery if stage == "AGREEMENT" else last_final
-            if row is None:
-                stages.append({"stage": stage, "status": "NOT_YET_RECORDED"})
-                continue
-            found = next((s for s in row.get("partySignatures", []) if s["partyId"] == r["partyId"] and s["stage"] == stage), None)
-            achieved = found["level"] if found else "ACCOUNT_CONFIRMATION"
-            entry = {"stage": stage, "status": "RECORDED", "objectId": row["reference"]["id"], "achievedLevel": achieved}
-            if found:
-                entry["evidenceRef"] = found["evidenceRef"]
-                if "provider" in found:
-                    p = found["provider"]
-                    entry["provider"] = {"name": p["name"], "service": p["service"], "transactionId": p["transactionId"], "originalDigest": p["originalDigest"]}
-            entry.update(_met(achieved, r))
-            stages.append(entry)
-        applicable = [s for s in stages if s["status"] != "NOT_APPLICABLE"]
-        if agreement is None:
-            overall = {"status": "NOT_DETERMINABLE", "reason": "PARTY_AGREEMENT_NOT_RECORDED"}
-        elif any(s["status"] == "NOT_YET_RECORDED" for s in applicable):
-            overall = {"status": "NOT_DETERMINABLE", "reason": "SIGNING_STAGE_NOT_YET_RECORDED"}
-        else:
-            achieved = min((s["achievedLevel"] for s in applicable), key=_rank) if applicable else "ACCOUNT_CONFIRMATION"
-            overall = dict({"status": "DETERMINED", "achievedLevel": achieved}, **_met(achieved, r))
-        out = {"partyId": r["partyId"], "role": role, "methodLevel": r["methodLevel"]}
-        for name in ("agreed", "recommended"):
-            if name in r:
-                out[name] = _copy_part(r[name])
-        if agreement is not None:
-            out["agreementObjectId"] = agreement["id"]
-        out["stages"] = stages
-        out["overall"] = overall
-        rows.append(out)
+        row = _act_object(record, r["party"], r["act"])
+        entry = {"party": r["party"], "act": r["act"], "assurance": r["assurance"]}
+        if row is None:
+            entry["status"] = "NOT_YET_RECORDED"
+            rows.append(entry)
+            continue
+        found = next((s for s in row.get("partySignatures", []) if s["party"] == r["party"] and s["act"] == r["act"]), None)
+        achieved = found["level"] if found else "ACCOUNT_CONFIRMATION"
+        met = _rank(achieved) >= _rank(r["assurance"]) if _rank(r["assurance"]) >= 0 else (found is not None and found.get("assuranceClass") == r["assurance"])
+        met = met and (not r["frameworks"] or (found is not None and "credential" in found and found["credential"]["scheme"] in r["frameworks"]))
+        entry.update({"status": "MET" if met else "NOT_MET", "objectId": row["reference"]["id"], "achievedLevel": achieved})
+        if found:
+            entry["evidenceRef"] = found["evidenceRef"]
+        rows.append(entry)
     return {"partySigning": rows}
-
-
-_REGIONAL = ("PARTY_LOCATION", "GOVERNING_LAW", "TRANSACTION_TYPE")
 
 
 def credentials_report(record):
@@ -170,7 +118,7 @@ def credentials_report(record):
             if "credential" not in s:
                 continue
             c = s["credential"]["trustListCheck"]
-            entry = {"partyId": s["partyId"], "stage": s["stage"], "objectId": row["reference"]["id"], "evidenceRef": s["evidenceRef"],
+            entry = {"party": s["party"], "act": s["act"], "objectId": row["reference"]["id"], "evidenceRef": s["evidenceRef"],
                      "scheme": s["credential"]["scheme"], "trustListResult": c["result"]}
             if "reason" in c:
                 entry["reason"] = c["reason"]
@@ -207,7 +155,7 @@ def credentials_report(record):
 
 
 def regional_profiles(record):
-    """The legal context profile, then each profile a location, governing-law or transaction-type source cites, each once."""
+    """The legal context profile, then the profile each agreed requirement cites, each once."""
     out = []
 
     def add(p):
@@ -216,10 +164,7 @@ def regional_profiles(record):
     spec = record["specification"]
     add(spec.get("legalContext", {}).get("jurisdictionProfile"))
     for r in spec.get("signingRequirements", []):
-        for name in ("agreed", "recommended"):
-            for src in r.get(name, {}).get("sources", []):
-                if src["kind"] in _REGIONAL:
-                    add(src.get("profile"))
+        add(r.get("profile"))
     return out
 
 
@@ -228,26 +173,20 @@ def regions_report(record, documents):
     refs = regional_profiles(record)
     if not refs:
         return {}
-    parties = party_signing_report(record).get("partySigning", [])
+    signing = party_signing_report(record).get("partySigning", [])
     credentials = credentials_report(record).get("credentials", [])
     regions = []
     for ref in refs:
         doc = documents(ref)
         requirements = []
-        for r in record["specification"].get("signingRequirements", []):
-            for name, part in (("AGREED", r.get("agreed")), ("RECOMMENDED", r.get("recommended"))):
-                for src in (part or {}).get("sources", []):
-                    p = src.get("profile")
-                    if src["kind"] not in _REGIONAL or p is None or (p["id"], p["version"], p["digest"]) != (ref["id"], ref["version"], ref["digest"]):
-                        continue
-                    overall = next((x["overall"] for x in parties if x["partyId"] == r["partyId"]), None)
-                    entry = {"partyId": r["partyId"], "part": name, "kind": src["kind"], "level": src["level"]}
-                    if overall is not None and overall["status"] == "DETERMINED":
-                        entry["status"] = "MET" if _rank(overall["achievedLevel"]) >= _rank(src["level"]) else "NOT_MET"
-                        entry["achievedLevel"] = overall["achievedLevel"]
-                    else:
-                        entry["status"] = "NOT_DETERMINABLE"
-                    requirements.append(entry)
+        for r, found in zip(record["specification"].get("signingRequirements", []), signing):
+            p = r.get("profile")
+            if p is None or (p["id"], p["version"], p["digest"]) != (ref["id"], ref["version"], ref["digest"]):
+                continue
+            entry = {"party": r["party"], "act": r["act"], "assurance": r["assurance"], "status": found["status"]}
+            if "achievedLevel" in found:
+                entry["achievedLevel"] = found["achievedLevel"]
+            requirements.append(entry)
         if doc is None:
             regions.append({"profile": ref, "document": "REFERENCE_ONLY", "requirements": requirements})
             continue
@@ -257,6 +196,26 @@ def regions_report(record, documents):
         if isinstance(doc.get("region"), str):
             entry["region"] = doc["region"]
         entry["requirements"] = requirements
-        entry["credentials"] = [{k: c[k] for k in ("partyId", "stage", "evidenceRef", "scheme", "trustListResult")} for c in credentials if c["scheme"] in schemes]
+        entry["credentials"] = [{k: c[k] for k in ("party", "act", "evidenceRef", "scheme", "trustListResult")} for c in credentials if c["scheme"] in schemes]
         regions.append(entry)
     return {"regions": regions}
+
+
+def validation_material_named(s):
+    """The digests the record names for one signature's checks, in order (TypeScript: validationMaterialNamed)."""
+    c = s.get("credential")
+    if c is None:
+        return []
+    t = c["trustListCheck"]
+    r = t.get("revocation") or {}
+    out = []
+    if "snapshot" in t:
+        out.append(("TRUST_LIST", t["snapshot"]["ref"]))
+        if "memberList" in t["snapshot"]:
+            out.append(("MEMBER_LIST", t["snapshot"]["memberList"]["digest"]))
+    if "responseDigest" in r:
+        out.append(("CRL" if r.get("method") == "CRL" else "OCSP_RESPONSE", r["responseDigest"]))
+    out.extend(("CERTIFICATE", d) for d in t.get("fetchedIntermediates", []))
+    if "anchor" in (c.get("issuerCheck") or {}):
+        out.append(("CERTIFICATE", c["issuerCheck"]["anchor"]["sha256"]))
+    return out
