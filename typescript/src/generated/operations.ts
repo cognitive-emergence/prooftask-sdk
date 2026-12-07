@@ -9,6 +9,7 @@ export const API_BASE_PATH = "/api/agents/v1";
 export const OPERATIONS = {
   previewOperationConfirmation: {"operationId":"previewOperationConfirmation","method":"POST","path":"/api/acceptance/confirmation-preview","basePath":"","auth":false,"pathParams":[],"queryParams":[],"body":"required","status":200},
   getCreationDocuments: {"operationId":"getCreationDocuments","method":"GET","path":"/api/acceptance/legal-config","basePath":"","auth":false,"pathParams":[],"queryParams":[],"body":"none","status":200},
+  getAgentBilling: {"operationId":"getAgentBilling","method":"GET","path":"/billing","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":["project"],"body":"none","status":200},
   getAgentCapabilities: {"operationId":"getAgentCapabilities","method":"GET","path":"/capabilities","basePath":"/api/agents/v1","auth":false,"pathParams":[],"queryParams":[],"body":"none","status":200},
   startAgentConnection: {"operationId":"startAgentConnection","method":"POST","path":"/connections","basePath":"/api/agents/v1","auth":false,"pathParams":[],"queryParams":[],"body":"required","status":201},
   pollAgentConnection: {"operationId":"pollAgentConnection","method":"POST","path":"/connections/poll","basePath":"/api/agents/v1","auth":false,"pathParams":[],"queryParams":[],"body":"required","status":200},
@@ -79,6 +80,7 @@ export const OPERATIONS = {
 export interface OperationArgs {
   previewOperationConfirmation: { body: T.ConfirmationPreview; };
   getCreationDocuments: {  };
+  getAgentBilling: { project?: string; };
   getAgentCapabilities: {  };
   startAgentConnection: { body: T.ConnectionRequest; };
   pollAgentConnection: { body: T.ConnectionPollRequest; };
@@ -149,6 +151,7 @@ export interface OperationArgs {
 export interface OperationResults {
   previewOperationConfirmation: T.Confirmation;
   getCreationDocuments: T.LegalConfig;
+  getAgentBilling: T.AgentBilling;
   getAgentCapabilities: T.AgentCapabilities;
   startAgentConnection: T.Connection;
   pollAgentConnection: T.ConnectionPoll;
@@ -228,6 +231,11 @@ export abstract class GeneratedOperations {
   /** GET /api/acceptance/legal-config (getCreationDocuments) */
   getCreationDocuments(args: OperationArgs["getCreationDocuments"] = {}, options?: RequestOptions): Promise<OperationResults["getCreationDocuments"]> {
     return this.call("getCreationDocuments", args, options);
+  }
+
+  /** GET /api/agents/v1/billing (getAgentBilling) */
+  getAgentBilling(args: OperationArgs["getAgentBilling"] = {}, options?: RequestOptions): Promise<OperationResults["getAgentBilling"]> {
+    return this.call("getAgentBilling", args, options);
   }
 
   /** GET /api/agents/v1/capabilities (getAgentCapabilities) */

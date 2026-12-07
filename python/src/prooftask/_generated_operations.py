@@ -9,6 +9,7 @@ API_BASE_PATH = "/api/agents/v1"
 OPERATIONS: Dict[str, Dict[str, Any]] = {
     "previewOperationConfirmation": {"operationId":"previewOperationConfirmation","method":"POST","path":"/api/acceptance/confirmation-preview","basePath":"","auth":False,"pathParams":[],"queryParams":[],"body":"required","status":200},
     "getCreationDocuments": {"operationId":"getCreationDocuments","method":"GET","path":"/api/acceptance/legal-config","basePath":"","auth":False,"pathParams":[],"queryParams":[],"body":"none","status":200},
+    "getAgentBilling": {"operationId":"getAgentBilling","method":"GET","path":"/billing","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":["project"],"body":"none","status":200},
     "getAgentCapabilities": {"operationId":"getAgentCapabilities","method":"GET","path":"/capabilities","basePath":"/api/agents/v1","auth":False,"pathParams":[],"queryParams":[],"body":"none","status":200},
     "startAgentConnection": {"operationId":"startAgentConnection","method":"POST","path":"/connections","basePath":"/api/agents/v1","auth":False,"pathParams":[],"queryParams":[],"body":"required","status":201},
     "pollAgentConnection": {"operationId":"pollAgentConnection","method":"POST","path":"/connections/poll","basePath":"/api/agents/v1","auth":False,"pathParams":[],"queryParams":[],"body":"required","status":200},
@@ -92,6 +93,10 @@ class GeneratedOperations:
     def get_creation_documents(self, *, request_options: Optional[Dict[str, Any]] = None) -> "T.LegalConfig":
         """GET /api/acceptance/legal-config (getCreationDocuments)"""
         return self._call("getCreationDocuments", {}, request_options)
+
+    def get_agent_billing(self, *, project: Optional[str] = None, request_options: Optional[Dict[str, Any]] = None) -> "T.AgentBilling":
+        """GET /api/agents/v1/billing (getAgentBilling)"""
+        return self._call("getAgentBilling", {"project": project}, request_options)
 
     def get_agent_capabilities(self, *, request_options: Optional[Dict[str, Any]] = None) -> "T.AgentCapabilities":
         """GET /api/agents/v1/capabilities (getAgentCapabilities)"""

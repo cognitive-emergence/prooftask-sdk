@@ -3,9 +3,58 @@
 
 export const API_VERSION = "0.3.0";
 
+export type AgentBilling = {
+  available: number;
+  canPurchase: false;
+  catalog: {
+    currency: "USD";
+    packs: Array<CreditPack>;
+    recordCredits: 1;
+  };
+  earliestExpiry: (string | null);
+  expiringWithin30Days: number;
+  free: number;
+  freeRemaining: number;
+  project?: {
+    humanUrl: string;
+    nextIssuance: "READY" | "NEEDS_CREDIT" | "WAITING_PAYER" | "NOT_APPLICABLE";
+    payer: "BUYER" | "SUPPLIER" | "OTHER";
+    payerIsCallerWorkspace: boolean;
+    price: Money;
+    taskId: string;
+  };
+  purchaseAvailable: boolean;
+  purchased: number;
+  workspace: {
+    name?: string;
+    organizationId: string;
+  };
+};
+
+export type AgentBillingCapabilities = {
+  apiUsage: "FREE";
+  automaticPurchase: false;
+  chargeAt: "RESULT_RECORD_ISSUANCE";
+  checks: "FREE";
+  currency: "USD";
+  packs: Array<CreditPack>;
+  purchase: "HUMAN_CHECKOUT";
+  purchaseAvailable: boolean;
+  recordCredits: 1;
+  recordPrice: {
+    amountMinor: number;
+  };
+  signedDelivery: {
+    amountMinor: number;
+    available: boolean;
+    withCreditMinor: number;
+  };
+  volumeContact: string;
+};
+
 export type AgentCapabilities = {
   apiVersion: string;
-  billing: Record<string, unknown>;
+  billing: AgentBillingCapabilities;
   checks?: {
     action: "RUN_CHECKS";
     automaticAcceptance: false;
@@ -1594,6 +1643,22 @@ export type CreateProposal = {
   terms: ProposalTerms;
 };
 
+export type CreditPack = {
+  amountMinor: number;
+  sku: string;
+  units: number;
+};
+
+export type CreditRequired = {
+  continuation: "ISSUES_AUTOMATICALLY_AFTER_PAYMENT";
+  creditsRequired: 1;
+  error: "RESULT_CREDIT_REQUIRED";
+  humanUrl: string;
+  payerRole: "BUYER" | "SUPPLIER" | "OTHER";
+  price: Money;
+  whoCanPay: "WORKSPACE_OWNER_OR_BILLING_MANAGER";
+};
+
 export type Criterion = {
   check?: ({
     input: {
@@ -1807,6 +1872,8 @@ export type Documents = {
 export type EmptyRequest = Record<string, never>;
 
 export type Error = {
+  continuation?: "ISSUES_AUTOMATICALLY_AFTER_PAYMENT";
+  creditsRequired?: 1;
   detail?: string;
   documentationUrl?: string;
   error: string;
@@ -1815,6 +1882,8 @@ export type Error = {
   latestDigest?: string;
   latestVersion?: number;
   nextAction?: "ASK_OWNER_TO_REAUTHORIZE" | "WAIT_FOR_HUMAN" | "READ_PROJECT_AND_REPLAN" | "CORRECT_REQUEST_AND_RETRY" | "REVIEW_PERMISSIONS_AND_REQUEST" | "REVIEW_CREATION_REQUIREMENTS" | "REUSE_OR_CHANGE_REQUEST_ID" | "REVIEW_WITHOUT_AGREED_CHECKS" | "USE_LATEST_TEMPLATE_VERSION" | "RETRY_AFTER";
+  payerRole?: "BUYER" | "SUPPLIER" | "OTHER";
+  price?: Money;
   reason?: string;
   recoveryInstruction?: string;
   requestedVersion?: number;
@@ -1824,6 +1893,7 @@ export type Error = {
   retryable: boolean;
   slug?: string;
   templateId?: string;
+  whoCanPay?: "WORKSPACE_OWNER_OR_BILLING_MANAGER";
 };
 
 export type ExplicitJobSubmit = {
@@ -1891,6 +1961,7 @@ export type IssueRecord = {
   confirmationId: string;
   maxCredits: 1;
   requestId: string;
+  whenCreditRequired?: "WAIT" | "RETURN_402";
 };
 
 export type IssueRecordCommand = {
@@ -1939,6 +2010,11 @@ export type LegalContext = {
     rule: "PARTY_AUTHORIZED" | "PARTIES_ONLY" | "NAMED_REVIEWERS";
   };
   transactionContext?: TransactionContext;
+};
+
+export type Money = {
+  amountMinor: number;
+  currency: "USD";
 };
 
 export type NativeRecord = {
@@ -2812,6 +2888,7 @@ export type RecordIssuance = {
   canRequest: boolean;
   continuation: "NONE" | "WAITING_COVERAGE" | "ISSUED" | "NEEDS_REVIEW";
   coverageReady: boolean;
+  creditRequired?: CreditRequired;
   humanUrl: string;
   maxCredits: 1;
   state: "NOT_READY" | "PENDING" | "ISSUED";

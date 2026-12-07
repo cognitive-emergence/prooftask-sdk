@@ -5,9 +5,72 @@ from typing import Any, Dict, List, Literal, NoReturn, TypedDict, Union
 API_VERSION = "0.3.0"
 
 
+class _AgentBillingRequired(TypedDict):
+    available: "int"
+    canPurchase: "Literal[False]"
+    catalog: "AgentBillingCatalog"
+    earliestExpiry: "Union[str, None]"
+    expiringWithin30Days: "int"
+    free: "int"
+    freeRemaining: "int"
+    purchaseAvailable: "bool"
+    purchased: "int"
+    workspace: "AgentBillingWorkspace"
+
+class AgentBilling(_AgentBillingRequired, total=False):
+    project: "AgentBillingProject"
+
+
+class AgentBillingCatalog(TypedDict):
+    currency: "Literal[\"USD\"]"
+    packs: "List[CreditPack]"
+    recordCredits: "Literal[1]"
+
+
+class AgentBillingProject(TypedDict):
+    humanUrl: "str"
+    nextIssuance: "Literal[\"READY\", \"NEEDS_CREDIT\", \"WAITING_PAYER\", \"NOT_APPLICABLE\"]"
+    payer: "Literal[\"BUYER\", \"SUPPLIER\", \"OTHER\"]"
+    payerIsCallerWorkspace: "bool"
+    price: "Money"
+    taskId: "str"
+
+
+class _AgentBillingWorkspaceRequired(TypedDict):
+    organizationId: "str"
+
+class AgentBillingWorkspace(_AgentBillingWorkspaceRequired, total=False):
+    name: "str"
+
+
+class AgentBillingCapabilities(TypedDict):
+    apiUsage: "Literal[\"FREE\"]"
+    automaticPurchase: "Literal[False]"
+    chargeAt: "Literal[\"RESULT_RECORD_ISSUANCE\"]"
+    checks: "Literal[\"FREE\"]"
+    currency: "Literal[\"USD\"]"
+    packs: "List[CreditPack]"
+    purchase: "Literal[\"HUMAN_CHECKOUT\"]"
+    purchaseAvailable: "bool"
+    recordCredits: "Literal[1]"
+    recordPrice: "AgentBillingCapabilitiesRecordPrice"
+    signedDelivery: "AgentBillingCapabilitiesSignedDelivery"
+    volumeContact: "str"
+
+
+class AgentBillingCapabilitiesRecordPrice(TypedDict):
+    amountMinor: "int"
+
+
+class AgentBillingCapabilitiesSignedDelivery(TypedDict):
+    amountMinor: "int"
+    available: "bool"
+    withCreditMinor: "int"
+
+
 class _AgentCapabilitiesRequired(TypedDict):
     apiVersion: "str"
-    billing: "Dict[str, Any]"
+    billing: "AgentBillingCapabilities"
     clients: "Dict[str, Any]"
     connection: "Dict[str, Any]"
     documentationUrl: "str"
@@ -2102,6 +2165,22 @@ class CreateProposal(TypedDict):
     terms: "ProposalTerms"
 
 
+class CreditPack(TypedDict):
+    amountMinor: "int"
+    sku: "str"
+    units: "int"
+
+
+class CreditRequired(TypedDict):
+    continuation: "Literal[\"ISSUES_AUTOMATICALLY_AFTER_PAYMENT\"]"
+    creditsRequired: "Literal[1]"
+    error: "Literal[\"RESULT_CREDIT_REQUIRED\"]"
+    humanUrl: "str"
+    payerRole: "Literal[\"BUYER\", \"SUPPLIER\", \"OTHER\"]"
+    price: "Money"
+    whoCanPay: "Literal[\"WORKSPACE_OWNER_OR_BILLING_MANAGER\"]"
+
+
 class _CriterionRequired(TypedDict):
     evidenceRequired: "str"
     id: "str"
@@ -2385,6 +2464,8 @@ class _ErrorRequired(TypedDict):
     retryable: "bool"
 
 class Error(_ErrorRequired, total=False):
+    continuation: "Literal[\"ISSUES_AUTOMATICALLY_AFTER_PAYMENT\"]"
+    creditsRequired: "Literal[1]"
     detail: "str"
     documentationUrl: "str"
     field: "str"
@@ -2392,6 +2473,8 @@ class Error(_ErrorRequired, total=False):
     latestDigest: "str"
     latestVersion: "int"
     nextAction: "Literal[\"ASK_OWNER_TO_REAUTHORIZE\", \"WAIT_FOR_HUMAN\", \"READ_PROJECT_AND_REPLAN\", \"CORRECT_REQUEST_AND_RETRY\", \"REVIEW_PERMISSIONS_AND_REQUEST\", \"REVIEW_CREATION_REQUIREMENTS\", \"REUSE_OR_CHANGE_REQUEST_ID\", \"REVIEW_WITHOUT_AGREED_CHECKS\", \"USE_LATEST_TEMPLATE_VERSION\", \"RETRY_AFTER\"]"
+    payerRole: "Literal[\"BUYER\", \"SUPPLIER\", \"OTHER\"]"
+    price: "Money"
     reason: "str"
     recoveryInstruction: "str"
     requestedVersion: "int"
@@ -2400,6 +2483,7 @@ class Error(_ErrorRequired, total=False):
     retryAfterSeconds: "int"
     slug: "str"
     templateId: "str"
+    whoCanPay: "Literal[\"WORKSPACE_OWNER_OR_BILLING_MANAGER\"]"
 
 
 class ExplicitJobSubmit(TypedDict):
@@ -2469,11 +2553,14 @@ class HandoffCommand(TypedDict):
     input: "Handoff"
 
 
-class IssueRecord(TypedDict):
+class _IssueRecordRequired(TypedDict):
     agreementDigest: "str"
     confirmationId: "str"
     maxCredits: "Literal[1]"
     requestId: "str"
+
+class IssueRecord(_IssueRecordRequired, total=False):
+    whenCreditRequired: "Literal[\"WAIT\", \"RETURN_402\"]"
 
 
 class IssueRecordCommand(TypedDict):
@@ -2538,6 +2625,11 @@ class LegalContextIncorporatedDocumentsItem(_LegalContextIncorporatedDocumentsIt
 class LegalContextSharing(TypedDict):
     recipients: "List[str]"
     rule: "Literal[\"PARTY_AUTHORIZED\", \"PARTIES_ONLY\", \"NAMED_REVIEWERS\"]"
+
+
+class Money(TypedDict):
+    amountMinor: "int"
+    currency: "Literal[\"USD\"]"
 
 
 class NativeRecord(TypedDict):
@@ -3659,13 +3751,16 @@ class PublicError(TypedDict):
     error: "str"
 
 
-class RecordIssuance(TypedDict):
+class _RecordIssuanceRequired(TypedDict):
     canRequest: "bool"
     continuation: "Literal[\"NONE\", \"WAITING_COVERAGE\", \"ISSUED\", \"NEEDS_REVIEW\"]"
     coverageReady: "bool"
     humanUrl: "str"
     maxCredits: "Literal[1]"
     state: "Literal[\"NOT_READY\", \"PENDING\", \"ISSUED\"]"
+
+class RecordIssuance(_RecordIssuanceRequired, total=False):
+    creditRequired: "CreditRequired"
 
 
 RegistrationProof = Union["RegistrationProofOption1", "RegistrationProofOption2"]
