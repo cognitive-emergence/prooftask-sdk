@@ -7,7 +7,7 @@ import re
 
 MODULE_NAMESPACE = "https://humanjudgment.org/ns/conformity-module/"
 MODULES = {name: MODULE_NAMESPACE + name + "/1" for name in
-           ("anchoring", "attribution", "delegation", "issues", "jurisdiction", "language", "signing", "standing")}
+           ("anchoring", "attribution", "delegation", "issues", "jurisdiction", "language", "obligations", "participation", "signing", "standing")}
 KNOWN = frozenset(MODULES.values())
 MAX_MODULES = 16
 NEWER_THAN_VERIFIER = "RECORD_NEWER_THAN_VERIFIER"
@@ -60,6 +60,15 @@ def used_modules(record):
         used.add(MODULES["jurisdiction"])
     if "languageVersions" in spec:
         used.add(MODULES["language"])
+    # S40: the party list with sides and functions, its participation rule, and acts naming parties by id.
+    issues = [_obj(i) for o in objects for c in _arr(o.get("criteria")) for i in _arr(_obj(c).get("issues"))]
+    signing = [_obj(x) for x in _arr(spec.get("signingRequirements")) + [s for o in objects for s in _arr(o.get("partySignatures"))]]
+    if "participation" in spec or any("side" in _obj(p) or "function" in _obj(p) for p in _arr(spec.get("parties"))) \
+            or any("responsibleParties" in i for i in issues) or any("partyId" in x for x in signing):
+        used.add(MODULES["participation"])
+    # S42: obligations, the obligation each delivery and decision names, and the derived obligation states.
+    if "obligations" in spec or "obligationStates" in r or "obligation" in _obj(r.get("nonDelivery")) or any("obligation" in o for o in objects):
+        used.add(MODULES["obligations"])
     if "signingRequirements" in spec or any("partySignatures" in o for o in objects):
         used.add(MODULES["signing"])
     if "noDecision" in r or "nonDelivery" in r or "terminationNotices" in r or "contests" in r or any("afterReviewDeadline" in o or "acceptedWithoutFileMatch" in o for o in _arr(r.get("decisions")) if isinstance(o, dict)) or "fileMatchBeforeAcceptance" in spec or any(code in STANDING_LIMITATIONS for code in _arr(r.get("limitations"))):

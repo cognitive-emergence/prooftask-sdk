@@ -17,7 +17,7 @@ import os
 import re
 from datetime import date as _calendar_date, datetime, timedelta, timezone
 
-from . import _anchors, _ed25519, _issuer_history, _modules, _p256, _party_signing
+from . import _anchors, _ed25519, _issuer_history, _modules, _p256, _participation, _party_signing
 from ._json import InputError, canonical, canonical_bytes, decode_utf8, is_integer, parse_bytes, parse_text, same
 
 RECORD_10 = "https://humanjudgment.org/ns/conformity-record/1.0"
@@ -712,15 +712,16 @@ def calendar_date(value):
     return True
 
 
-def check_issues(c):
-    """Known issues are present exactly on a MET_WITH_ISSUES verdict: 1 to 20, each with a description."""
+def check_issues(c, parties=None, rule=None):
+    """Known issues are present exactly on a MET_WITH_ISSUES verdict: 1 to 20, each with a description; with the participation
+    module the responsible parties are listed by id."""
     if c["verdict"] != "MET_WITH_ISSUES":
         demand("issues" not in c, "INVALID_CRITERION_ISSUES")
         return
     issues = c.get("issues")
     demand(isinstance(issues, list) and 0 < len(issues) <= KNOWN_ISSUE_LIMIT and all(
         isinstance(i, dict) and isinstance(i.get("description"), str) and len(i["description"]) > 0
-        and i.get("responsibleParty") in ("FIRST_PARTY", "SECOND_PARTY", "BOTH") and calendar_date(i.get("dueDate")) for i in issues), "INVALID_CRITERION_ISSUES")
+        and _participation.issue_parties_ok(i, parties or {}, rule) and calendar_date(i.get("dueDate")) for i in issues), "INVALID_CRITERION_ISSUES")
 
 
 def record_statement_members(record):
@@ -753,9 +754,19 @@ def record_statement_members(record):
         for c in d.get("criteria", []) if isinstance(d.get("criteria"), list) else []:
             if isinstance(c, dict) and isinstance(c.get("criterionId"), str) and isinstance(c.get("issues"), list):
                 issues.extend({"decisionId": d["reference"]["id"], "criterionId": c["criterionId"], "description": i["description"],
-                               "responsibleParty": i["responsibleParty"], "dueDate": i["dueDate"]} for i in c["issues"])
+                               **({"responsibleParties": i["responsibleParties"]} if "responsibleParties" in i else {"responsibleParty": i["responsibleParty"]}),
+                               "dueDate": i["dueDate"]} for i in c["issues"])
     if issues:
         out["knownIssues"] = issues
+    # S40: each party with its side and function and whether its agreement is recorded; S42: each obligation's state.
+    spec = record.get("specification") or {}
+    if "participation" in spec:
+        agreed = {a["actor"]["partyId"] for a in record.get("agreements", [])}
+        out["parties"] = [{"id": x["id"], "role": x["role"], "side": x["side"], "function": x["function"], "agreed": x["id"] in agreed} for x in spec["parties"]]
+    if "obligations" in spec and "obligationStates" in record:
+        out["obligations"] = [{"id": o["id"], "kind": o["kind"], "dueAt": o["window"]["dueAt"], "reviewBy": o["window"]["reviewBy"],
+                               "state": st["state"], "deliveryId": st["deliveryId"], "decisionId": st["decisionId"]}
+                              for o, st in zip(spec["obligations"], record["obligationStates"])]
     return out
 
 
@@ -797,10 +808,16 @@ def check_file_match(record):
            "INVALID_FILE_MATCH_STATEMENT")
 
 
-def check_late_decisions(record):
-    """W2 (TypeScript: checkLateDecisions): decisions marked as made after the agreed review deadline."""
+def check_late_decisions(record, obligations=None):
+    """W2 (TypeScript: checkLateDecisions): decisions marked as made after the agreed review deadline; with obligations, each
+    against its own obligation's review deadline."""
     marked = [d for d in record["decisions"] if "afterReviewDeadline" in d]
     demand((LATE_DECISION_LIMITATION in record.get("limitations", [])) == bool(marked), "INVALID_LATE_DECISION")
+    if obligations is not None:
+        for d in record["decisions"]:
+            due = obligations[d["obligation"]]["window"]["reviewBy"]
+            demand(d["recordedAt"] <= due if "afterReviewDeadline" not in d else d["afterReviewDeadline"]["reviewDeadline"] == due and d["recordedAt"] > due, "INVALID_LATE_DECISION")
+        return
     if not marked:
         return
     deadline = marked[0]["afterReviewDeadline"]["reviewDeadline"]
@@ -882,6 +899,10 @@ def validate_record(record, handlers):
         check_extensions(p, handlers)
         parties[p["id"]] = p["role"]
     demand("FIRST_PARTY" in parties.values() and "SECOND_PARTY" in parties.values(), "REQUIRED_PARTIES_MISSING")
+    # S40/S42 (modules participation and obligations): absent in a two-party, one-thread record.
+    rule = _participation.participation_rule(spec, parties, demand)
+    obligations = _participation.obligation_rules(spec, set(criteria), rule, demand, require_time, epoch_ms)
+    threaded = rule is not None or obligations is not None
 
     def check_actor(actor, party, at, scope):
         demand(actor["id"] and parties.get(actor["partyId"]) == party, "ACTOR_PARTY_MISMATCH")
@@ -903,7 +924,7 @@ def validate_record(record, handlers):
         objects[object_id] = (kind, at, event_digest)
 
     for a in record["agreements"]:
-        demand(a["specificationDigest"] == ref["digest"] and a["party"] in ("FIRST_PARTY", "SECOND_PARTY"), "AGREEMENT_BINDING_INVALID")
+        demand(a["specificationDigest"] == ref["digest"] and (a["party"] in ("FIRST_PARTY", "SECOND_PARTY") or (rule is not None and a["party"] == "THIRD_PARTY")), "AGREEMENT_BINDING_INVALID")
         check_actor(a["actor"], a["party"], a["recordedAt"], "AGREE")
         add(a["id"], "AGREEMENT", a["recordedAt"], a["eventDigest"])
     deliveries = {}
@@ -914,8 +935,9 @@ def validate_record(record, handlers):
         check_extensions(d, handlers)
         previous = record["deliveries"][index - 1]["reference"]["id"] if index else None
         demand(d["specificationDigest"] == ref["digest"] and d["reference"]["version"] == index + 1 and _REF.match(d["manifestDigest"])
-               and d["previousDeliveryId"] == previous, "DELIVERY_BINDING_INVALID")
+               and (threaded or d["previousDeliveryId"] == previous), "DELIVERY_BINDING_INVALID")
         check_actor(d["actor"], "FIRST_PARTY", d["recordedAt"], "DELIVER")
+        _participation.check_delivery_party(d, rule, obligations, demand)
         demand(d["reference"]["digest"] == object_digest(d), "DELIVERY_DIGEST_MISMATCH")
         add(d["reference"]["id"], "DELIVERY", d["recordedAt"], d["eventDigest"])
     decisions = {}
@@ -934,16 +956,17 @@ def validate_record(record, handlers):
         else:
             demand(d["judgeParty"] == TERMS[code], "TERMS_JUDGE_MISMATCH")
         check_actor(d["actor"], d["judgeParty"], d["recordedAt"], "VERIFY" if evaluation else "JUDGE")
+        _participation.check_decision_party(d, delivery, rule, obligations, demand)
         ids = [c["criterionId"] for c in d["criteria"]]
         if evaluation:
             demand(ids and len(set(ids)) == len(ids), "EXACT_AGREED_CRITERIA_REQUIRED")
         else:
-            demand(len(ids) == len(criteria) and len(set(ids)) == len(criteria), "EXACT_AGREED_CRITERIA_REQUIRED")
+            demand(obligations is not None or (len(ids) == len(criteria) and len(set(ids)) == len(criteria)), "EXACT_AGREED_CRITERIA_REQUIRED")
         for c in d["criteria"]:
             if record["schema"] == RECORD_13:
                 demand(c.get("judgedBy") == d["actor"].get("kind"), "INVALID_CRITERION_DECISION")
             demand(c["criterionId"] in criteria and c["outcome"] == OUTCOMES.get(c["verdict"]), "CRITERION_OUTCOME_MISMATCH")
-            check_issues(c)
+            check_issues(c, parties, rule)
             if evaluation:
                 demand(c["verdict"] != "MET_WITH_ISSUES", "INVALID_CRITERION_ISSUES")
             if evaluation:
@@ -978,7 +1001,7 @@ def validate_record(record, handlers):
             obj = objects.get(e["objectId"])
             demand(obj is not None and obj == (e["kind"], e["recordedAt"], e["eventDigest"]) and e["objectId"] not in seen_objects, "HISTORY_OBJECT_MISMATCH")
             seen_objects.add(e["objectId"])
-            if state != "INDETERMINATE":
+            if not threaded and state != "INDETERMINATE":
                 if e["kind"] == "AGREEMENT":
                     party = next(a["party"] for a in record["agreements"] if a["id"] == e["objectId"])
                     demand(state == "OPEN" and party not in agreed, "AGREEMENT_SEQUENCE_INVALID")
@@ -998,16 +1021,29 @@ def validate_record(record, handlers):
         seen.add(e["id"])
         seen.add(e["eventDigest"])
         last_at, previous = e["recordedAt"], e["eventDigest"]
+    threads = _participation.threaded_history(record, rule, obligations, deliveries, decisions, demand) if threaded else None
+    if threads is not None:
+        state, delivery_id, decision_id = threads["state"], threads["deliveryId"], threads["decisionId"]
     demand(len(seen_objects) == len(objects), "HISTORY_COVERAGE_INCOMPLETE")
     current = record["current"]
-    demand(current["state"] == state and current["deliveryId"] == delivery_id and current["decisionId"] == decision_id, "CURRENT_STATE_MISMATCH")
+    demand(current["state"] == state and current["deliveryId"] == delivery_id and current["decisionId"] == decision_id
+           and canonical(record.get("obligationStates")) == canonical(threads["statuses"] if threads is not None and obligations is not None else None), "CURRENT_STATE_MISMATCH")
+
+    def thread_of(delivery):
+        return next(((k, t) for k, t in threads["threads"].items() if t["deliveryId"] == delivery), None)
     # A no-decision record: no decision on the current delivery as of a time after the review deadline and after
     # every recorded event, and the not-acceptance limitation listed exactly when the statement is present.
     none = record.get("noDecision")
     if none is not None:
         require_time(none["reviewDeadline"])
         require_time(none["asOf"])
-        demand(state == "SUBMITTED" and none["deliveryId"] == delivery_id and none["reviewDeadline"] < none["asOf"] and none["asOf"] >= last_at
+        if threads is not None:
+            found = thread_of(none["deliveryId"])
+            ok = found is not None and found[1]["state"] == "SUBMITTED" and threads["state"] != "INDETERMINATE" and (
+                obligations is None or obligations[found[0]]["window"]["reviewBy"] == none["reviewDeadline"])
+        else:
+            ok = state == "SUBMITTED" and none["deliveryId"] == delivery_id
+        demand(ok and none["reviewDeadline"] < none["asOf"] and none["asOf"] >= last_at
                and none["asOf"] <= issued_at, "INVALID_NO_DECISION_STATEMENT")
     demand((NO_DECISION_LIMITATION in record.get("limitations", [])) == (none is not None), "INVALID_NO_DECISION_STATEMENT")
     # A non-delivery record: both parties agreed, nothing was delivered, the agreed deadline passed before the stated time, and the
@@ -1016,11 +1052,17 @@ def validate_record(record, handlers):
     if missing is not None:
         require_time(missing["deadline"])
         require_time(missing["asOf"])
-        demand(state == "AGREED" and not record["deliveries"] and missing["deadline"] < missing["asOf"] and missing["asOf"] >= last_at
+        if obligations is not None:
+            window = obligations.get(missing.get("obligation"), {}).get("window")
+            thread = threads["threads"].get(missing.get("obligation", ""))
+            ok = window is not None and window["dueAt"] == missing["deadline"] and thread is not None and thread["deliveryId"] is None and state not in ("OPEN", "INDETERMINATE")
+        else:
+            ok = "obligation" not in missing and state == "AGREED" and not record["deliveries"]
+        demand(ok and missing["deadline"] < missing["asOf"] and missing["asOf"] >= last_at
                and missing["asOf"] <= issued_at, "INVALID_NON_DELIVERY_STATEMENT")
     demand((NON_DELIVERY_LIMITATION in record.get("limitations", [])) == (missing is not None), "INVALID_NON_DELIVERY_STATEMENT")
     check_termination_notices(record, issued_at)
-    check_late_decisions(record)
+    check_late_decisions(record, obligations)
     check_file_match(record)
     actor_requirement_status(record)
     # Decision standing (RECORD_13 limitations): stated only where a decision is followed by an issuer-namespaced step, and at most
@@ -1033,7 +1075,7 @@ def validate_record(record, handlers):
         demand(len(contested) <= 1 and decided >= 0 and any(k not in KNOWN_KINDS for k in kinds[decided + 1:]), "INVALID_DECISION_STANDING")
     if record["schema"] == RECORD_13:
         check_contests(record, issued_at)
-    return state, state == "CONFORM" and len(agreed) == 2
+    return state, state == "CONFORM" and (threads["agreed"] if threads is not None else len(agreed) == 2), threads["pending"] if threads is not None else []
 
 
 def check_contests(record, issued_at):
@@ -1102,10 +1144,10 @@ def verify_record_jwt(presentation, keys, full, handlers):
     for row in record["agreements"] + record["deliveries"] + record["decisions"] + record["history"]:
         require_time(row["recordedAt"])
     if missing:
-        return record, disclosed, total, "NOT_ESTABLISHED"
+        return record, disclosed, total, "NOT_ESTABLISHED", []
     demand(same(critical_manifest(record), manifest), "CRITICAL_MANIFEST_INVALID")
-    _state, complete = validate_record(record, handlers)
-    return record, disclosed, total, "COMPLETE" if complete else "NOT_COMPLETE"
+    _state, complete, pending = validate_record(record, handlers)
+    return record, disclosed, total, "COMPLETE" if complete else "NOT_COMPLETE", pending
 
 
 # ---------- origin evidence: TSTO/00 and JEP Core 0.7 events under Binding/02 ----------
@@ -1273,7 +1315,9 @@ def verify_origin(record, tsto, events, keys, *, native_sessions=False):
         elif h["kind"] in ("AGREEMENT", "DELIVERY"):
             demand(event["verb"] == "J", "JEP_JUDGMENT_KIND_MISMATCH")
         if agreement is not None:
-            demand(what.get("decision") == ("propose" if agreement["party"] == "SECOND_PARTY" else "accept"), "JEP_JUDGMENT_KIND_MISMATCH")
+            # Participation module (S40): the first recorded agreement proposes, every other party's agreement accepts.
+            proposer = record["agreements"][0] is agreement if "participation" in record["specification"] else agreement["party"] == "SECOND_PARTY"
+            demand(what.get("decision") == ("propose" if proposer else "accept"), "JEP_JUDGMENT_KIND_MISMATCH")
         if delivery is not None:
             demand(what.get("decision") == "propose", "JEP_JUDGMENT_KIND_MISMATCH")
         accounted[h["eventDigest"]] = h["recordedAt"]
@@ -1560,7 +1604,7 @@ def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessi
     record_file = files[record_path]
     presentation = decode_utf8(_file_bytes(record_file))
     keys = KeyPolicy(trust, weigh_revoked=True)
-    record, disclosed, total, closure = verify_record_jwt(presentation, keys, True, handlers)
+    record, disclosed, total, closure, pending = verify_record_jwt(presentation, keys, True, handlers)
     supplemented = record["schema"] in SUPPLEMENTED
     demand(supplemented or not keys.revoked_uses, "ISSUER_KEY_NOT_VALID_AT_ISSUANCE")
     accepted = {record_path}
@@ -1641,6 +1685,8 @@ def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessi
     limitations = check_limitations(record)
     reporters = check_reporters(record)
     reasons = _unique(["ACTOR_ATTRIBUTION_RECORDER_ASSERTION"] + limitations)
+    if pending:
+        reasons.append("DECISION_PARTY_MISSING")
     if any(h["kind"] not in KNOWN_KINDS for h in record["history"]):
         reasons.append("UNKNOWN_NAMESPACED_TRANSITION")
     if ignored:
@@ -1662,6 +1708,8 @@ def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessi
     report.update(credentials_with_material(record, material[1] if material is not None else None))
     report.update(_party_signing.regions_report(record, lambda ref: region_documents.get(ref["digest"])))
     report.update(record_statement_members(record))
+    if pending:
+        report["pendingDecisions"] = pending
     if statements:
         report["reporterStatements"] = [{k: s[k] for k in ("objectId", "reporter", "kid", "publicKey")} for s in statements]
     report.update(delegations_member(record, granted))
@@ -1811,7 +1859,7 @@ def cited_rules_report(rules, legal, documents):
 
 def verify_presentation(presentation, trust, handlers):
     keys = KeyPolicy(trust, weigh_revoked=True)
-    record, disclosed, total, _closure = verify_record_jwt(presentation, keys, False, handlers)
+    record, disclosed, total, _closure, _pending = verify_record_jwt(presentation, keys, False, handlers)
     demand(not _leaks(record), "PARTIAL_PRESENTATION_LEAKS_COMMITTED_CONTENT")
     supplemented = record["schema"] in SUPPLEMENTED
     _party_signing.check_signing_members(record, language_tag, demand)

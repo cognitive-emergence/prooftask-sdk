@@ -11,18 +11,27 @@ def _rank(level):
     return LEVELS.index(level) if level in LEVELS else -1
 
 
+def _who(x):
+    """The key of a party's act: by party id in a participation record (S40), by role otherwise."""
+    return x.get("partyId", x["party"])
+
+
 def check_signing_members(record, language_tag, _demand):
     """Semantic rules beyond the schema shape; ``_demand(ok, code)`` raises the verifier's failure."""
     spec = record["specification"]
     required = spec.get("signingRequirements") or []
-    seen = set()
+    seen, roles, sided = set(), {p["id"]: p["role"] for p in spec["parties"]}, "participation" in spec
+
+    def named(x):
+        # Participation module: every requirement and signature names its party by id, with that party's role; otherwise none does.
+        return ("partyId" in x and roles.get(x["partyId"]) == x["party"]) if sided else ("partyId" not in x and x["party"] != "THIRD_PARTY")
     for r in required:
         neutral = _rank(r["assurance"]) >= 0
-        _demand((r["party"], r["act"]) not in seen and (r["act"] != "DELIVERY" or r["party"] == "FIRST_PARTY")
+        _demand(named(r) and (_who(r), r["act"]) not in seen and (r["act"] != "DELIVERY" or r["party"] == "FIRST_PARTY")
                 and (r["act"] != "DECISION" or r["party"] == "SECOND_PARTY") and len(set(r["frameworks"])) == len(r["frameworks"])
                 and ((neutral and not r["frameworks"]) or "profile" in r)
                 and (not neutral or _rank(r["methodLevel"] or "ACCOUNT_CONFIRMATION") >= _rank(r["assurance"])), "INVALID_PARTY_SIGNING_REQUIREMENT")
-        seen.add((r["party"], r["act"]))
+        seen.add((_who(r), r["act"]))
 
     def check(rows, delivery):
         for row in rows:
@@ -30,12 +39,14 @@ def check_signing_members(record, language_tag, _demand):
                 continue
             acts = set()
             for s in row["partySignatures"]:
-                entry = next((r for r in required if r["party"] == s["party"] and r["act"] == s["act"]), None)
-                # A delivery carries agreement signatures and the first party's delivery signature; a decision only its judging party's.
-                placed = (s["act"] == "AGREEMENT" or (s["act"] == "DELIVERY" and s["party"] == "FIRST_PARTY")) if delivery \
-                    else (s["act"] == "DECISION" and s["party"] == row.get("judgeParty"))
-                _demand(placed and (s["party"], s["act"]) not in acts and (entry is None or entry["methodLevel"] is not None), "INVALID_PARTY_SIGNATURE")
-                acts.add((s["party"], s["act"]))
+                entry = next((r for r in required if _who(r) == _who(s) and r["act"] == s["act"]), None)
+                # A delivery carries agreement signatures and the first party's delivery signature; a decision only its judging party's
+                # (in a participation record: the delivering or deciding party that acted).
+                own = not sided or s.get("partyId") == (row.get("actor") or {}).get("partyId")
+                placed = (s["act"] == "AGREEMENT" or (s["act"] == "DELIVERY" and s["party"] == "FIRST_PARTY" and own)) if delivery \
+                    else (s["act"] == "DECISION" and s["party"] == row.get("judgeParty") and own)
+                _demand(named(s) and placed and (_who(s), s["act"]) not in acts and (entry is None or entry["methodLevel"] is not None), "INVALID_PARTY_SIGNATURE")
+                acts.add((_who(s), s["act"]))
                 credential = s.get("credential")
                 if credential is not None:
                     c = credential["trustListCheck"]
@@ -77,12 +88,16 @@ def check_signing_members(record, language_tag, _demand):
                 and (spec["textLanguage"] is None or spec["textLanguage"] in languages), "INVALID_LANGUAGE_VERSIONS")
 
 
-def _act_object(record, party, act):
-    """The latest delivery for AGREEMENT and DELIVERY; the party's latest ACCEPT or REJECT decision for DECISION."""
+def _act_object(record, party, act, party_id=None):
+    """The latest delivery for AGREEMENT and DELIVERY; the party's latest ACCEPT or REJECT decision for DECISION (by party id in a
+    participation record)."""
+    def mine(d):
+        return party_id is None or d["actor"]["partyId"] == party_id
     if act == "DECISION":
-        finals = [d for d in record["decisions"] if d.get("judgeParty") == party and d["action"] in ("ACCEPT", "REJECT")]
+        finals = [d for d in record["decisions"] if d.get("judgeParty") == party and mine(d) and d["action"] in ("ACCEPT", "REJECT")]
         return finals[-1] if finals else None
-    return record["deliveries"][-1] if record["deliveries"] else None
+    rows = [d for d in record["deliveries"] if act == "AGREEMENT" or mine(d)]
+    return rows[-1] if rows else None
 
 
 def party_signing_report(record):
@@ -93,13 +108,13 @@ def party_signing_report(record):
         return {}
     rows = []
     for r in required:
-        row = _act_object(record, r["party"], r["act"])
-        entry = {"party": r["party"], "act": r["act"], "assurance": r["assurance"]}
+        row = _act_object(record, r["party"], r["act"], r.get("partyId"))
+        entry = {"party": r["party"], **({"partyId": r["partyId"]} if "partyId" in r else {}), "act": r["act"], "assurance": r["assurance"]}
         if row is None:
             entry["status"] = "NOT_YET_RECORDED"
             rows.append(entry)
             continue
-        found = next((s for s in row.get("partySignatures", []) if s["party"] == r["party"] and s["act"] == r["act"]), None)
+        found = next((s for s in row.get("partySignatures", []) if _who(s) == _who(r) and s["act"] == r["act"]), None)
         achieved = found["level"] if found else "ACCOUNT_CONFIRMATION"
         met = _rank(achieved) >= _rank(r["assurance"]) if _rank(r["assurance"]) >= 0 else (found is not None and found.get("assuranceClass") == r["assurance"])
         met = met and (not r["frameworks"] or (found is not None and "credential" in found and found["credential"]["scheme"] in r["frameworks"]))

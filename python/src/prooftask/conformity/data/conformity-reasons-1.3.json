@@ -122,6 +122,21 @@
       "since": "1.0"
     },
     {
+      "code": "ACT_PARTY_UNKNOWN",
+      "category": "INVALID",
+      "verdictEffect": "INVALID",
+      "meaning": {
+        "en": "The recorded history breaks a rule of this record format: the file was changed or produced incorrectly. Do not rely on it.",
+        "zh-CN": "记录的历史违反了此记录格式的规则：文件被更改或生成有误。请勿依赖它。",
+        "ja": "記録された履歴がこの記録形式の規則に違反しています。ファイルが変更されたか、正しく作成されていません。信頼しないでください。",
+        "ko": "기록된 이력이 이 기록 형식의 규칙을 위반합니다. 파일이 변경되었거나 잘못 생성되었습니다. 이 파일을 신뢰하지 마세요.",
+        "ar": "يخالف السجل التاريخي المسجَّل قاعدةً من قواعد تنسيق هذا السجل: إما أن الملف عُدّل أو أُنشئ بشكل غير صحيح. لا تعتمد عليه.",
+        "es": "El historial registrado infringe una regla de este formato de registro: el archivo se modificó o se generó incorrectamente. No confíe en él.",
+        "pt-BR": "O histórico registrado viola uma regra deste formato de registro: o arquivo foi alterado ou gerado incorretamente. Não confie nele."
+      },
+      "since": "1.3"
+    },
+    {
       "code": "AGENT_EXECUTION_INVALID",
       "category": "INVALID",
       "verdictEffect": "INVALID",
@@ -1667,6 +1682,21 @@
       "since": "1.0"
     },
     {
+      "code": "CRITERION_NOT_IN_OBLIGATION",
+      "category": "INVALID",
+      "verdictEffect": "INVALID",
+      "meaning": {
+        "en": "The recorded history breaks a rule of this record format: the file was changed or produced incorrectly. Do not rely on it.",
+        "zh-CN": "记录的历史违反了此记录格式的规则：文件被更改或生成有误。请勿依赖它。",
+        "ja": "記録された履歴がこの記録形式の規則に違反しています。ファイルが変更されたか、正しく作成されていません。信頼しないでください。",
+        "ko": "기록된 이력이 이 기록 형식의 규칙을 위반합니다. 파일이 변경되었거나 잘못 생성되었습니다. 이 파일을 신뢰하지 마세요.",
+        "ar": "يخالف السجل التاريخي المسجَّل قاعدةً من قواعد تنسيق هذا السجل: إما أن الملف عُدّل أو أُنشئ بشكل غير صحيح. لا تعتمد عليه.",
+        "es": "El historial registrado infringe una regla de este formato de registro: el archivo se modificó o se generó incorrectamente. No confíe en él.",
+        "pt-BR": "O histórico registrado viola uma regra deste formato de registro: o arquivo foi alterado ou gerado incorretamente. Não confie nele."
+      },
+      "since": "1.3"
+    },
+    {
       "code": "CRITERION_OUTCOME_MISMATCH",
       "category": "INVALID",
       "verdictEffect": "INVALID",
@@ -1905,6 +1935,21 @@
         "pt-BR": "O histórico registrado viola uma regra deste formato de registro: o arquivo foi alterado ou gerado incorretamente. Não confie nele."
       },
       "since": "1.0"
+    },
+    {
+      "code": "DECISION_PARTY_MISSING",
+      "category": "NOTICE",
+      "verdictEffect": "NONE",
+      "meaning": {
+        "en": "Some of the parties whose decisions count have accepted the current delivery and others have not decided yet, so there is no combined outcome. Silence is not read as a decision.",
+        "zh-CN": "需要作出决定的参与方中，部分已接受当前交付，其他参与方尚未作出决定，因此没有合并结果。未作回应不视为决定。",
+        "ja": "判断が必要な当事者のうち一部が現在の納品を受け入れ、ほかの当事者はまだ判断していないため、合わせた結果はありません。応答がないことは判断とみなされません。",
+        "ko": "결정이 필요한 당사자 중 일부는 현재 납품을 수락했고 다른 당사자는 아직 결정하지 않았으므로 종합 결과가 없습니다. 응답이 없는 것은 결정으로 보지 않습니다.",
+        "ar": "قبل بعض الأطراف الذين تُعتدّ قراراتهم التسليم الحالي ولم يقرر الآخرون بعد، لذلك لا توجد نتيجة مجمّعة. ولا يُعدّ السكوت قرارًا.",
+        "es": "Algunas de las partes cuyas decisiones cuentan aceptaron la entrega actual y otras aún no han decidido, por lo que no hay un resultado combinado. El silencio no se interpreta como una decisión.",
+        "pt-BR": "Algumas das partes cujas decisões contam aceitaram a entrega atual e outras ainda não decidiram, portanto não há um resultado combinado. O silêncio não é lido como decisão."
+      },
+      "since": "1.3"
     },
     {
       "code": "DECISION_SEQUENCE_INVALID",
@@ -3482,6 +3527,21 @@
       "since": "1.0"
     },
     {
+      "code": "INVALID_OBLIGATIONS",
+      "category": "INVALID",
+      "verdictEffect": "INVALID",
+      "meaning": {
+        "en": "The recorded history breaks a rule of this record format: the file was changed or produced incorrectly. Do not rely on it.",
+        "zh-CN": "记录的历史违反了此记录格式的规则：文件被更改或生成有误。请勿依赖它。",
+        "ja": "記録された履歴がこの記録形式の規則に違反しています。ファイルが変更されたか、正しく作成されていません。信頼しないでください。",
+        "ko": "기록된 이력이 이 기록 형식의 규칙을 위반합니다. 파일이 변경되었거나 잘못 생성되었습니다. 이 파일을 신뢰하지 마세요.",
+        "ar": "يخالف السجل التاريخي المسجَّل قاعدةً من قواعد تنسيق هذا السجل: إما أن الملف عُدّل أو أُنشئ بشكل غير صحيح. لا تعتمد عليه.",
+        "es": "El historial registrado infringe una regla de este formato de registro: el archivo se modificó o se generó incorrectamente. No confíe en él.",
+        "pt-BR": "O histórico registrado viola uma regra deste formato de registro: o arquivo foi alterado ou gerado incorretamente. Não confie nele."
+      },
+      "since": "1.3"
+    },
+    {
       "code": "INVALID_PACKAGE",
       "category": "INVALID",
       "verdictEffect": "INVALID",
@@ -3525,6 +3585,21 @@
         "pt-BR": "O histórico registrado viola uma regra deste formato de registro: o arquivo foi alterado ou gerado incorretamente. Não confie nele."
       },
       "since": "1.0"
+    },
+    {
+      "code": "INVALID_PARTICIPATION",
+      "category": "INVALID",
+      "verdictEffect": "INVALID",
+      "meaning": {
+        "en": "The recorded history breaks a rule of this record format: the file was changed or produced incorrectly. Do not rely on it.",
+        "zh-CN": "记录的历史违反了此记录格式的规则：文件被更改或生成有误。请勿依赖它。",
+        "ja": "記録された履歴がこの記録形式の規則に違反しています。ファイルが変更されたか、正しく作成されていません。信頼しないでください。",
+        "ko": "기록된 이력이 이 기록 형식의 규칙을 위반합니다. 파일이 변경되었거나 잘못 생성되었습니다. 이 파일을 신뢰하지 마세요.",
+        "ar": "يخالف السجل التاريخي المسجَّل قاعدةً من قواعد تنسيق هذا السجل: إما أن الملف عُدّل أو أُنشئ بشكل غير صحيح. لا تعتمد عليه.",
+        "es": "El historial registrado infringe una regla de este formato de registro: el archivo se modificó o se generó incorrectamente. No confíe en él.",
+        "pt-BR": "O histórico registrado viola uma regra deste formato de registro: o arquivo foi alterado ou gerado incorretamente. Não confie nele."
+      },
+      "since": "1.3"
     },
     {
       "code": "INVALID_PARTY",
@@ -4487,6 +4562,36 @@
       "since": "1.0"
     },
     {
+      "code": "OBLIGATION_OUTSIDE_TERM",
+      "category": "INVALID",
+      "verdictEffect": "INVALID",
+      "meaning": {
+        "en": "The recorded history breaks a rule of this record format: the file was changed or produced incorrectly. Do not rely on it.",
+        "zh-CN": "记录的历史违反了此记录格式的规则：文件被更改或生成有误。请勿依赖它。",
+        "ja": "記録された履歴がこの記録形式の規則に違反しています。ファイルが変更されたか、正しく作成されていません。信頼しないでください。",
+        "ko": "기록된 이력이 이 기록 형식의 규칙을 위반합니다. 파일이 변경되었거나 잘못 생성되었습니다. 이 파일을 신뢰하지 마세요.",
+        "ar": "يخالف السجل التاريخي المسجَّل قاعدةً من قواعد تنسيق هذا السجل: إما أن الملف عُدّل أو أُنشئ بشكل غير صحيح. لا تعتمد عليه.",
+        "es": "El historial registrado infringe una regla de este formato de registro: el archivo se modificó o se generó incorrectamente. No confíe en él.",
+        "pt-BR": "O histórico registrado viola uma regra deste formato de registro: o arquivo foi alterado ou gerado incorretamente. Não confie nele."
+      },
+      "since": "1.3"
+    },
+    {
+      "code": "OBLIGATION_UNKNOWN",
+      "category": "INVALID",
+      "verdictEffect": "INVALID",
+      "meaning": {
+        "en": "The recorded history breaks a rule of this record format: the file was changed or produced incorrectly. Do not rely on it.",
+        "zh-CN": "记录的历史违反了此记录格式的规则：文件被更改或生成有误。请勿依赖它。",
+        "ja": "記録された履歴がこの記録形式の規則に違反しています。ファイルが変更されたか、正しく作成されていません。信頼しないでください。",
+        "ko": "기록된 이력이 이 기록 형식의 규칙을 위반합니다. 파일이 변경되었거나 잘못 생성되었습니다. 이 파일을 신뢰하지 마세요.",
+        "ar": "يخالف السجل التاريخي المسجَّل قاعدةً من قواعد تنسيق هذا السجل: إما أن الملف عُدّل أو أُنشئ بشكل غير صحيح. لا تعتمد عليه.",
+        "es": "El historial registrado infringe una regla de este formato de registro: el archivo se modificó o se generó incorrectamente. No confíe en él.",
+        "pt-BR": "O histórico registrado viola uma regra deste formato de registro: o arquivo foi alterado ou gerado incorretamente. Não confie nele."
+      },
+      "since": "1.3"
+    },
+    {
       "code": "OPERATION_CONFIRMATION_BINDING_INVALID",
       "category": "INVALID",
       "verdictEffect": "INVALID",
@@ -4785,6 +4890,21 @@
         "pt-BR": "O arquivo está danificado ou não está em um formato compatível. Peça o arquivo original ao remetente."
       },
       "since": "1.0"
+    },
+    {
+      "code": "PARTICIPATION_RULE_UNSATISFIED",
+      "category": "INVALID",
+      "verdictEffect": "INVALID",
+      "meaning": {
+        "en": "The recorded history breaks a rule of this record format: the file was changed or produced incorrectly. Do not rely on it.",
+        "zh-CN": "记录的历史违反了此记录格式的规则：文件被更改或生成有误。请勿依赖它。",
+        "ja": "記録された履歴がこの記録形式の規則に違反しています。ファイルが変更されたか、正しく作成されていません。信頼しないでください。",
+        "ko": "기록된 이력이 이 기록 형식의 규칙을 위반합니다. 파일이 변경되었거나 잘못 생성되었습니다. 이 파일을 신뢰하지 마세요.",
+        "ar": "يخالف السجل التاريخي المسجَّل قاعدةً من قواعد تنسيق هذا السجل: إما أن الملف عُدّل أو أُنشئ بشكل غير صحيح. لا تعتمد عليه.",
+        "es": "El historial registrado infringe una regla de este formato de registro: el archivo se modificó o se generó incorrectamente. No confíe en él.",
+        "pt-BR": "O histórico registrado viola uma regra deste formato de registro: o arquivo foi alterado ou gerado incorretamente. Não confie nele."
+      },
+      "since": "1.3"
     },
     {
       "code": "PARTY_HELD_SIGNATURE_NOT_IMPLEMENTED",

@@ -2,7 +2,7 @@
 # flake8: noqa
 from typing import Any, Dict, List, Literal, NoReturn, TypedDict, Union
 
-API_VERSION = "0.2.0"
+API_VERSION = "0.3.0"
 
 
 class _AgentCapabilitiesRequired(TypedDict):
@@ -1483,11 +1483,14 @@ class _CreateProjectRequired(TypedDict):
 class CreateProject(_CreateProjectRequired, total=False):
     bitcoinTimeProof: "bool"
     commercialReference: "str"
+    decisionRule: "Literal[\"LEAD_ONLY\"]"
     externalReferences: "List[CreateProjectExternalReferencesItem]"
     externalSigning: "DeliverySigningPolicy"
     historyReference: "CreateProjectHistoryReference"
     jurisdictionProfile: "CreateProjectJurisdictionProfile"
     languageVersions: "CreateProjectLanguageVersions"
+    obligations: "List[CreateProjectObligationsItem]"
+    parties: "List[CreateProjectPartiesItem]"
     partyExt: "CreateProjectPartyExt"
     partyRequirements: "AgreementPartyRequirements"
     publicRegistration: "Literal[True]"
@@ -1524,6 +1527,27 @@ class CreateProjectLanguageVersions(TypedDict):
     versions: "List[CreateProjectLanguageVersionsVersionsItem]"
 
 
+class _CreateProjectObligationsItemRequired(TypedDict):
+    criteria: "List[str]"
+    id: "str"
+
+class CreateProjectObligationsItem(_CreateProjectObligationsItemRequired, total=False):
+    deliveredBy: "List[str]"
+    dueAt: "str"
+    notBefore: "str"
+    recurrence: "CreateProjectObligationsItemRecurrence"
+    reviewBy: "str"
+
+
+class _CreateProjectPartiesItemRequired(TypedDict):
+    legalName: "str"
+    ref: "str"
+    side: "Literal[\"DELIVERING\", \"RECEIVING\", \"NEITHER\"]"
+
+class CreateProjectPartiesItem(_CreateProjectPartiesItemRequired, total=False):
+    function: "Literal[\"MEMBER\", \"GUARANTOR\", \"END_CUSTOMER\"]"
+
+
 class CreateProjectPartyExt(TypedDict, total=False):
     buyer: "Dict[str, Any]"
     provider: "Dict[str, Any]"
@@ -1543,6 +1567,13 @@ class CreateProjectTemplateBinding(_CreateProjectTemplateBindingRequired, total=
 class CreateProjectLanguageVersionsVersionsItem(TypedDict):
     digest: "str"
     language: "str"
+
+
+class CreateProjectObligationsItemRecurrence(TypedDict):
+    count: "int"
+    period: "Literal[\"P1W\", \"P2W\", \"P1M\", \"P3M\", \"P6M\", \"P1Y\"]"
+    reviewDays: "int"
+    start: "str"
 
 
 class _CreateProjectTemplateBindingTemplateRequired(TypedDict):
@@ -2451,8 +2482,11 @@ class IssueRecordCommand(TypedDict):
     input: "IssueRecord"
 
 
-class KnownIssue(TypedDict):
+class _KnownIssueRequired(TypedDict):
     dueDate: "str"
+
+class KnownIssue(_KnownIssueRequired, total=False):
+    responsibleParties: "List[str]"
     responsibleParty: "Literal[\"BUYER\", \"SUPPLIER\", \"BOTH\"]"
 
 
@@ -2961,11 +2995,14 @@ class _ProposalTermsRequired(TypedDict):
 class ProposalTerms(_ProposalTermsRequired, total=False):
     bitcoinTimeProof: "bool"
     commercialReference: "str"
+    decisionRule: "Literal[\"LEAD_ONLY\"]"
     externalReferences: "List[ProposalTermsExternalReferencesItem]"
     externalSigning: "DeliverySigningPolicy"
     historyReference: "ProposalTermsHistoryReference"
     jurisdictionProfile: "ProposalTermsJurisdictionProfile"
     languageVersions: "ProposalTermsLanguageVersions"
+    obligations: "List[ProposalTermsObligationsItem]"
+    parties: "List[ProposalTermsPartiesItem]"
     partyExt: "ProposalTermsPartyExt"
     partyRequirements: "AgreementPartyRequirements"
     publicRegistration: "Literal[True]"
@@ -3002,6 +3039,27 @@ class ProposalTermsLanguageVersions(TypedDict):
     versions: "List[ProposalTermsLanguageVersionsVersionsItem]"
 
 
+class _ProposalTermsObligationsItemRequired(TypedDict):
+    criteria: "List[str]"
+    id: "str"
+
+class ProposalTermsObligationsItem(_ProposalTermsObligationsItemRequired, total=False):
+    deliveredBy: "List[str]"
+    dueAt: "str"
+    notBefore: "str"
+    recurrence: "ProposalTermsObligationsItemRecurrence"
+    reviewBy: "str"
+
+
+class _ProposalTermsPartiesItemRequired(TypedDict):
+    legalName: "str"
+    ref: "str"
+    side: "Literal[\"DELIVERING\", \"RECEIVING\", \"NEITHER\"]"
+
+class ProposalTermsPartiesItem(_ProposalTermsPartiesItemRequired, total=False):
+    function: "Literal[\"MEMBER\", \"GUARANTOR\", \"END_CUSTOMER\"]"
+
+
 class ProposalTermsPartyExt(TypedDict, total=False):
     buyer: "Dict[str, Any]"
     provider: "Dict[str, Any]"
@@ -3021,6 +3079,13 @@ class ProposalTermsTemplateBinding(_ProposalTermsTemplateBindingRequired, total=
 class ProposalTermsLanguageVersionsVersionsItem(TypedDict):
     digest: "str"
     language: "str"
+
+
+class ProposalTermsObligationsItemRecurrence(TypedDict):
+    count: "int"
+    period: "Literal[\"P1W\", \"P2W\", \"P1M\", \"P3M\", \"P6M\", \"P1Y\"]"
+    reviewDays: "int"
+    start: "str"
 
 
 class _ProposalTermsTemplateBindingTemplateRequired(TypedDict):
@@ -3774,6 +3839,7 @@ class Review(_ReviewRequired, total=False):
     confirmationDigest: "str"
     ext: "Dict[str, Any]"
     nextAction: "Literal[\"PAYMENT_REVIEW\", \"NEXT_STEP\", \"WAIT_FOR_CORRECTION\", \"WAIT_FOR_EVIDENCE\", \"DO_NOT_PROCEED\"]"
+    obligation: "str"
     recordedNextStep: "Literal[\"PAYMENT_REVIEW\", \"NEXT_STEP\", \"WAIT_FOR_CORRECTION\", \"WAIT_FOR_EVIDENCE\", \"DO_NOT_PROCEED\"]"
     sealedEnvelope: "SealedEnvelope"
 
@@ -3905,6 +3971,7 @@ class _SubmitRequired(TypedDict):
 
 class Submit(_SubmitRequired, total=False):
     ext: "Dict[str, Any]"
+    obligation: "str"
     reusedFrom: "SubmitReusedFrom"
     sealedEnvelope: "SealedEnvelope"
 
