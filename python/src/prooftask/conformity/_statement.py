@@ -12,9 +12,10 @@ import json
 import os
 import re
 
-from ._json import InputError, decode_utf8, parse_text
+from . import _issuer_history
+from ._json import InputError, canonical_bytes, decode_utf8, parse_text
 from ._sessions import PRIVATE_CONTENT
-from .verifier import PACKAGE, Fail, KeyPolicy, REASONS, b64url_decode, verify_artifact, verify_record_jwt
+from .verifier import PACKAGE, Fail, KeyPolicy, REASONS, _fail, b64url_decode, canonical_time, verify_artifact, verify_record_jwt
 
 STATEMENT_LOCALES = ("en", "zh-CN", "ja", "ko", "ar", "es", "pt-BR")
 STATEMENT_SCHEMA = "prooftask.evidence-statement/v1"
@@ -736,10 +737,16 @@ def _invalid(code):
 
 
 def _resolved(artifact, trust):
+    # S15: the keys after the key-history log the policy carries, as the verifier used them.
+    trust = _issuer_history.apply(trust, _fail, canonical_time, b64url_decode)[0]
     if isinstance(artifact, str):
         presentation, full = artifact, False
+    elif is_object(artifact) and "payload" in artifact and "signatures" in artifact:
+        # S11: a partial presentation in the SD-JWT JSON serialization, fingerprinted in its canonical form.
+        presentation, full = canonical_bytes(artifact).decode("utf-8"), False
     elif is_object(artifact) and artifact.get("schema") == PACKAGE:
-        entry = next((f for f in items(artifact.get("files")) if g(f, "path") == "record.sd-jwt"), None)
+        # Either serialization (S11: a dual-signed record is record.sd-jwt.json).
+        entry = next((f for f in items(artifact.get("files")) if g(f, "path") in ("record.sd-jwt", "record.sd-jwt.json")), None)
         if entry is None:
             return None, None
         presentation, full = decode_utf8(b64url_decode(entry["data"])), True

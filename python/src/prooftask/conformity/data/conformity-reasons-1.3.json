@@ -254,7 +254,7 @@
         "es": "El índice de evidencia de anclaje del paquete está mal formado, por lo que no se estableció a partir de él ninguna hora independiente.",
         "pt-BR": "O índice de evidências de ancoragem do pacote está malformado, por isso nenhum horário independente foi estabelecido a partir dele."
       },
-      "since": "1.1"
+      "since": "1.2"
     },
     {
       "code": "ANCHOR_EVIDENCE_NOT_PRESENT",
@@ -269,7 +269,7 @@
         "es": "El paquete no contiene evidencia de hora confiable ni de Bitcoin, por lo que el momento en que existía el registro depende del propio reloj del emisor.",
         "pt-BR": "O pacote não traz evidência de tempo confiável nem do Bitcoin, por isso o momento em que o registro existia depende do próprio relógio do emissor."
       },
-      "since": "1.1"
+      "since": "1.2"
     },
     {
       "code": "ANCHOR_EVIDENCE_OMITTED",
@@ -284,7 +284,7 @@
         "es": "El servicio tiene más evidencia de anclaje de la que cabe en este paquete; el índice indica cuántos elementos se omitieron.",
         "pt-BR": "O serviço mantém mais evidências de ancoragem do que cabem neste pacote; o índice informa quantos itens ficaram de fora."
       },
-      "since": "1.1"
+      "since": "1.2"
     },
     {
       "code": "ANCHOR_SUBJECT_MISMATCH",
@@ -299,7 +299,7 @@
         "es": "La evidencia de anclaje menciona un registro diferente, por lo que no establece nada sobre este.",
         "pt-BR": "A evidência de ancoragem cita um registro diferente, por isso não estabelece nada sobre este."
       },
-      "since": "1.1"
+      "since": "1.2"
     },
     {
       "code": "ASSURANCE_REQUIREMENT_INVALID",
@@ -959,7 +959,7 @@
         "es": "La evidencia de anclaje en Bitcoin no se verificó con los puntos de control que tiene el verificador.",
         "pt-BR": "A evidência de ancoragem no Bitcoin não foi verificada em relação aos pontos de controle que o verificador possui."
       },
-      "since": "1.1"
+      "since": "1.2"
     },
     {
       "code": "BITCOIN_ANCHOR_PENDING",
@@ -974,7 +974,7 @@
         "es": "El anclaje en Bitcoin aún no está confirmado en los encabezados de bloque incluidos; vuelva a descargar el registro más tarde.",
         "pt-BR": "A ancoragem no Bitcoin ainda não está confirmada nos cabeçalhos de bloco incluídos; baixe o registro novamente mais tarde."
       },
-      "since": "1.1"
+      "since": "1.2"
     },
     {
       "code": "BITCOIN_CHECKPOINT_NOT_HELD",
@@ -989,7 +989,7 @@
         "es": "Los encabezados de Bitcoin enlazan con un punto de control que este verificador no tiene, por lo que el anclaje sigue pendiente; compruébelo con un verificador que tenga ese punto de control.",
         "pt-BR": "Os cabeçalhos do Bitcoin se ligam a um ponto de controle que este verificador não possui, por isso a ancoragem continua pendente; verifique-a com um verificador que tenha esse ponto de controle."
       },
-      "since": "1.1"
+      "since": "1.2"
     },
     {
       "code": "BITCOIN_POW_LINKED_NOT_FULL_NODE",
@@ -1004,7 +1004,7 @@
         "es": "El bloque de Bitcoin se comprobó mediante el enlace por prueba de trabajo con un punto de control que se tiene, no mediante un nodo completo.",
         "pt-BR": "O bloco do Bitcoin foi verificado pela ligação por prova de trabalho a um ponto de controle mantido, não por um nó completo."
       },
-      "since": "1.1"
+      "since": "1.2"
     },
     {
       "code": "BUSINESS_ACTOR_BINDING_INVALID",
@@ -3992,6 +3992,36 @@
       "since": "1.0"
     },
     {
+      "code": "ISSUER_HISTORY_FORK",
+      "category": "INVALID",
+      "verdictEffect": "INVALID",
+      "meaning": {
+        "en": "Two copies of the issuer key history supplied with the trusted keys disagree, so neither can be relied on.",
+        "zh-CN": "随受信任密钥提供的两份签发方密钥历史互相矛盾，因此两份都不能依赖。",
+        "ja": "信頼する鍵と一緒に提供された発行者の鍵履歴の2つの写しが食い違っているため、どちらにも依拠できません。",
+        "ko": "신뢰하는 키와 함께 제공된 발급자 키 이력의 두 사본이 서로 다르므로 어느 쪽도 신뢰할 수 없습니다.",
+        "ar": "تتعارض نسختان من سجل مفاتيح المُصدر المقدَّم مع المفاتيح الموثوقة، لذلك لا يمكن الاعتماد على أي منهما.",
+        "es": "Dos copias del historial de claves del emisor suministrado con las claves de confianza no coinciden, por lo que no puede confiarse en ninguna.",
+        "pt-BR": "Duas cópias do histórico de chaves do emissor fornecido com as chaves confiáveis divergem, então nenhuma delas pode ser considerada."
+      },
+      "since": "1.3"
+    },
+    {
+      "code": "ISSUER_HISTORY_INVALID",
+      "category": "INVALID",
+      "verdictEffect": "INVALID",
+      "meaning": {
+        "en": "The issuer key history supplied with the trusted keys could not be verified: an entry was changed, is out of order or is not signed by an authorized key, or it does not match the keys you pinned.",
+        "zh-CN": "随受信任密钥提供的签发方密钥历史无法核验：某个条目被更改、顺序不对或未由有权限的密钥签名，或与你固定的密钥不一致。",
+        "ja": "信頼する鍵と一緒に提供された発行者の鍵履歴を検証できません。項目が変更されている、順序が正しくない、権限のある鍵で署名されていない、または固定した鍵と一致しません。",
+        "ko": "신뢰하는 키와 함께 제공된 발급자 키 이력을 검증할 수 없습니다. 항목이 변경되었거나 순서가 맞지 않거나 권한 있는 키로 서명되지 않았거나, 고정한 키와 일치하지 않습니다.",
+        "ar": "تعذّر التحقق من سجل مفاتيح المُصدر المقدَّم مع المفاتيح الموثوقة: فإما أن أحد إدخالاته عُدّل أو جاء في غير ترتيبه أو لم يوقّعه مفتاح مخوَّل، أو أنه لا يطابق المفاتيح التي ثبّتّها.",
+        "es": "No se pudo verificar el historial de claves del emisor suministrado con las claves de confianza: una entrada se modificó, está fuera de orden o no la firmó una clave autorizada, o no coincide con las claves que usted fijó.",
+        "pt-BR": "Não foi possível verificar o histórico de chaves do emissor fornecido com as chaves confiáveis: uma entrada foi alterada, está fora de ordem ou não foi assinada por uma chave autorizada, ou não corresponde às chaves que você fixou."
+      },
+      "since": "1.3"
+    },
+    {
       "code": "ISSUER_IDENTIFIER_MISMATCH",
       "category": "INVALID",
       "verdictEffect": "INVALID",
@@ -4034,7 +4064,7 @@
         "es": "La clave de firma se revocó después, pero la hora independiente muestra que el registro existía antes de la primera exposición posible de la clave.",
         "pt-BR": "A chave de assinatura foi revogada depois, mas o horário independente mostra que o registro existia antes da primeira exposição possível da chave."
       },
-      "since": "1.1"
+      "since": "1.2"
     },
     {
       "code": "ISSUER_KEY_REVOKED_TIME_UNPROVEN",
@@ -4049,7 +4079,22 @@
         "es": "La clave de firma se revocó y ninguna hora independiente muestra que el registro existía antes de la primera exposición posible de la clave, por lo que no se puede determinar quién lo firmó.",
         "pt-BR": "A chave de assinatura foi revogada e nenhum horário independente mostra que o registro existia antes da primeira exposição possível da chave, por isso não é possível determinar quem o assinou."
       },
-      "since": "1.1"
+      "since": "1.2"
+    },
+    {
+      "code": "ISSUER_SIGNATURE_SET_MISMATCH",
+      "category": "INVALID",
+      "verdictEffect": "INVALID",
+      "meaning": {
+        "en": "The issuer signatures on this record do not match the set its signed header lists: a signature was removed, added or reordered.",
+        "zh-CN": "此记录上的签发方签名与其已签名标头所列的签名集合不一致：有签名被删除、添加或调换了顺序。",
+        "ja": "この記録の発行者署名が、署名済みヘッダーに記載された署名の組と一致しません。署名が削除、追加、または並べ替えられています。",
+        "ko": "이 기록의 발급자 서명이 서명된 헤더에 나열된 서명 집합과 일치하지 않습니다. 서명이 삭제, 추가되었거나 순서가 바뀌었습니다.",
+        "ar": "لا تطابق توقيعات المُصدر على هذا السجل المجموعة التي يذكرها رأسه الموقّع: فقد حُذف توقيع أو أُضيف أو تغيّر ترتيبه.",
+        "es": "Las firmas del emisor de este registro no coinciden con el conjunto que indica su encabezado firmado: se eliminó, se añadió o se reordenó una firma.",
+        "pt-BR": "As assinaturas do emissor deste registro não correspondem ao conjunto que o cabeçalho assinado lista: uma assinatura foi removida, adicionada ou reordenada."
+      },
+      "since": "1.3"
     },
     {
       "code": "JEP_07_BINDING_02_REQUIRED",
@@ -6494,7 +6539,7 @@
         "es": "Este archivo usa un formato retirado de ProofTask. Los formatos retirados nunca se vuelven a emitir y no se verifican; pida al emisor el registro como Conformity Package.",
         "pt-BR": "Este arquivo usa um formato descontinuado do ProofTask. Formatos descontinuados nunca são emitidos novamente e não são verificados; peça ao emissor o registro como Conformity Package."
       },
-      "since": "1.1"
+      "since": "1.2"
     },
     {
       "code": "REVIEW_STALE_OR_NOT_ALLOWED",
@@ -6629,7 +6674,7 @@
         "es": "Un sello de tiempo de firma de parte del paquete menciona una firma a la que este registro no hace referencia; no se cuenta. Agregue el archivo de pruebas del acuerdo y las claves de participante si la firma se hizo antes de la primera entrega.",
         "pt-BR": "Um carimbo de tempo de assinatura de parte no pacote cita uma assinatura à qual este registro não se refere; ele não é contado. Adicione o arquivo de provas do acordo e as chaves de participante se a assinatura foi feita antes da primeira entrega."
       },
-      "since": "1.1"
+      "since": "1.2"
     },
     {
       "code": "SIGNATURE_ANCHOR_PARTICIPANT_KEYS_REQUIRED",
@@ -6644,7 +6689,7 @@
         "es": "Los sellos de tiempo de las firmas de las partes coinciden con firmas del registro, pero quién las firmó depende solo del registro del emisor; agregue las claves de participante aprobadas para comprobar las firmas y cualquier plazo de firma.",
         "pt-BR": "Os carimbos de tempo das assinaturas das partes correspondem a assinaturas do registro, mas quem as assinou depende apenas do registro do emissor; adicione as chaves de participante aprovadas para verificar as assinaturas e qualquer prazo de assinatura."
       },
-      "since": "1.1"
+      "since": "1.2"
     },
     {
       "code": "SIGNATURE_TIME_ANCHOR_NOT_VERIFIED",
@@ -6659,7 +6704,7 @@
         "es": "Un token de hora confiable para una firma de parte del paquete no se verificó con las raíces de sellado de tiempo aprobadas.",
         "pt-BR": "Um token de tempo confiável para uma assinatura de parte no pacote não foi verificado em relação às raízes de carimbo de tempo aprovadas."
       },
-      "since": "1.1"
+      "since": "1.2"
     },
     {
       "code": "SIGNED_PUBLICATION_STATUS_ONLY_NOT_ORIGINAL_OUTCOME",
@@ -7244,7 +7289,7 @@
         "es": "Un token de hora confiable del paquete no se verificó con las raíces de sellado de tiempo aprobadas.",
         "pt-BR": "Um token de tempo confiável do pacote não foi verificado em relação às raízes de carimbo de tempo aprovadas."
       },
-      "since": "1.1"
+      "since": "1.2"
     },
     {
       "code": "TIME_ANCHOR_RENEWAL_NOT_VERIFIED",
@@ -7259,7 +7304,7 @@
         "es": "Una renovación del token de hora confiable no se verificó, por lo que no puede extender la vigencia del token; el token original se evalúa por sí solo.",
         "pt-BR": "Uma renovação do token de tempo confiável não foi verificada, por isso não pode estender a validade do token; o token original é avaliado por si só."
       },
-      "since": "1.1"
+      "since": "1.2"
     },
     {
       "code": "TIME_ANCHOR_REVOCATION_NOT_CHECKED",
@@ -7274,7 +7319,7 @@
         "es": "El token de hora confiable se verificó, pero ninguna lista de revocación emitida al menos un día después cubre sus certificados, por lo que no cuenta como hora independiente; vuelva a descargar el registro más tarde.",
         "pt-BR": "O token de tempo confiável foi verificado, mas nenhuma lista de revogação emitida pelo menos um dia depois cobre seus certificados, por isso ele não conta como horário independente; baixe o registro novamente mais tarde."
       },
-      "since": "1.1"
+      "since": "1.2"
     },
     {
       "code": "TRUST_SUPPLIED_BY_RELYING_PARTY",
@@ -7304,7 +7349,7 @@
         "es": "Un token de hora confiable se emitió bajo una política de TSA que el acuerdo no fijó, por lo que no cuenta.",
         "pt-BR": "Um token de tempo confiável foi emitido sob uma política de TSA que o acordo não fixou, por isso não conta."
       },
-      "since": "1.1"
+      "since": "1.2"
     },
     {
       "code": "TSTO_INTEGRITY_INVALID",

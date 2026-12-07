@@ -17,7 +17,7 @@ import os
 import re
 from datetime import date as _calendar_date, datetime, timedelta, timezone
 
-from . import _anchors, _ed25519, _modules, _party_signing
+from . import _anchors, _ed25519, _issuer_history, _modules, _p256, _party_signing
 from ._json import InputError, canonical, canonical_bytes, decode_utf8, is_integer, parse_bytes, parse_text, same
 
 RECORD_10 = "https://humanjudgment.org/ns/conformity-record/1.0"
@@ -52,8 +52,11 @@ def _data(name):
 # Reports use the current catalog (1.3); a record's limitations come from the catalog of its own version.
 # S34: the 1.3 catalog is structured; verifiers read reasons[].code.
 REASONS = frozenset(r["code"] for r in _data("conformity-reasons-1.3.json")["reasons"])
-LIMITATION_CATALOGS = {RECORD_10: frozenset(_data("conformity-reasons-1.1.json")["reasons"]), RECORD_11: frozenset(_data("conformity-reasons-1.1.json")["reasons"]),
-                       RECORD_12: frozenset(_data("conformity-reasons-1.2.json")["reasons"]), RECORD_13: REASONS}
+# Records 1.0 and 1.1 may list only the published 1.1 codes that Conformity 1.2 also registers. A Record 1.1 keeps the
+# Report 1.1 identifier; one that carries INDETERMINATE, anchors or a 1.2 reason is read against the 1.2 schema and catalog.
+_REASONS_12 = frozenset(_data("conformity-reasons-1.2.json")["reasons"])
+_LIMITATIONS_11 = frozenset(_data("conformity-reasons-1.1.json")["reasons"]) & _REASONS_12
+LIMITATION_CATALOGS = {RECORD_10: _LIMITATIONS_11, RECORD_11: _LIMITATIONS_11, RECORD_12: _REASONS_12, RECORD_13: REASONS}
 SCHEMAS = {RECORD_10: _data("conformity-record.schema.json"), RECORD_11: _data("conformity-record-1.1.schema.json"),
            RECORD_12: _data("conformity-record-1.2.schema.json"), RECORD_13: _data("conformity-record-1.3.schema.json"),
            STATUS: _data("conformity-status.schema.json"), SUMMARY: _data("conformity-summary.schema.json")}
@@ -200,8 +203,10 @@ class KeyPolicy:
         self.issuers = issuers
         self.weigh_revoked = weigh_revoked
         self.revoked_uses = []
+        # S11: what was done with each issuer signature of a JSON-serialized record (Report 1.3 `issuerSignatures`).
+        self.issuer_signatures = None
 
-    def key(self, origin, kid, at):
+    def key(self, origin, kid, at, alg="EdDSA"):
         issuer_did(origin)
         require_time(at)
         matching = [k for k in self.issuers.get(origin, []) if isinstance(k, dict) and k.get("id") == kid]
@@ -217,7 +222,8 @@ class KeyPolicy:
         else:
             demand(status in ("ACTIVE", "RETIRED") and (valid_from is None or at >= valid_from)
                    and (valid_until is None or at < valid_until), "ISSUER_KEY_NOT_VALID_AT_ISSUANCE")
-        raw = _ed25519.public_key_from_pem(k.get("publicKeyPem", "")) if isinstance(k.get("publicKeyPem"), str) else None
+        pem = k.get("publicKeyPem") if isinstance(k.get("publicKeyPem"), str) else None
+        raw = None if pem is None else _ed25519.public_key_from_pem(pem) if alg == "EdDSA" else _p256.public_key_from_pem(pem) if alg == "ES256" else None
         demand(raw is not None, "UNSUPPORTED_KEY_TYPE")
         return raw
 
@@ -234,6 +240,31 @@ def revoked_decision(uses, independent_time=None):
 
 # ---------- compact JWS ----------
 SIGNATURE_ALGORITHMS = ("EdDSA", "ES256", "ML-DSA-44", "ML-DSA-65")
+# The registered algorithms this verifier implements: Ed25519 and ECDSA P-256 with SHA-256 (RFC 7518 section 3.4).
+IMPLEMENTED_ALGORITHMS = ("EdDSA", "ES256")
+
+
+def verify_jws_signature(alg, public_key, signing_input, signature):
+    if len(signature) != 64:
+        return False
+    if alg == "EdDSA":
+        return _ed25519.verify(public_key, signing_input, signature)
+    return alg == "ES256" and _p256.verify(public_key, signing_input, signature)
+
+
+def _signature_set(value, count):
+    """S11: the issuer signature set every protected header of a current record lists (`sigs`), one {alg, kid} per signature."""
+    demand(isinstance(value, list) and len(value) == count
+           and all(isinstance(e, dict) and set(e) == {"alg", "kid"} and isinstance(e["alg"], str) and isinstance(e["kid"], str) for e in value)
+           and len({e["kid"] for e in value}) == count, "ISSUER_SIGNATURE_SET_MISMATCH")
+    return value
+
+
+def _claims_time(payload):
+    iat = payload.get("iat") if isinstance(payload, dict) else None
+    demand(isinstance(payload, dict) and isinstance(payload.get("iss"), str) and not isinstance(iat, bool)
+           and isinstance(iat, (int, float)) and is_integer(iat * 1000), "INVALID_JWT_CLAIMS")
+    return time_of_ms(int(iat * 1000))
 
 
 def verify_compact_jwt(token, keys, agile=False):
@@ -245,22 +276,89 @@ def verify_compact_jwt(token, keys, agile=False):
     demand(len(header_bytes) <= 4096, "LIMIT_EXCEEDED")
     header, payload = parse_bytes(header_bytes), parse_bytes(b64url_decode(parts[1]))
     record13 = agile and isinstance(payload, dict) and payload.get("schema") == RECORD_13
+    allowed = {"alg", "kid", "typ", "sigs"} if record13 else {"alg", "kid", "typ"}
     demand(isinstance(header, dict) and (header.get("alg") in SIGNATURE_ALGORITHMS if record13 else header.get("alg") == "EdDSA")
-           and isinstance(header.get("kid"), str) and set(header) <= {"alg", "kid", "typ"}, "UNSUPPORTED_JWT_HEADER")
-    iat = payload.get("iat") if isinstance(payload, dict) else None
-    demand(isinstance(payload, dict) and isinstance(payload.get("iss"), str) and not isinstance(iat, bool)
-           and isinstance(iat, (int, float)) and is_integer(iat * 1000), "INVALID_JWT_CLAIMS")
+           and isinstance(header.get("kid"), str) and set(header) <= allowed, "UNSUPPORTED_JWT_HEADER")
+    at = _claims_time(payload)
     if record13:
+        # A header listing more signatures than the one a compact JWS carries: the others were removed.
+        if "sigs" in header:
+            demand(_signature_set(header["sigs"], 1) == [{"alg": header["alg"], "kid": header["kid"]}], "ISSUER_SIGNATURE_SET_MISMATCH")
         matching = [k for k in keys.issuers.get(payload["iss"], []) if isinstance(k, dict) and k.get("id") == header["kid"]]
         if len(matching) == 1:
             demand(matching[0].get("alg", "EdDSA") == header["alg"], "UNTRUSTED_ISSUER_KEY")
-            demand(header["alg"] == "EdDSA", "SIGNATURE_ALGORITHM_UNSUPPORTED")
+            demand(header["alg"] in IMPLEMENTED_ALGORITHMS, "SIGNATURE_ALGORITHM_UNSUPPORTED")
     signature = b64url_decode(parts[2])
     demand(len(signature) == 64, "INVALID_SIGNATURE")
-    at = time_of_ms(int(iat * 1000))
-    public_key = keys.key(payload["iss"], header["kid"], at)
-    demand(_ed25519.verify(public_key, (parts[0] + "." + parts[1]).encode("ascii"), signature), "INVALID_SIGNATURE")
+    public_key = keys.key(payload["iss"], header["kid"], at, header["alg"])
+    demand(verify_jws_signature(header["alg"], public_key, (parts[0] + "." + parts[1]).encode("ascii"), signature), "INVALID_SIGNATURE")
     return header, payload
+
+
+def verify_general_jws(jws, keys):
+    """S11 dual signing (TypeScript: verifyGeneralJws): a current record in the JWS JSON general serialization with 1-4 issuer
+    signatures. Every protected header lists the same signature set; a signature under a trusted key whose algorithm this
+    verifier implements must verify; at least one must. Returns (headers, payload, results)."""
+    demand(isinstance(jws, dict) and set(jws) == {"payload", "signatures"} and isinstance(jws["payload"], str)
+           and isinstance(jws["signatures"], list) and 1 <= len(jws["signatures"]) <= 4, "INVALID_SD_JWT")
+    payload = parse_bytes(b64url_decode(jws["payload"]))
+    demand(isinstance(payload, dict) and payload.get("schema") == RECORD_13, "INVALID_SD_JWT")
+    at = _claims_time(payload)
+    headers = []
+    for s in jws["signatures"]:
+        demand(isinstance(s, dict) and isinstance(s.get("protected"), str) and isinstance(s.get("signature"), str)
+               and set(s) <= {"protected", "signature", "header"}, "INVALID_SD_JWT")
+        header_bytes = b64url_decode(s["protected"])
+        demand(len(header_bytes) <= 4096, "LIMIT_EXCEEDED")
+        header = parse_bytes(header_bytes)
+        demand(isinstance(header, dict) and header.get("alg") in SIGNATURE_ALGORITHMS and isinstance(header.get("kid"), str)
+               and set(header) <= {"alg", "kid", "typ", "sigs"}, "UNSUPPORTED_JWT_HEADER")
+        headers.append(header)
+    listed = _signature_set(headers[0].get("sigs"), len(headers))
+    for i, h in enumerate(headers):
+        demand(_signature_set(h.get("sigs"), len(headers)) == listed and listed[i] == {"alg": h["alg"], "kid": h["kid"]}, "ISSUER_SIGNATURE_SET_MISMATCH")
+    before, results, unrevoked = len(keys.revoked_uses), [], False
+    for s, h in zip(jws["signatures"], headers):
+        matching = [k for k in keys.issuers.get(payload["iss"], []) if isinstance(k, dict) and k.get("id") == h["kid"]]
+        if not matching:
+            results.append({"kid": h["kid"], "alg": h["alg"], "result": "KEY_NOT_TRUSTED"})
+            continue
+        demand(len(matching) == 1 and matching[0].get("alg", "EdDSA") == h["alg"], "UNTRUSTED_ISSUER_KEY")
+        if h["alg"] not in IMPLEMENTED_ALGORITHMS:
+            results.append({"kid": h["kid"], "alg": h["alg"], "result": "ALGORITHM_UNSUPPORTED"})
+            continue
+        signature = b64url_decode(s["signature"])
+        demand(len(signature) == 64, "INVALID_SIGNATURE")
+        public_key = keys.key(payload["iss"], h["kid"], at, h["alg"])
+        demand(verify_jws_signature(h["alg"], public_key, (s["protected"] + "." + jws["payload"]).encode("ascii"), signature), "INVALID_SIGNATURE")
+        unrevoked = unrevoked or matching[0].get("status") != "REVOKED"
+        results.append({"kid": h["kid"], "alg": h["alg"], "result": "VERIFIED"})
+    if not any(r["result"] == "VERIFIED" for r in results):
+        raise Fail("SIGNATURE_ALGORITHM_UNSUPPORTED" if any(r["result"] == "ALGORITHM_UNSUPPORTED" for r in results) else "UNTRUSTED_ISSUER_KEY")
+    # A signature under a key that is not REVOKED verified: a REVOKED key's other signature on the record is not weighed.
+    if unrevoked:
+        del keys.revoked_uses[before:]
+    return headers, payload, results
+
+
+def parse_presentation(presentation):
+    """A record presentation in either serialization: (jwt, disclosures, jws). `jwt` is the compact JWS of the first
+    signature, the anchored subject in both forms; `jws` is the JSON serialization or None for the compact form."""
+    if presentation.lstrip().startswith("{"):
+        jws = parse_text(presentation, 17 * 1024 * 1024)
+        demand(isinstance(jws, dict) and isinstance(jws.get("payload"), str) and isinstance(jws.get("signatures"), list) and jws["signatures"], "INVALID_SD_JWT")
+        first = jws["signatures"][0]
+        demand(isinstance(first, dict) and isinstance(first.get("protected"), str) and isinstance(first.get("signature"), str), "INVALID_SD_JWT")
+        header = first.get("header")
+        if header is not None or "header" in first:
+            demand(isinstance(header, dict) and list(header) == ["disclosures"] and isinstance(header["disclosures"], list)
+                   and all(isinstance(d, str) and d and "~" not in d for d in header["disclosures"]), "INVALID_SD_JWT")
+        demand(all(isinstance(s, dict) and "header" not in s for s in jws["signatures"][1:]), "INVALID_SD_JWT")
+        return first["protected"] + "." + jws["payload"] + "." + first["signature"], list(header["disclosures"]) if header else [], jws
+    parts = presentation.split("~")
+    jwt, disclosures = parts[0], parts[1:]
+    demand(len(parts) >= 2 and disclosures[-1] == "" and all(disclosures[:-1]), "INVALID_SD_JWT")
+    return jwt, disclosures[:-1], None
 
 
 # ---------- SD-JWT (RFC 9901 profile of conformity-record.md) ----------
@@ -973,12 +1071,13 @@ def critical_manifest(value, path=""):
 
 def verify_record_jwt(presentation, keys, full, handlers):
     """Authenticate the issuer-signed JWT, resolve disclosures and validate the visible or complete Record."""
-    parts = presentation.split("~")
-    jwt, disclosures = parts[0], parts[1:]
-    demand(len(parts) >= 2 and disclosures[-1] == "" and all(disclosures[:-1]), "INVALID_SD_JWT")
-    disclosures = disclosures[:-1]
-    header, payload = verify_compact_jwt(jwt, keys, True)
-    demand(header.get("typ") == "sd-jwt", "UNSUPPORTED_SD_JWT_TYPE")
+    jwt, disclosures, jws = parse_presentation(presentation)
+    if jws is not None:
+        headers, payload, keys.issuer_signatures = verify_general_jws(jws, keys)
+        demand(all(h.get("typ") == "sd-jwt" for h in headers), "UNSUPPORTED_SD_JWT_TYPE")
+    else:
+        header, payload = verify_compact_jwt(jwt, keys, True)
+        demand(header.get("typ") == "sd-jwt", "UNSUPPORTED_SD_JWT_TYPE")
     demand(payload.get("_sd_alg") == "sha-256", "UNSUPPORTED_SD_ALGORITHM")
     value, disclosed, total, missing = resolve_disclosures(payload, disclosures)
     demand(not (full and missing), "INCOMPLETE_DISCLOSURE_SET")
@@ -1427,6 +1526,7 @@ def delegations_member(record, verified):
                             for object_id, _, d in acts]}
 
 
+RECORD_FILES = {"record.sd-jwt": "application/sd-jwt", "record.sd-jwt.json": "application/sd-jwt+json"}
 PROJECTION_PATH = "projection/record.json"
 PROJECTION_NOTICE = "NON_NORMATIVE \u2014 verify record.sd-jwt"
 
@@ -1453,14 +1553,17 @@ def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessi
     for entry in package["files"]:
         demand(isinstance(entry, dict) and safe_path(entry.get("path")) and entry["path"] not in files, "PACKAGE_CONTENT_MISMATCH")
         files[entry["path"]] = entry
-    record_file = files.get("record.sd-jwt")
-    demand(record_file is not None, "PACKAGE_CONTENT_MISMATCH")
+    # A Package carries exactly one record file: the compact SD-JWT or (S11, dual-signed) the SD-JWT JSON serialization.
+    record_paths = [p for p in RECORD_FILES if p in files]
+    demand(len(record_paths) == 1, "PACKAGE_CONTENT_MISMATCH")
+    record_path = record_paths[0]
+    record_file = files[record_path]
     presentation = decode_utf8(_file_bytes(record_file))
     keys = KeyPolicy(trust, weigh_revoked=True)
     record, disclosed, total, closure = verify_record_jwt(presentation, keys, True, handlers)
     supplemented = record["schema"] in SUPPLEMENTED
     demand(supplemented or not keys.revoked_uses, "ISSUER_KEY_NOT_VALID_AT_ISSUANCE")
-    accepted = {"record.sd-jwt"}
+    accepted = {record_path}
 
     def check(commitment):
         entry = files.get(commitment["path"])
@@ -1469,7 +1572,8 @@ def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessi
         accepted.add(commitment["path"])
         return _file_bytes(entry)
 
-    demand(record_file.get("mediaType") == "application/sd-jwt" and "sha256:" + sha256_hex(_file_bytes(record_file)) == record_file.get("sha256"), "PACKAGE_CONTENT_MISMATCH")
+    demand(record_file.get("mediaType") == RECORD_FILES[record_path] and presentation.lstrip().startswith("{") == (record_path == "record.sd-jwt.json")
+           and "sha256:" + sha256_hex(_file_bytes(record_file)) == record_file.get("sha256"), "PACKAGE_CONTENT_MISMATCH")
     commitments = record["commitments"]
     tsto_bytes = check(commitments["tsto"])
     event_bytes = [check(c) for c in commitments["jepEvents"]]
@@ -1500,7 +1604,7 @@ def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessi
                 raise ValueError("invalid evidence digest")
             return data
 
-        anchors, anchor_reasons, paths, typed = _anchors.verify_anchors(presentation, record, events, read_evidence, anchor_trust)
+        anchors, anchor_reasons, paths, typed = _anchors.verify_anchors(parse_presentation(presentation)[0], record, events, read_evidence, anchor_trust)
         accepted.update(paths & files.keys())
     statements = reporter_statements(record, files)
     accepted.update(s["path"] for s in statements)
@@ -1545,6 +1649,8 @@ def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessi
         reasons.append("JEP_AUXILIARY_NOT_INTERPRETED")
     report = {"schema": REPORT_13 if typed else REPORTS[record["schema"]], "issuer": record["identity"]["issuer"], "status": status,
               "closure": closure, "disclosures": {"disclosed": disclosed, "total": total}}
+    if keys.issuer_signatures is not None:
+        report["issuerSignatures"] = keys.issuer_signatures
     if "limitations" in record:
         report["limitations"] = limitations
     if reporters:
@@ -1575,7 +1681,7 @@ def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessi
                 from ._private_content import opening_report
                 details["privateContent"] = opening_report(record, tsto, events, result_file)
             from ._registration import registration_report
-            checked = registration_report(record, presentation, result_file.get("registration"), "registration" in result_file,
+            checked = registration_report(record, parse_presentation(presentation)[0], result_file.get("registration"), "registration" in result_file,
                                           trust, anchor_trust)
             if checked is not None:
                 snapshot = record["extensions"].get("com.prooftask.snapshot")
@@ -1716,6 +1822,8 @@ def verify_presentation(presentation, trust, handlers):
     report = {"schema": REPORTS[record["schema"]], "issuer": record["identity"]["issuer"],
               "status": "INDETERMINATE" if status == "INDETERMINATE" else "PARTIAL_DISCLOSURE", "closure": "NOT_ESTABLISHED",
               "disclosures": {"disclosed": disclosed, "total": total}}
+    if keys.issuer_signatures is not None:
+        report["issuerSignatures"] = keys.issuer_signatures
     if "limitations" in record:
         report["limitations"] = limitations
     if reporters:
@@ -1840,6 +1948,31 @@ def verify_artifact(artifact, trust, checked_at=None, expected_status=None, hand
     """
     handlers = handlers or {}
     try:
+        # S15: a key-history log carried with the trust policy extends the pinned keys through signed rotations.
+        trust, history = _issuer_history.apply(trust, _fail, canonical_time, b64url_decode)
+    except (Fail, InputError) as error:
+        return _error_report(error.code)
+    report = _verify_artifact(artifact, trust, checked_at, expected_status, handlers, anchor_trust)
+    # Report 1.3 `issuerHistory`: never on an INVALID report or one under an earlier report version.
+    if history is not None and report.get("status") != "INVALID" and report.get("schema") == REPORT_13:
+        report = dict(report, issuerHistory=history)
+    return report
+
+
+def _fail(code):
+    raise Fail(code)
+
+
+def _error_report(code):
+    if code in (_modules.NEWER_THAN_VERIFIER, "ACCEPTANCE_TERMS_NOT_SUPPORTED", "SIGNATURE_ALGORITHM_UNSUPPORTED"):
+        # A neutral feature of a later revision: the artifact may be valid under a newer verifier.
+        return {"schema": REPORT_13, "status": "INDETERMINATE", "closure": "NOT_ESTABLISHED",
+                "disclosures": {"disclosed": 0, "total": 0}, "reasons": [code]}
+    return invalid_report(code)
+
+
+def _verify_artifact(artifact, trust, checked_at, expected_status, handlers, anchor_trust):
+    try:
         if isinstance(artifact, (bytes, bytearray)):
             text = decode_utf8(bytes(artifact))
             artifact = parse_text(text, 17 * 1024 * 1024) if text.lstrip().startswith("{") else text.strip()
@@ -1857,17 +1990,16 @@ def verify_artifact(artifact, trust, checked_at=None, expected_status=None, hand
         if schema == STATUS:
             demand(isinstance(expected_status, dict) and checked_at is not None, "STATUS_BINDING_AND_CLOCK_REQUIRED")
             return verify_status(artifact, trust, expected_status, checked_at, handlers)
+        if "payload" in artifact and "signatures" in artifact:
+            # S11: a presentation in the SD-JWT JSON serialization.
+            return verify_presentation(json.dumps(artifact), trust, handlers)
         if "presentation" in artifact or "sdJwt" in artifact:
             # A presentation is only the compact SD-JWT; an object carrying it is not a format of its own.
             demand(not (_leaks(artifact) or any(k in artifact for k in ("tsto", "jepEvents", "files"))), "PARTIAL_PRESENTATION_LEAKS_COMMITTED_CONTENT")
             raise Fail("INVALID_PARTIAL_PRESENTATION")
         raise Fail("UNSUPPORTED_CONFORMITY_ARTIFACT")
     except (Fail, InputError) as error:
-        if error.code in (_modules.NEWER_THAN_VERIFIER, "ACCEPTANCE_TERMS_NOT_SUPPORTED", "SIGNATURE_ALGORITHM_UNSUPPORTED"):
-            # A neutral feature of a later revision: the artifact may be valid under a newer verifier.
-            return {"schema": REPORT_13, "status": "INDETERMINATE", "closure": "NOT_ESTABLISHED",
-                    "disclosures": {"disclosed": 0, "total": 0}, "reasons": [error.code]}
-        return invalid_report(error.code)
+        return _error_report(error.code)
     except (KeyError, TypeError, AttributeError, IndexError, ValueError):
         # A member the checks above needed was missing or of the wrong type after the schema step.
         return invalid_report("INVALID_CONFORMITY_INPUT")
