@@ -2731,6 +2731,7 @@ class _NonDeliveryRecordListRequired(TypedDict):
     taskId: "str"
 
 class NonDeliveryRecordList(_NonDeliveryRecordListRequired, total=False):
+    coverage: "Literal[\"COVERED\", \"INCLUDED\", \"NO_CHARGE\", \"PAYER_CREDIT\", \"OWN_CREDIT\", \"CREDIT_REQUIRED\", \"PAYER_REQUIRED\"]"
     unavailableReason: "Literal[\"NON_DELIVERY_RECORD_DEADLINE_NOT_PASSED\", \"NON_DELIVERY_RECORD_DELIVERY_RECORDED\", \"NON_DELIVERY_RECORD_NOT_AVAILABLE\", \"NON_DELIVERY_RECORD_NOT_SUPPORTED\", \"NON_DELIVERY_RECORD_LIMIT_REACHED\", \"FORBIDDEN_NON_DELIVERY_RECORD_BUYER_ONLY\"]"
 
 
@@ -2746,6 +2747,13 @@ class NonDeliveryRecordSummary(TypedDict):
 
 class NonceRequest(TypedDict):
     nonce: "str"
+
+
+class PartyFinanceReference(TypedDict, total=False):
+    billingPeriod: "str"
+    invoiceNumber: "str"
+    milestone: "str"
+    purchaseOrder: "str"
 
 
 class PartyRequirements(TypedDict):
@@ -2859,13 +2867,14 @@ class _ProjectEventRequired(TypedDict):
     sequence: "int"
     state: "ProjectState"
     submissionId: "Union[str, None]"
-    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\"]"
+    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\"]"
 
 class ProjectEvent(_ProjectEventRequired, total=False):
     automation: "ProjectEventAutomation"
     check: "ProjectEventCheck"
     evidence: "ProjectEventEvidence"
     record: "ProjectEventRecord"
+    result: "ProjectEventResult"
 
 
 class ProjectEventAutomation(TypedDict):
@@ -2890,7 +2899,17 @@ class ProjectEventEvidence(TypedDict):
 class ProjectEventRecord(TypedDict):
     digest: "str"
     id: "str"
+    outcome: "Literal[\"ACCEPTED\", \"REJECTED\"]"
     packagePath: "str"
+
+
+class ProjectEventResult(TypedDict):
+    changedBy: "Literal[\"BUYER\", \"SUPPLIER\"]"
+    outcome: "Union[Literal[\"ACCEPTED\", \"REJECTED\"], None]"
+    previousState: "ProjectState"
+    state: "ProjectState"
+    statusAsOf: "str"
+    trigger: "str"
 
 
 class _ProjectExperienceRequired(TypedDict):
@@ -3761,6 +3780,7 @@ class _RecordIssuanceRequired(TypedDict):
 
 class RecordIssuance(_RecordIssuanceRequired, total=False):
     creditRequired: "CreditRequired"
+    outcome: "Union[Literal[\"ACCEPTED\", \"REJECTED\"], None]"
 
 
 RegistrationProof = Union["RegistrationProofOption1", "RegistrationProofOption2"]
@@ -3848,6 +3868,7 @@ class RelatedAgreementsOwnAgreement(TypedDict):
 class RelatedAgreementsOwnResultRecordOption1(TypedDict):
     digest: "str"
     id: "str"
+    outcome: "Literal[\"ACCEPTED\", \"REJECTED\"]"
 
 
 class _RelatedReferenceRequired(TypedDict):
@@ -6391,12 +6412,13 @@ class _VerifiedProjectEventRequired(TypedDict):
 
 class VerifiedProjectEvent(_VerifiedProjectEventRequired, total=False):
     currentNextAction: "NextAction"
-    financeReference: "FinanceReference"
+    financeReference: "PartyFinanceReference"
+    otherPartyReference: "PartyFinanceReference"
 
 
 class _WebhookCreateRequired(TypedDict):
     confirmed: "Literal[True]"
-    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\"]]"
+    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\"]]"
     expiresAt: "str"
     requestId: "str"
     target: "str"
@@ -6442,7 +6464,7 @@ WebhookList = List["WebhookSubscription"]
 
 class WebhookPreview(TypedDict):
     body: "Union[WebhookPreviewEnvelope, None]"
-    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\"]"
+    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\"]"
     projectId: "str"
     target: "str"
 
@@ -6460,14 +6482,16 @@ class _WebhookPreviewEnvelopeRequired(TypedDict):
     sequence: "int"
     state: "ProjectState"
     submissionId: "Union[str, None]"
-    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\"]"
+    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\"]"
 
 class WebhookPreviewEnvelope(_WebhookPreviewEnvelopeRequired, total=False):
     automation: "WebhookPreviewEnvelopeAutomation"
     check: "WebhookPreviewEnvelopeCheck"
     evidence: "WebhookPreviewEnvelopeEvidence"
-    financeReference: "FinanceReference"
+    financeReference: "PartyFinanceReference"
+    otherPartyReference: "PartyFinanceReference"
     record: "WebhookPreviewEnvelopeRecord"
+    result: "WebhookPreviewEnvelopeResult"
 
 
 class WebhookPreviewEnvelopeAutomation(TypedDict):
@@ -6492,11 +6516,21 @@ class WebhookPreviewEnvelopeEvidence(TypedDict):
 class WebhookPreviewEnvelopeRecord(TypedDict):
     digest: "str"
     id: "str"
+    outcome: "Literal[\"ACCEPTED\", \"REJECTED\"]"
     packagePath: "str"
 
 
+class WebhookPreviewEnvelopeResult(TypedDict):
+    changedBy: "Literal[\"BUYER\", \"SUPPLIER\"]"
+    outcome: "Union[Literal[\"ACCEPTED\", \"REJECTED\"], None]"
+    previousState: "ProjectState"
+    state: "ProjectState"
+    statusAsOf: "str"
+    trigger: "str"
+
+
 class WebhookPreviewRequest(TypedDict):
-    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\"]"
+    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\"]"
     projectId: "str"
     target: "str"
 
@@ -6529,7 +6563,7 @@ class WebhookResult(_WebhookResultRequired, total=False):
 
 class _WebhookSubscriptionRequired(TypedDict):
     createdAt: "str"
-    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\"]]"
+    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\"]]"
     expiresAt: "str"
     id: "str"
     projectIds: "List[str]"

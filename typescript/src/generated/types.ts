@@ -2098,6 +2098,7 @@ export type NoDecisionRecordSummary = {
 
 export type NonDeliveryRecordList = {
   canRequest: boolean;
+  coverage?: "COVERED" | "INCLUDED" | "NO_CHARGE" | "PAYER_CREDIT" | "OWN_CREDIT" | "CREDIT_REQUIRED" | "PAYER_REQUIRED";
   records: Array<NonDeliveryRecordSummary>;
   taskId: string;
   unavailableReason?: "NON_DELIVERY_RECORD_DEADLINE_NOT_PASSED" | "NON_DELIVERY_RECORD_DELIVERY_RECORDED" | "NON_DELIVERY_RECORD_NOT_AVAILABLE" | "NON_DELIVERY_RECORD_NOT_SUPPORTED" | "NON_DELIVERY_RECORD_LIMIT_REACHED" | "FORBIDDEN_NON_DELIVERY_RECORD_BUYER_ONLY";
@@ -2115,6 +2116,13 @@ export type NonDeliveryRecordSummary = {
 
 export type NonceRequest = {
   nonce: string;
+};
+
+export type PartyFinanceReference = {
+  billingPeriod?: string;
+  invoiceNumber?: string;
+  milestone?: string;
+  purchaseOrder?: string;
 };
 
 export type PartyRequirements = {
@@ -2234,14 +2242,23 @@ export type ProjectEvent = {
   record?: {
     digest: string;
     id: string;
+    outcome: "ACCEPTED" | "REJECTED";
     packagePath: string;
+  };
+  result?: {
+    changedBy: "BUYER" | "SUPPLIER";
+    outcome: ("ACCEPTED" | "REJECTED" | null);
+    previousState: ProjectState;
+    state: ProjectState;
+    statusAsOf: string;
+    trigger: string;
   };
   reviewId: (string | null);
   schema: "prooftask.project-event/v1";
   sequence: number;
   state: ProjectState;
   submissionId: (string | null);
-  type: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed";
+  type: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed";
 };
 
 export type ProjectExperience = {
@@ -2891,6 +2908,7 @@ export type RecordIssuance = {
   creditRequired?: CreditRequired;
   humanUrl: string;
   maxCredits: 1;
+  outcome?: ("ACCEPTED" | "REJECTED" | null);
   state: "NOT_READY" | "PENDING" | "ISSUED";
 };
 
@@ -2945,6 +2963,7 @@ export type RelatedAgreements = {
     resultRecord: ({
       digest: string;
       id: string;
+      outcome: "ACCEPTED" | "REJECTED";
     } | null);
   };
   taskId: string;
@@ -4816,14 +4835,15 @@ export type UpdateProposal = {
 export type VerifiedProjectEvent = {
   currentNextAction?: NextAction;
   event: ProjectEvent;
-  financeReference?: FinanceReference;
+  financeReference?: PartyFinanceReference;
+  otherPartyReference?: PartyFinanceReference;
   verified: true;
 };
 
 export type WebhookCreate = {
   confirmed: true;
   coversFutureProjects?: true;
-  eventTypes: Array<"agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed">;
+  eventTypes: Array<"agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed">;
   expiresAt: string;
   projectIds?: Array<string>;
   requestId: string;
@@ -4859,7 +4879,7 @@ export type WebhookList = Array<WebhookSubscription>;
 
 export type WebhookPreview = {
   body: (WebhookPreviewEnvelope | null);
-  eventType: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed";
+  eventType: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed";
   projectId: string;
   target: string;
 };
@@ -4884,26 +4904,36 @@ export type WebhookPreviewEnvelope = {
     change: "TIME_STAMP_COLLECTED" | "TIME_STAMP_RENEWED" | "BITCOIN_ATTESTED" | "BITCOIN_HEADERS_LINKED";
     recordDigest: string;
   };
-  financeReference?: FinanceReference;
+  financeReference?: PartyFinanceReference;
   headEventHash: string;
   id: string;
   occurredAt: string;
+  otherPartyReference?: PartyFinanceReference;
   projectId: string;
   record?: {
     digest: string;
     id: string;
+    outcome: "ACCEPTED" | "REJECTED";
     packagePath: string;
+  };
+  result?: {
+    changedBy: "BUYER" | "SUPPLIER";
+    outcome: ("ACCEPTED" | "REJECTED" | null);
+    previousState: ProjectState;
+    state: ProjectState;
+    statusAsOf: string;
+    trigger: string;
   };
   reviewId: (string | null);
   schema: "prooftask.project-event/v1";
   sequence: number;
   state: ProjectState;
   submissionId: (string | null);
-  type: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed";
+  type: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed";
 };
 
 export type WebhookPreviewRequest = {
-  eventType: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed";
+  eventType: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed";
   projectId: string;
   target: string;
 };
@@ -4935,7 +4965,7 @@ export type WebhookResult = {
 export type WebhookSubscription = {
   coversFutureProjects?: true;
   createdAt: string;
-  eventTypes: Array<"agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed">;
+  eventTypes: Array<"agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed">;
   expiresAt: string;
   financeReference?: FinanceReference;
   id: string;
