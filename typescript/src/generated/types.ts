@@ -213,6 +213,12 @@ export type AutomationJobStatus = {
   stale?: boolean;
   staleness?: (AutomationJobStaleness | null);
   submitted: boolean;
+  withdrawnDecisionsForSavedSubmission?: Array<{
+    action: string;
+    decidedAt: string;
+    reviewId: string;
+    withdrawnAt: string;
+  }>;
   workflowReference: string;
 };
 
@@ -2244,12 +2250,12 @@ export type ProjectEvent = {
   record?: {
     digest: string;
     id: string;
-    outcome: "ACCEPTED" | "REJECTED";
+    outcome: "ACCEPTED" | "REJECTED" | "TERMINATED";
     packagePath: string;
   };
   result?: {
     changedBy: "BUYER" | "SUPPLIER";
-    outcome: ("ACCEPTED" | "REJECTED" | null);
+    outcome: ("ACCEPTED" | "REJECTED" | "TERMINATED" | null);
     previousState: ProjectState;
     state: ProjectState;
     statusAsOf: string;
@@ -2911,7 +2917,7 @@ export type RecordIssuance = {
   creditRequired?: CreditRequired;
   humanUrl: string;
   maxCredits: 1;
-  outcome?: ("ACCEPTED" | "REJECTED" | null);
+  outcome?: ("ACCEPTED" | "REJECTED" | "TERMINATED" | null);
   state: "NOT_READY" | "PENDING" | "ISSUED";
 };
 
@@ -2966,7 +2972,7 @@ export type RelatedAgreements = {
     resultRecord: ({
       digest: string;
       id: string;
-      outcome: "ACCEPTED" | "REJECTED";
+      outcome: "ACCEPTED" | "REJECTED" | "TERMINATED";
     } | null);
   };
   taskId: string;
@@ -4946,12 +4952,12 @@ export type WebhookPreviewEnvelope = {
   record?: {
     digest: string;
     id: string;
-    outcome: "ACCEPTED" | "REJECTED";
+    outcome: "ACCEPTED" | "REJECTED" | "TERMINATED";
     packagePath: string;
   };
   result?: {
     changedBy: "BUYER" | "SUPPLIER";
-    outcome: ("ACCEPTED" | "REJECTED" | null);
+    outcome: ("ACCEPTED" | "REJECTED" | "TERMINATED" | null);
     previousState: ProjectState;
     state: ProjectState;
     statusAsOf: string;

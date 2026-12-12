@@ -260,6 +260,14 @@ class AutomationJobStatus(_AutomationJobStatusRequired, total=False):
     decisionDetail: "Union[AutomationDecisionDetail, None]"
     stale: "bool"
     staleness: "Union[AutomationJobStaleness, None]"
+    withdrawnDecisionsForSavedSubmission: "List[AutomationJobStatusWithdrawnDecisionsForSavedSubmissionItem]"
+
+
+class AutomationJobStatusWithdrawnDecisionsForSavedSubmissionItem(TypedDict):
+    action: "str"
+    decidedAt: "str"
+    reviewId: "str"
+    withdrawnAt: "str"
 
 
 class _BlockedActionRequired(TypedDict):
@@ -2901,13 +2909,13 @@ class ProjectEventEvidence(TypedDict):
 class ProjectEventRecord(TypedDict):
     digest: "str"
     id: "str"
-    outcome: "Literal[\"ACCEPTED\", \"REJECTED\"]"
+    outcome: "Literal[\"ACCEPTED\", \"REJECTED\", \"TERMINATED\"]"
     packagePath: "str"
 
 
 class ProjectEventResult(TypedDict):
     changedBy: "Literal[\"BUYER\", \"SUPPLIER\"]"
-    outcome: "Union[Literal[\"ACCEPTED\", \"REJECTED\"], None]"
+    outcome: "Union[Literal[\"ACCEPTED\", \"REJECTED\", \"TERMINATED\"], None]"
     previousState: "ProjectState"
     state: "ProjectState"
     statusAsOf: "str"
@@ -3783,7 +3791,7 @@ class _RecordIssuanceRequired(TypedDict):
 
 class RecordIssuance(_RecordIssuanceRequired, total=False):
     creditRequired: "CreditRequired"
-    outcome: "Union[Literal[\"ACCEPTED\", \"REJECTED\"], None]"
+    outcome: "Union[Literal[\"ACCEPTED\", \"REJECTED\", \"TERMINATED\"], None]"
 
 
 RegistrationProof = Union["RegistrationProofOption1", "RegistrationProofOption2"]
@@ -3871,7 +3879,7 @@ class RelatedAgreementsOwnAgreement(TypedDict):
 class RelatedAgreementsOwnResultRecordOption1(TypedDict):
     digest: "str"
     id: "str"
-    outcome: "Literal[\"ACCEPTED\", \"REJECTED\"]"
+    outcome: "Literal[\"ACCEPTED\", \"REJECTED\", \"TERMINATED\"]"
 
 
 class _RelatedReferenceRequired(TypedDict):
@@ -6554,13 +6562,13 @@ class WebhookPreviewEnvelopeEvidence(TypedDict):
 class WebhookPreviewEnvelopeRecord(TypedDict):
     digest: "str"
     id: "str"
-    outcome: "Literal[\"ACCEPTED\", \"REJECTED\"]"
+    outcome: "Literal[\"ACCEPTED\", \"REJECTED\", \"TERMINATED\"]"
     packagePath: "str"
 
 
 class WebhookPreviewEnvelopeResult(TypedDict):
     changedBy: "Literal[\"BUYER\", \"SUPPLIER\"]"
-    outcome: "Union[Literal[\"ACCEPTED\", \"REJECTED\"], None]"
+    outcome: "Union[Literal[\"ACCEPTED\", \"REJECTED\", \"TERMINATED\"], None]"
     previousState: "ProjectState"
     state: "ProjectState"
     statusAsOf: "str"
