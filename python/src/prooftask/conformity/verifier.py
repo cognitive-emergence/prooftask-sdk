@@ -17,7 +17,7 @@ import os
 import re
 from datetime import date as _calendar_date, datetime, timedelta, timezone
 
-from . import _anchors, _ed25519, _issuer_history, _modules, _p256, _participation, _party_signing, _standing
+from . import _anchors, _ed25519, _issuer_history, _modules, _p256, _participation, _party_signing, _references, _standing
 from ._json import InputError, canonical, canonical_bytes, decode_utf8, is_integer, parse_bytes, parse_text, same
 
 RECORD_10 = "https://humanjudgment.org/ns/conformity-record/1.0"
@@ -25,6 +25,9 @@ RECORD_11 = "https://humanjudgment.org/ns/conformity-record/1.1"
 RECORD_12 = "https://humanjudgment.org/ns/conformity-record/1.2"
 RECORD_13 = "https://humanjudgment.org/ns/conformity-record/1.3"
 SUPPLEMENTED = (RECORD_11, RECORD_12, RECORD_13)
+# S21 (conformity-sd-jwt-vc-profile-1.3.md): the JOSE typ of a record, and of its SD-JWT VC form with the credential type.
+RECORD_TYP, VC_RECORD_TYP = "sd-jwt", "dc+sd-jwt"
+RECORD_VCT = "https://humanjudgment.org/vct/conformity-record/1"
 PACKAGE = "https://humanjudgment.org/ns/conformity-package/1.0"
 SUMMARY = "https://humanjudgment.org/ns/conformity-summary/1.0"
 STATUS = "https://humanjudgment.org/ns/conformity-status/1.0"
@@ -869,6 +872,7 @@ def validate_record(record, handlers):
     check_reporters(record)
     _party_signing.check_signing_members(record, language_tag, demand)
     _standing.check_supersedes(record, demand)
+    _references.check_references(record, demand)
     demand(_URI.match(record["identity"]["resultId"]) is not None, "INVALID_RECORD_IDENTITY")
     issuer_did(record["identity"]["issuer"])
     demand(_PROFILE.match(record["profile"]) is not None or _URI.match(record["profile"]) is not None, "INVALID_PROFILE")
@@ -1156,10 +1160,13 @@ def verify_record_jwt(presentation, keys, full, handlers):
     jwt, disclosures, jws = parse_presentation(presentation)
     if jws is not None:
         headers, payload, keys.issuer_signatures = verify_general_jws(jws, keys)
-        demand(all(h.get("typ") == "sd-jwt" for h in headers), "UNSUPPORTED_SD_JWT_TYPE")
     else:
         header, payload = verify_compact_jwt(jwt, keys, True)
-        demand(header.get("typ") == "sd-jwt", "UNSUPPORTED_SD_JWT_TYPE")
+        headers = [header]
+    # S21: a current record may use the SD-JWT VC typ; every header of a JSON-serialized record names the same one.
+    typ = headers[0].get("typ")
+    demand(all(h.get("typ") == typ for h in headers)
+           and (typ == RECORD_TYP or (typ == VC_RECORD_TYP and isinstance(payload, dict) and payload.get("schema") == RECORD_13)), "UNSUPPORTED_SD_JWT_TYPE")
     demand(payload.get("_sd_alg") == "sha-256", "UNSUPPORTED_SD_ALGORITHM")
     value, disclosed, total, missing = resolve_disclosures(payload, disclosures)
     demand(not (full and missing), "INCOMPLETE_DISCLOSURE_SET")
@@ -1169,6 +1176,10 @@ def verify_record_jwt(presentation, keys, full, handlers):
     issued_ms = epoch_ms(issuance.get("issuedAt"))
     demand(value.get("schema") in (RECORD_10,) + SUPPLEMENTED and issued_ms is not None and value["iat"] == issued_ms / 1000
            and not isinstance(value.get("disclosureCount"), bool) and value.get("disclosureCount") == total, "RECORD_ENVELOPE_MISMATCH")
+    # S21: `vct` and `sub` exactly in the SD-JWT VC form (typ dc+sd-jwt, current records only); `sub` names the record.
+    vc_form = typ == VC_RECORD_TYP
+    demand(not (vc_form and "vct" in value and value["vct"] != RECORD_VCT), "UNSUPPORTED_SD_JWT_TYPE")
+    demand(vc_form == ("vct" in value) and vc_form == ("sub" in value) and (not vc_form or value["sub"] == identity.get("resultId")), "RECORD_ENVELOPE_MISMATCH")
     _modules.check_declared(value, value.get("schema") == RECORD_13, demand)
     manifest = value.get("criticalManifest")
     demand(isinstance(manifest, list) and all(isinstance(m, dict) and isinstance(m.get("path"), str) and isinstance(m.get("keys"), list) for m in manifest), "CRITICAL_MANIFEST_INVALID")
@@ -1177,10 +1188,11 @@ def verify_record_jwt(presentation, keys, full, handlers):
             demand(isinstance(name, str), "UNSUPPORTED_CRITICAL_EXTENSION")
             error = _modules.critical_extension_error(value.get("schema") == RECORD_13, name, name in handlers)
             demand(error is None, error)
-    record = {k: v for k, v in value.items() if k not in ("iss", "iat", "disclosureCount", "criticalManifest")}
+    record = {k: v for k, v in value.items() if k not in ("iss", "iat", "vct", "sub", "disclosureCount", "criticalManifest")}
     check_schema(record, PARTIAL_SCHEMAS[record["schema"]])
     _modules.check_members(record, record["schema"] == RECORD_13, demand)
     _standing.check_supersedes(record, demand)
+    _references.check_references(record, demand)
     require_time(record["issuance"]["issuedAt"])
     for row in record["agreements"] + record["deliveries"] + record["decisions"] + record["history"]:
         require_time(row["recordedAt"])
@@ -1725,7 +1737,8 @@ def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessi
     status, key_reasons = revoked_decision(uses, anchors["earliestIndependentTime"] if anchors else None)
     limitations = check_limitations(record)
     reporters = check_reporters(record)
-    reasons = _unique(["ACTOR_ATTRIBUTION_RECORDER_ASSERTION"] + limitations)
+    location, location_reasons = _references.data_location_report(record) if record["schema"] == RECORD_13 else ({}, [])
+    reasons = _unique(["ACTOR_ATTRIBUTION_RECORDER_ASSERTION"] + limitations + location_reasons)
     if pending:
         reasons.append("DECISION_PARTY_MISSING")
     if any(h["kind"] not in KNOWN_KINDS for h in record["history"]):
@@ -1749,6 +1762,7 @@ def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessi
     report.update(credentials_with_material(record, material[1] if material is not None else None))
     report.update(_party_signing.regions_report(record, lambda ref: region_documents.get(ref["digest"])))
     report.update(record_statement_members(record))
+    report.update(location)
     if pending:
         report["pendingDecisions"] = pending
     if statements:
@@ -1928,8 +1942,10 @@ def verify_presentation(presentation, trust, handlers):
     report.update(_party_signing.credentials_report(record))
     report.update(_party_signing.regions_report(record, lambda ref: None))
     report.update(record_statement_members(record))
+    location, location_reasons = _references.data_location_report(record) if record["schema"] == RECORD_13 else ({}, [])
+    report.update(location)
     report.update(operation_attributions(record, False))
-    report["reasons"] = _unique(["PARTIAL_DISCLOSURE", "JEP_ORIGIN_EVIDENCE_NOT_INCLUDED", "ACTOR_ATTRIBUTION_RECORDER_ASSERTION"] + limitations + key_reasons)
+    report["reasons"] = _unique(["PARTIAL_DISCLOSURE", "JEP_ORIGIN_EVIDENCE_NOT_INCLUDED", "ACTOR_ATTRIBUTION_RECORDER_ASSERTION"] + limitations + location_reasons + key_reasons)
     report["commitments"] = record["commitments"]
     return report
 
@@ -2025,7 +2041,8 @@ def invalid_report(code):
             "reasons": [code if code in REASONS else "INVALID_CONFORMITY_INPUT"]}
 
 
-def verify_artifact(artifact, trust, checked_at=None, expected_status=None, handlers=None, anchor_trust=None, status_log=None, status_list=None):
+def verify_artifact(artifact, trust, checked_at=None, expected_status=None, handlers=None, anchor_trust=None, status_log=None, status_list=None,
+                    referenced=None):
     """Verify a Conformity artifact offline and return the verification report (a dict).
 
     `artifact`: bytes as received (a Package, Status or Summary JSON document, or a compact SD-JWT presentation),
@@ -2036,6 +2053,8 @@ def verify_artifact(artifact, trust, checked_at=None, expected_status=None, hand
     `anchor_trust` optionally replaces the bundled TSA roots and Bitcoin checkpoints with caller-held trust.
     `status_log` (the issuer's status log, or a list of mirror copies) or `status_list` (a Token Status List JWT) adds the
     record's standing after issuance (`standing`); a superseded record keeps its verdict.
+    `referenced` (a list of referenced records: Packages or presentations) reports each typed reference of the record
+    (`references`): verified, not supplied or mismatched. A reference never changes the verdict.
     """
     handlers = handlers or {}
     try:
@@ -2047,6 +2066,19 @@ def verify_artifact(artifact, trust, checked_at=None, expected_status=None, hand
     # Report 1.3 `issuerHistory`: never on an INVALID report or one under an earlier report version.
     if history is not None and report.get("status") != "INVALID" and report.get("schema") == REPORT_13:
         report = dict(report, issuerHistory=history)
+    # S41 Report 1.3 `references`: every reference of a record that is not INVALID; supplied records are matched by digest or id.
+    references = _artifact_references(artifact) if report.get("status") != "INVALID" and report.get("schema") == REPORT_13 else None
+    if references:
+        supplied = []
+        for item in referenced or []:
+            verdict = _verify_artifact(item, trust, checked_at, expected_status, handlers, anchor_trust).get("status")
+            presentation = _presentation_of(item)
+            facts = None if presentation is None else _references.supplied_record(presentation, verdict, parse_presentation, b64url_decode,
+                                                                                    parse_bytes, resolve_disclosures)
+            if facts is not None:
+                supplied.append(facts)
+        entries, added = _references.reference_report(references, supplied)
+        report = dict(report, references=entries, reasons=report["reasons"] + [r for r in added if r not in report["reasons"]])
     # S45/S19 Report 1.3 `standing`: only when a status log or list was supplied; the signature verdict never changes.
     sources = {k: v for k, v in (("statusLog", status_log), ("statusList", status_list)) if v is not None}
     if sources and report.get("status") != "INVALID" and report.get("schema") == REPORT_13:
@@ -2059,6 +2091,39 @@ def verify_artifact(artifact, trust, checked_at=None, expected_status=None, hand
             if undetermined:
                 report["status"] = "INDETERMINATE"
     return report
+
+
+def _presentation_of(artifact):
+    """The record presentation inside a Package, a JSON-serialized presentation or a compact presentation, or None."""
+    try:
+        if isinstance(artifact, (bytes, bytearray)):
+            artifact = decode_utf8(bytes(artifact))
+        if isinstance(artifact, str) and artifact.lstrip().startswith("{"):
+            artifact = parse_text(artifact, 17 * 1024 * 1024)
+        if isinstance(artifact, dict) and isinstance(artifact.get("files"), list):
+            file = next((f for f in artifact["files"] if isinstance(f, dict) and f.get("path") in RECORD_FILES), None)
+            return decode_utf8(b64url_decode(file["data"])) if file is not None and isinstance(file.get("data"), str) else None
+        if isinstance(artifact, dict) and "payload" in artifact and "signatures" in artifact:
+            return json.dumps(artifact)
+        if isinstance(artifact, str):
+            return artifact.strip()
+        return None
+    except (Fail, InputError, KeyError, TypeError, ValueError):
+        return None
+
+
+def _artifact_references(artifact):
+    """The always-visible references of the record inside an artifact (read after it was verified), or None."""
+    try:
+        presentation = _presentation_of(artifact)
+        if presentation is None:
+            return None
+        jwt, _, _ = parse_presentation(presentation)
+        payload = parse_bytes(b64url_decode(jwt.split(".")[1]))
+        references = payload.get("specification", {}).get("references")
+        return references if isinstance(references, list) and references else None
+    except (Fail, InputError, KeyError, TypeError, ValueError, AttributeError, IndexError):
+        return None
 
 
 def _standing_facts(artifact):

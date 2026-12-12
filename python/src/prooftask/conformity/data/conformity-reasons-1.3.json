@@ -1817,6 +1817,21 @@
       "since": "1.0"
     },
     {
+      "code": "DATA_LOCATION_STATED_MISMATCH",
+      "category": "LIMITATION",
+      "verdictEffect": "LIMITATION",
+      "meaning": {
+        "en": "The issuer stated that it keeps its copy of this record in a region outside the regions the agreement names for it. Both are statements; this verifier cannot check where data is kept.",
+        "zh-CN": "签发方声明其保存此记录副本的地区不在结果约定为其指定的地区之内。两者都是声明；此验证工具无法核实数据的实际保存位置。",
+        "ja": "発行者は、この記録の写しを結果合意が定める地域の外に保管していると表明しています。どちらも表明であり、この検証ツールはデータの保管場所を確認できません。",
+        "ko": "발급자는 이 기록의 사본을 결과 합의가 정한 지역 밖에 보관한다고 밝혔습니다. 둘 다 진술이며, 이 검증 도구는 데이터가 실제로 어디에 보관되는지 확인할 수 없습니다.",
+        "ar": "ذكرت الجهة المُصدرة أنها تحفظ نسختها من هذا السجل في منطقة خارج المناطق التي يحددها اتفاق النتيجة لها. كلاهما إفادة، ولا تستطيع أداة التحقق هذه التأكد من مكان حفظ البيانات.",
+        "es": "El emisor declaró que conserva su copia de este registro en una región fuera de las que indica el acuerdo de resultado. Ambas son declaraciones; este verificador no puede comprobar dónde se guardan los datos.",
+        "pt-BR": "O emissor declarou que mantém sua cópia deste registro em uma região fora das indicadas no acordo de resultado. Ambas são declarações; este verificador não pode conferir onde os dados são mantidos."
+      },
+      "since": "1.3"
+    },
+    {
       "code": "DATE_REQUEST_CLOSE_NOT_ALLOWED",
       "category": "INVALID",
       "verdictEffect": "INVALID",
@@ -3812,6 +3827,21 @@
       "since": "1.0"
     },
     {
+      "code": "INVALID_REFERENCES",
+      "category": "INVALID",
+      "verdictEffect": "INVALID",
+      "meaning": {
+        "en": "This record's references to other records are malformed: a reference id or a referenced item is stated twice, or a reference to an agreement names a part of a record, so the record is invalid.",
+        "zh-CN": "此记录对其他记录的引用格式有误：某个引用编号或被引用项重复出现，或对结果约定的引用指向了记录中的某一部分，因此此记录无效。",
+        "ja": "この記録の他の記録への参照の形式が正しくありません。参照IDまたは参照先が重複しているか、結果合意への参照が記録の一部を指しているため、この記録は無効です。",
+        "ko": "이 기록의 다른 기록에 대한 참조 형식이 올바르지 않습니다. 참조 ID나 참조 대상이 중복되었거나 결과 합의에 대한 참조가 기록의 일부를 가리키므로 이 기록은 유효하지 않습니다.",
+        "ar": "إحالات هذا السجل إلى سجلات أخرى غير صحيحة الصيغة: إذ يتكرر معرّف إحالة أو عنصر مُحال إليه، أو تشير إحالة إلى اتفاق نتيجة إلى جزء من سجل، لذا فهذا السجل غير صالح.",
+        "es": "Las referencias de este registro a otros registros están mal formadas: un identificador de referencia o un elemento referido aparece dos veces, o una referencia a un acuerdo señala una parte de un registro, por lo que el registro no es válido.",
+        "pt-BR": "As referências deste registro a outros registros estão malformadas: um identificador de referência ou um item referido aparece duas vezes, ou uma referência a um acordo aponta para uma parte de um registro, por isso o registro é inválido."
+      },
+      "since": "1.3"
+    },
+    {
       "code": "INVALID_REVIEWER_EMAIL",
       "category": "INVALID",
       "verdictEffect": "INVALID",
@@ -5475,6 +5505,21 @@
         "pt-BR": "Um horário registrado não é compatível com os outros horários registrados ou com o horário desta verificação."
       },
       "since": "1.0"
+    },
+    {
+      "code": "REFERENCED_RECORD_MISMATCH",
+      "category": "LIMITATION",
+      "verdictEffect": "LIMITATION",
+      "meaning": {
+        "en": "A record you supplied for one of this record's references has the referenced id but not the referenced content: its digest or issuer differs, or the cited part is not in it. This record itself is unaffected; do not rely on the supplied record as the referenced one.",
+        "zh-CN": "你为此记录的某个引用提供的记录编号相符，但内容不符：其摘要或签发方不同，或其中没有被引用的部分。此记录本身不受影响；请勿把所提供的记录当作被引用的记录。",
+        "ja": "この記録の参照のために提供された記録は、参照先のIDは一致しますが内容が一致しません。ダイジェストまたは発行者が異なるか、引用された部分が含まれていません。この記録自体には影響しませんが、提供された記録を参照先として依拠しないでください。",
+        "ko": "이 기록의 참조에 대해 제공한 기록은 참조 ID는 같지만 내용이 다릅니다. 다이제스트나 발급자가 다르거나 인용된 부분이 없습니다. 이 기록 자체에는 영향이 없지만, 제공한 기록을 참조된 기록으로 신뢰하지 마십시오.",
+        "ar": "السجل الذي قدّمته لإحدى إحالات هذا السجل يحمل معرّف العنصر المُحال إليه لكن ليس محتواه: إذ تختلف بصمته أو الجهة المُصدرة له، أو لا يتضمن الجزء المُستشهد به. لا يتأثر هذا السجل نفسه؛ فلا تعتمد على السجل المقدَّم على أنه السجل المُحال إليه.",
+        "es": "Un registro que usted aportó para una de las referencias de este registro tiene el identificador referido pero no el contenido referido: su huella o su emisor difieren, o no contiene la parte citada. Este registro no se ve afectado; no se base en el registro aportado como el referido.",
+        "pt-BR": "Um registro que você forneceu para uma das referências deste registro tem o identificador referido, mas não o conteúdo referido: seu resumo ou seu emissor diferem, ou ele não contém a parte citada. Este registro não é afetado; não se baseie no registro fornecido como o referido."
+      },
+      "since": "1.3"
     },
     {
       "code": "REJECTION_REASON_MISSING",

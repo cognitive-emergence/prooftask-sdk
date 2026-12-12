@@ -2,7 +2,7 @@
 # flake8: noqa
 from typing import Any, Dict, List, Literal, NoReturn, TypedDict, Union
 
-API_VERSION = "0.3.0"
+API_VERSION = "0.4.0"
 
 
 class _AgentBillingRequired(TypedDict):
@@ -1557,6 +1557,7 @@ class CreateProject(_CreateProjectRequired, total=False):
     partyExt: "CreateProjectPartyExt"
     partyRequirements: "AgreementPartyRequirements"
     publicRegistration: "Literal[True]"
+    recordLocation: "str"
     relatedReferences: "List[RelatedReference]"
     subjectRequirements: "SubjectRequirements"
     templateBinding: "CreateProjectTemplateBinding"
@@ -2581,6 +2582,7 @@ class LegalConfig(TypedDict):
     businessUse: "LegalConfigBusinessUse"
     documents: "Documents"
     issuerDeclaration: "Union[Dict[str, Any], None]"
+    recordLocations: "List[str]"
 
 
 class LegalConfigBusinessUse(TypedDict):
@@ -3117,6 +3119,7 @@ class ProposalTerms(_ProposalTermsRequired, total=False):
     partyExt: "ProposalTermsPartyExt"
     partyRequirements: "AgreementPartyRequirements"
     publicRegistration: "Literal[True]"
+    recordLocation: "str"
     relatedReferences: "List[RelatedReference]"
     subjectRequirements: "SubjectRequirements"
     templateBinding: "ProposalTermsTemplateBinding"
@@ -3873,12 +3876,12 @@ class RelatedAgreementsOwnResultRecordOption1(TypedDict):
 
 class _RelatedReferenceRequired(TypedDict):
     digest: "str"
+    id: "str"
     meaning: "Literal[\"DOWNSTREAM_OF\", \"CONSUMES_RESULT\", \"HISTORICAL_CONTEXT_ONLY\"]"
     schema: "Literal[\"prooftask.related-reference/v1\"]"
     subject: "Literal[\"AGREEMENT\", \"RESULT_RECORD\"]"
 
 class RelatedReference(_RelatedReferenceRequired, total=False):
-    id: "str"
     note: "str"
 
 

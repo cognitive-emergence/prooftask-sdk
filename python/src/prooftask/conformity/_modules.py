@@ -7,7 +7,8 @@ import re
 
 MODULE_NAMESPACE = "https://humanjudgment.org/ns/conformity-module/"
 MODULES = {name: MODULE_NAMESPACE + name + "/1" for name in
-           ("anchoring", "attribution", "delegation", "issues", "jurisdiction", "language", "obligations", "participation", "signing", "standing")}
+           ("anchoring", "attribution", "delegation", "issues", "jurisdiction", "language", "obligations", "participation", "references", "signing",
+            "standing")}
 KNOWN = frozenset(MODULES.values())
 MAX_MODULES = 16
 NEWER_THAN_VERIFIER = "RECORD_NEWER_THAN_VERIFIER"
@@ -69,6 +70,9 @@ def used_modules(record):
     # S42: obligations, the obligation each delivery and decision names, and the derived obligation states.
     if "obligations" in spec or "obligationStates" in r or "obligation" in _obj(r.get("nonDelivery")) or any("obligation" in o for o in objects):
         used.add(MODULES["obligations"])
+    # S41: typed references to other records and specifications.
+    if "references" in spec:
+        used.add(MODULES["references"])
     if "signingRequirements" in spec or any("partySignatures" in o for o in objects):
         used.add(MODULES["signing"])
     if "noDecision" in r or "nonDelivery" in r or "supersedes" in r or "withdrawals" in r or "status" in r or "terminationNotices" in r or "contests" in r or any("afterReviewDeadline" in o or "acceptedWithoutFileMatch" in o for o in _arr(r.get("decisions")) if isinstance(o, dict)) or "fileMatchBeforeAcceptance" in spec or any(code in STANDING_LIMITATIONS for code in _arr(r.get("limitations"))):

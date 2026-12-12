@@ -70,6 +70,8 @@ def check_signing_members(record, language_tag, _demand):
                     if issuer is not None:
                         chained = issuer["result"] == "CHAINS_TO_PUBLISHED_ISSUER"
                         _demand(chained == ("anchor" in issuer) and chained == ("reason" not in issuer), "INVALID_PARTY_CREDENTIAL")
+                    # A level is stated only with the format it belongs to (S22); any format value is accepted.
+                    _demand("profile" not in credential or "format" in credential, "INVALID_PARTY_CREDENTIAL")
                     ltv = credential.get("ltv")
                     # A failed long-term validation request says why; an applied or not-provided one has no reason.
                     if ltv is not None:
@@ -134,7 +136,11 @@ def credentials_report(record):
                 continue
             c = s["credential"]["trustListCheck"]
             entry = {"party": s["party"], "act": s["act"], "objectId": row["reference"]["id"], "evidenceRef": s["evidenceRef"],
-                     "scheme": s["credential"]["scheme"], "trustListResult": c["result"]}
+                     "scheme": s["credential"]["scheme"]}
+            for key in ("format", "profile"):
+                if key in s["credential"]:
+                    entry[key] = s["credential"][key]
+            entry["trustListResult"] = c["result"]
             if "reason" in c:
                 entry["reason"] = c["reason"]
             entry["checkedAt"] = c["checkedAt"]
@@ -233,4 +239,6 @@ def validation_material_named(s):
     out.extend(("CERTIFICATE", d) for d in t.get("fetchedIntermediates", []))
     if "anchor" in (c.get("issuerCheck") or {}):
         out.append(("CERTIFICATE", c["issuerCheck"]["anchor"]["sha256"]))
+    # S22: the checked certificate path, signer first.
+    out.extend(("CERTIFICATE", d) for d in c.get("certificatePath", []))
     return out
