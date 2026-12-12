@@ -3962,6 +3962,21 @@
       "since": "1.0"
     },
     {
+      "code": "INVALID_SUPERSEDES",
+      "category": "INVALID",
+      "verdictEffect": "INVALID",
+      "meaning": {
+        "en": "This record names the same earlier record more than once among the records it supersedes, so it is invalid.",
+        "zh-CN": "此记录在其取代的记录中多次列出同一份较早的记录，因此无效。",
+        "ja": "この記録は、置き換える記録の中で同じ以前の記録を複数回挙げているため、無効です。",
+        "ko": "이 기록은 대체하는 기록 목록에 같은 이전 기록을 두 번 이상 올렸으므로 유효하지 않습니다.",
+        "ar": "يذكر هذا السجل السجلَّ السابق نفسه أكثر من مرة بين السجلات التي يحلّ محلها، لذا فهو غير صالح.",
+        "es": "Este registro nombra más de una vez el mismo registro anterior entre los registros que reemplaza, por lo que no es válido.",
+        "pt-BR": "Este registro cita mais de uma vez o mesmo registro anterior entre os registros que substitui, por isso é inválido."
+      },
+      "since": "1.3"
+    },
+    {
       "code": "INVALID_TERMINATION_NOTICE",
       "category": "INVALID",
       "verdictEffect": "INVALID",
@@ -5312,6 +5327,36 @@
       "since": "1.0"
     },
     {
+      "code": "RECORD_CONFIRMATION_WITHDRAWN",
+      "category": "LIMITATION",
+      "verdictEffect": "LIMITATION",
+      "meaning": {
+        "en": "The issuer's status log shows that the decision this record states was withdrawn after the record was issued. The record is still validly signed; do not rely on that decision.",
+        "zh-CN": "签发方的状态日志显示，此记录所载的决定在记录签发后已被撤回。此记录的签名仍然有效；请勿依赖该决定。",
+        "ja": "発行者のステータスログによると、この記録が示す判断は記録の発行後に撤回されました。記録の署名は引き続き有効ですが、その判断に依拠しないでください。",
+        "ko": "발급자의 상태 로그에 따르면 이 기록에 담긴 결정은 기록 발급 후 철회되었습니다. 기록의 서명은 여전히 유효하지만 그 결정에 의존하지 마십시오.",
+        "ar": "يُظهر سجل الحالة لدى الجهة المُصدرة أن القرار الوارد في هذا السجل سُحب بعد إصداره. لا يزال توقيع السجل صالحًا؛ لا تعتمد على ذلك القرار.",
+        "es": "El historial de estado del emisor muestra que la decisión que indica este registro se retiró después de emitirse el registro. El registro sigue firmado válidamente; no se base en esa decisión.",
+        "pt-BR": "O histórico de status do emissor mostra que a decisão informada neste registro foi retirada depois que o registro foi emitido. O registro continua com assinatura válida; não se baseie nessa decisão."
+      },
+      "since": "1.3"
+    },
+    {
+      "code": "RECORD_CONTESTED",
+      "category": "LIMITATION",
+      "verdictEffect": "LIMITATION",
+      "meaning": {
+        "en": "The issuer's status shows that a party raised a concern about this record's decision that is still open. The concern is that party's statement; nothing was adjudicated.",
+        "zh-CN": "签发方的状态显示，有一方对此记录所载的决定提出了异议，该异议仍未关闭。异议是该方的陈述，未经任何裁决。",
+        "ja": "発行者のステータスによると、当事者がこの記録の判断に異議を申し立てており、その異議はまだ解決されていません。異議はその当事者の主張であり、何も裁定されていません。",
+        "ko": "발급자의 상태에 따르면 한 당사자가 이 기록의 결정에 이의를 제기했으며 그 이의는 아직 종결되지 않았습니다. 이의는 그 당사자의 진술이며 아무것도 판정되지 않았습니다.",
+        "ar": "تُظهر حالة الجهة المُصدرة أن أحد الأطراف أثار اعتراضًا على قرار هذا السجل لا يزال مفتوحًا. الاعتراض بيانٌ من ذلك الطرف، ولم يُفصل في شيء.",
+        "es": "El estado del emisor muestra que una parte planteó una objeción sobre la decisión de este registro que sigue abierta. La objeción es una declaración de esa parte; no se resolvió nada.",
+        "pt-BR": "O status do emissor mostra que uma parte levantou uma objeção sobre a decisão deste registro que continua aberta. A objeção é uma declaração dessa parte; nada foi decidido sobre ela."
+      },
+      "since": "1.3"
+    },
+    {
       "code": "RECORD_ENVELOPE_MISMATCH",
       "category": "INVALID",
       "verdictEffect": "INVALID",
@@ -5338,6 +5383,21 @@
         "ar": "يستخدم هذا السجل ميزة في الاتفاق لا تعرفها أداة التحقق هذه، لذلك لا يمكن التحقق منه هنا. نزّل أداة التحقق الحالية من prooftask.com/developers/verify-conformity.mjs (أو افتح مدقق السجلات) وتحقق مرة أخرى.",
         "es": "Este registro usa una función del acuerdo que este verificador no conoce, por lo que no puede comprobarse aquí. Descargue el verificador actual en prooftask.com/developers/verify-conformity.mjs (o abra el comprobador de registros) y vuelva a comprobarlo.",
         "pt-BR": "Este registro usa um recurso do acordo que este verificador não conhece, então não pode ser verificado aqui. Baixe o verificador atual em prooftask.com/developers/verify-conformity.mjs (ou abra o verificador de registros) e verifique de novo."
+      },
+      "since": "1.3"
+    },
+    {
+      "code": "RECORD_NOT_CURRENT",
+      "category": "LIMITATION",
+      "verdictEffect": "LIMITATION",
+      "meaning": {
+        "en": "The issuer's status list marks this record as no longer current: a later record superseded it or its decision was withdrawn. It is still validly signed; the issuer's status log says which.",
+        "zh-CN": "签发方的状态列表将此记录标为不再是当前记录：它已被较新的记录取代，或其决定已被撤回。此记录的签名仍然有效；签发方的状态日志会说明是哪一种情况。",
+        "ja": "発行者のステータスリストは、この記録を現在の記録ではないと示しています。後の記録に置き換えられたか、その判断が撤回されました。署名は引き続き有効です。どちらであるかは発行者のステータスログで確認できます。",
+        "ko": "발급자의 상태 목록은 이 기록을 더 이상 현재 기록이 아닌 것으로 표시합니다. 이후의 기록으로 대체되었거나 그 결정이 철회되었습니다. 서명은 여전히 유효하며, 어느 경우인지는 발급자의 상태 로그에서 확인할 수 있습니다.",
+        "ar": "تُشير قائمة الحالة لدى الجهة المُصدرة إلى أن هذا السجل لم يعد السجل الحالي: إما أن سجلًا لاحقًا حلّ محله أو أن قراره سُحب. لا يزال توقيعه صالحًا، ويبيّن سجل الحالة لدى الجهة المُصدرة أيّ الحالتين.",
+        "es": "La lista de estado del emisor marca este registro como no actual: un registro posterior lo reemplazó o su decisión se retiró. Sigue firmado válidamente; el historial de estado del emisor indica cuál de los dos.",
+        "pt-BR": "A lista de status do emissor marca este registro como não atual: um registro posterior o substituiu ou sua decisão foi retirada. A assinatura continua válida; o histórico de status do emissor informa qual dos dois."
       },
       "since": "1.3"
     },
@@ -5385,6 +5445,21 @@
         "pt-BR": "O histórico registrado viola uma regra deste formato de registro: o arquivo foi alterado ou gerado incorretamente. Não confie nele."
       },
       "since": "1.0"
+    },
+    {
+      "code": "RECORD_SUPERSEDED",
+      "category": "LIMITATION",
+      "verdictEffect": "LIMITATION",
+      "meaning": {
+        "en": "The issuer's status log shows that a later record supersedes this one. This record is still validly signed but no longer current: rely on the later record.",
+        "zh-CN": "签发方的状态日志显示，此记录已被一份较新的记录取代。此记录的签名仍然有效，但已不是当前记录：请以较新的记录为准。",
+        "ja": "発行者のステータスログによると、この記録は後の記録によって置き換えられています。この記録の署名は引き続き有効ですが、現在の記録ではありません。後の記録に依拠してください。",
+        "ko": "발급자의 상태 로그에 따르면 이 기록은 이후의 기록으로 대체되었습니다. 이 기록의 서명은 여전히 유효하지만 현재 기록은 아닙니다. 이후의 기록을 기준으로 삼으십시오.",
+        "ar": "يُظهر سجل الحالة لدى الجهة المُصدرة أن سجلًا لاحقًا حلّ محل هذا السجل. لا يزال توقيع هذا السجل صالحًا، لكنه لم يعد السجل الحالي: اعتمد على السجل اللاحق.",
+        "es": "El historial de estado del emisor muestra que un registro posterior reemplaza a este. Este registro sigue firmado válidamente, pero ya no es el actual: básese en el registro posterior.",
+        "pt-BR": "O histórico de status do emissor mostra que um registro posterior substitui este. Este registro continua com assinatura válida, mas não é mais o atual: baseie-se no registro posterior."
+      },
+      "since": "1.3"
     },
     {
       "code": "RECORD_TIME_INVALID",
@@ -6947,6 +7022,21 @@
       "since": "1.0"
     },
     {
+      "code": "STANDING_NOT_CHECKED",
+      "category": "NOTICE",
+      "verdictEffect": "NONE",
+      "meaning": {
+        "en": "The status log or status list you supplied does not cover this record: it is from another issuer, older than the record, or not the list the record names. Whether the record is still current was not checked.",
+        "zh-CN": "你提供的状态日志或状态列表不涵盖此记录：它来自其他签发方、早于此记录，或不是此记录指定的列表。未检查此记录是否仍是当前记录。",
+        "ja": "提供されたステータスログまたはステータスリストはこの記録を対象としていません。別の発行者のもの、この記録より古いもの、またはこの記録が指定するリストではありません。この記録が現在のものかどうかは確認されていません。",
+        "ko": "제공한 상태 로그 또는 상태 목록은 이 기록을 다루지 않습니다. 다른 발급자의 것이거나 이 기록보다 오래되었거나 이 기록이 지정한 목록이 아닙니다. 이 기록이 여전히 현재 기록인지는 확인하지 않았습니다.",
+        "ar": "سجل الحالة أو قائمة الحالة التي قدّمتها لا تشمل هذا السجل: فهي من جهة مُصدرة أخرى، أو أقدم من السجل، أو ليست القائمة التي يسمّيها السجل. لم يُتحقق مما إذا كان السجل لا يزال هو الحالي.",
+        "es": "El historial o la lista de estado que usted proporcionó no abarca este registro: es de otro emisor, es anterior al registro o no es la lista que el registro indica. No se comprobó si el registro sigue siendo el actual.",
+        "pt-BR": "O histórico ou a lista de status que você forneceu não abrange este registro: é de outro emissor, é anterior ao registro ou não é a lista que o registro indica. Não foi verificado se o registro ainda é o atual."
+      },
+      "since": "1.3"
+    },
+    {
       "code": "STATUS_BINDING_AND_CLOCK_REQUIRED",
       "category": "INVALID",
       "verdictEffect": "INVALID",
@@ -6975,6 +7065,66 @@
         "pt-BR": "A declaração de status expirou; o estado atual é desconhecido."
       },
       "since": "1.0"
+    },
+    {
+      "code": "STATUS_LIST_INVALID",
+      "category": "INDETERMINATE",
+      "verdictEffect": "INDETERMINATE",
+      "meaning": {
+        "en": "The status list you supplied could not be verified or read. Whether the record is still current cannot be determined.",
+        "zh-CN": "你提供的状态列表无法核验或读取。无法确定此记录是否仍是当前记录。",
+        "ja": "提供されたステータスリストを検証または読み取りできません。この記録が現在のものかどうかを判断できません。",
+        "ko": "제공한 상태 목록을 검증하거나 읽을 수 없습니다. 이 기록이 여전히 현재 기록인지 판단할 수 없습니다.",
+        "ar": "تعذّر التحقق من قائمة الحالة التي قدّمتها أو قراءتها. لا يمكن تحديد ما إذا كان السجل لا يزال هو الحالي.",
+        "es": "No se pudo verificar ni leer la lista de estado que usted proporcionó. No se puede determinar si el registro sigue siendo el actual.",
+        "pt-BR": "Não foi possível verificar nem ler a lista de status que você forneceu. Não é possível determinar se o registro ainda é o atual."
+      },
+      "since": "1.3"
+    },
+    {
+      "code": "STATUS_LOG_CONFLICT",
+      "category": "INDETERMINATE",
+      "verdictEffect": "INDETERMINATE",
+      "meaning": {
+        "en": "The status log contradicts itself or this record: for example, a record is superseded twice, or a record this one supersedes is not listed. Whether the record is still current cannot be determined.",
+        "zh-CN": "状态日志与自身或与此记录相矛盾：例如，某份记录被取代了两次，或此记录所取代的记录未列入日志。无法确定此记录是否仍是当前记录。",
+        "ja": "ステータスログが自身またはこの記録と矛盾しています。たとえば、ある記録が2回置き換えられている、またはこの記録が置き換える記録が掲載されていません。この記録が現在のものかどうかを判断できません。",
+        "ko": "상태 로그가 자체적으로 또는 이 기록과 모순됩니다. 예를 들어 어떤 기록이 두 번 대체되었거나 이 기록이 대체하는 기록이 로그에 없습니다. 이 기록이 여전히 현재 기록인지 판단할 수 없습니다.",
+        "ar": "يتناقض سجل الحالة مع نفسه أو مع هذا السجل: مثلًا، حلّ سجلٌ محلّ سجلٍ مرتين، أو لم يُدرج سجلٌ يحلّ هذا السجل محلّه. لا يمكن تحديد ما إذا كان السجل لا يزال هو الحالي.",
+        "es": "El historial de estado se contradice a sí mismo o contradice este registro: por ejemplo, un registro aparece reemplazado dos veces, o no figura un registro que este reemplaza. No se puede determinar si el registro sigue siendo el actual.",
+        "pt-BR": "O histórico de status contradiz a si mesmo ou este registro: por exemplo, um registro aparece substituído duas vezes, ou um registro que este substitui não está listado. Não é possível determinar se o registro ainda é o atual."
+      },
+      "since": "1.3"
+    },
+    {
+      "code": "STATUS_LOG_FORK",
+      "category": "INDETERMINATE",
+      "verdictEffect": "INDETERMINATE",
+      "meaning": {
+        "en": "Two copies of the status log you supplied disagree: an entry was removed or reordered. Whether the record is still current cannot be determined.",
+        "zh-CN": "你提供的两份状态日志互相矛盾：有条目被删除或调换了顺序。无法确定此记录是否仍是当前记录。",
+        "ja": "提供されたステータスログの2つの写しが食い違っています。項目が削除されたか、順序が入れ替えられています。この記録が現在のものかどうかを判断できません。",
+        "ko": "제공한 상태 로그의 두 사본이 서로 다릅니다. 항목이 삭제되었거나 순서가 바뀌었습니다. 이 기록이 여전히 현재 기록인지 판단할 수 없습니다.",
+        "ar": "تتعارض نسختان من سجل الحالة الذي قدّمته: حُذف أحد الإدخالات أو غُيّر ترتيبه. لا يمكن تحديد ما إذا كان السجل لا يزال هو الحالي.",
+        "es": "Dos copias del historial de estado que usted proporcionó no coinciden: se eliminó o se reordenó una entrada. No se puede determinar si el registro sigue siendo el actual.",
+        "pt-BR": "Duas cópias do histórico de status que você forneceu divergem: uma entrada foi removida ou reordenada. Não é possível determinar se o registro ainda é o atual."
+      },
+      "since": "1.3"
+    },
+    {
+      "code": "STATUS_LOG_INVALID",
+      "category": "INDETERMINATE",
+      "verdictEffect": "INDETERMINATE",
+      "meaning": {
+        "en": "The status log you supplied could not be verified: an entry was changed or is out of order, or its signed head does not match. Whether the record is still current cannot be determined.",
+        "zh-CN": "你提供的状态日志无法核验：某个条目被更改或顺序不对，或其签名的日志头不一致。无法确定此记录是否仍是当前记录。",
+        "ja": "提供されたステータスログを検証できません。項目が変更されているか順序が正しくない、または署名されたヘッドが一致しません。この記録が現在のものかどうかを判断できません。",
+        "ko": "제공한 상태 로그를 검증할 수 없습니다. 항목이 변경되었거나 순서가 맞지 않거나 서명된 헤드가 일치하지 않습니다. 이 기록이 여전히 현재 기록인지 판단할 수 없습니다.",
+        "ar": "تعذّر التحقق من سجل الحالة الذي قدّمته: عُدّل أحد إدخالاته أو جاء في غير ترتيبه، أو لا يطابق رأسُه الموقَّع. لا يمكن تحديد ما إذا كان السجل لا يزال هو الحالي.",
+        "es": "No se pudo verificar el historial de estado que usted proporcionó: una entrada se modificó o está fuera de orden, o su cabecera firmada no coincide. No se puede determinar si el registro sigue siendo el actual.",
+        "pt-BR": "Não foi possível verificar o histórico de status que você forneceu: uma entrada foi alterada ou está fora de ordem, ou o cabeçalho assinado não corresponde. Não é possível determinar se o registro ainda é o atual."
+      },
+      "since": "1.3"
     },
     {
       "code": "STATUS_NOT_YET_VALID",
@@ -7185,6 +7335,21 @@
         "pt-BR": "Um horário registrado não é compatível com os outros horários registrados ou com o horário desta verificação."
       },
       "since": "1.0"
+    },
+    {
+      "code": "SUPERSEDED_BY_ISSUER_CORRECTION",
+      "category": "LIMITATION",
+      "verdictEffect": "LIMITATION",
+      "meaning": {
+        "en": "The issuer's status log shows that a corrected record replaced this one after a recording error. This record is still validly signed, but do not rely on it: use the corrected record.",
+        "zh-CN": "签发方的状态日志显示，因记录有误，此记录已被一份更正后的记录取代。此记录的签名仍然有效，但请勿依赖它：请使用更正后的记录。",
+        "ja": "発行者のステータスログによると、記録の誤りのため、この記録は訂正後の記録に置き換えられました。この記録の署名は引き続き有効ですが、依拠しないでください。訂正後の記録を使用してください。",
+        "ko": "발급자의 상태 로그에 따르면 기록 오류로 인해 이 기록은 정정된 기록으로 대체되었습니다. 이 기록의 서명은 여전히 유효하지만 이 기록에 의존하지 마십시오. 정정된 기록을 사용하십시오.",
+        "ar": "يُظهر سجل الحالة لدى الجهة المُصدرة أن سجلًا مصحَّحًا حلّ محل هذا السجل بسبب خطأ في التسجيل. لا يزال توقيع هذا السجل صالحًا، لكن لا تعتمد عليه: استخدم السجل المصحَّح.",
+        "es": "El historial de estado del emisor muestra que un registro corregido reemplazó a este por un error de registro. Este registro sigue firmado válidamente, pero no se base en él: use el registro corregido.",
+        "pt-BR": "O histórico de status do emissor mostra que um registro corrigido substituiu este por causa de um erro de registro. Este registro continua com assinatura válida, mas não se baseie nele: use o registro corrigido."
+      },
+      "since": "1.3"
     },
     {
       "code": "SUPPLIED_MEASUREMENTS_NOT_INDEPENDENTLY_OBSERVED",

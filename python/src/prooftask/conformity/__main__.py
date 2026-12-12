@@ -5,7 +5,8 @@ Prints the verification report as JSON. Exit status: 0 verified or partial discl
 1 INVALID, 3 INDETERMINATE, 2 usage error.
 Use --sessions on a downloaded result record or full native Package for its private issuer-observed session timeline.
 Use --result-file to also verify public registration and optional private field openings. A separate --openings file overrides embedded openings.
-OPTIONS.json may supply independent "anchorTrust" for a Package. A Status statement requires
+OPTIONS.json may supply independent "anchorTrust" for a Package, and the issuer's "statusLog" or a "statusList" (Token Status
+List JWT) to report whether the record is still current. A Status statement requires
 "checkedAt" (canonical UTC) and "expectedStatus" {issuer, resultId, headDigest}. This is the verifier command contract of conformance/conformity-1.
 --statement prints the evidence statement (printable HTML) of a result record in LOCALE (en, zh-CN, ja, ko, ar, es, pt-BR);
 it is the same text the browser and command-line verifiers produce. OPTIONS.json may give "checkedAt" (default now).
@@ -90,7 +91,7 @@ def main(argv):
             return 3
         return 0
     report = verify_artifact(artifact, trust, checked_at=options.get("checkedAt"), expected_status=options.get("expectedStatus"),
-                             anchor_trust=options.get("anchorTrust"))
+                             anchor_trust=options.get("anchorTrust"), status_log=options.get("statusLog"), status_list=options.get("statusList"))
     sys.stdout.write(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     return {"INVALID": 1, "INDETERMINATE": 3}.get(report["status"], 0)
 

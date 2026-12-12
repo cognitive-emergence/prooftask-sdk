@@ -17,7 +17,7 @@ import os
 import re
 from datetime import date as _calendar_date, datetime, timedelta, timezone
 
-from . import _anchors, _ed25519, _issuer_history, _modules, _p256, _participation, _party_signing
+from . import _anchors, _ed25519, _issuer_history, _modules, _p256, _participation, _party_signing, _standing
 from ._json import InputError, canonical, canonical_bytes, decode_utf8, is_integer, parse_bytes, parse_text, same
 
 RECORD_10 = "https://humanjudgment.org/ns/conformity-record/1.0"
@@ -727,6 +727,10 @@ def check_issues(c, parties=None, rule=None):
 def record_statement_members(record):
     """The report members noDecision and knownIssues (TypeScript: recordStatementMembers), present only when the record carries them."""
     out = {}
+    supersedes = record.get("supersedes")
+    if supersedes is not None:
+        # S45: what the record states it supersedes.
+        out["supersedes"] = [{"id": s["id"], "digest": {"alg": s["digest"]["alg"], "value": s["digest"]["value"]}, "reason": s["reason"]} for s in supersedes]
     none = record.get("noDecision")
     if none is not None:
         out["noDecision"] = {"deliveryId": none["deliveryId"], "reviewDeadline": none["reviewDeadline"], "asOf": none["asOf"]}
@@ -742,6 +746,9 @@ def record_statement_members(record):
     if late:
         out["lateDecisions"] = [{"decisionId": d["reference"]["id"], "reviewDeadline": d["afterReviewDeadline"]["reviewDeadline"],
                                  "decidedAt": d["recordedAt"]} for d in late]
+    withdrawals = record.get("withdrawals")
+    if withdrawals is not None:
+        out["withdrawals"] = [{"decisionId": w["decisionId"], "recordedAt": w["recordedAt"]} for w in withdrawals]
     contests = record.get("contests")
     if contests is not None:
         out["contests"] = [{"id": c["id"], "by": c["by"], "decisionId": c["decisionId"], "recordedAt": c["recordedAt"], "closedAt": c["closedAt"]} for c in contests]
@@ -861,6 +868,7 @@ def validate_record(record, handlers):
     check_limitations(record)
     check_reporters(record)
     _party_signing.check_signing_members(record, language_tag, demand)
+    _standing.check_supersedes(record, demand)
     demand(_URI.match(record["identity"]["resultId"]) is not None, "INVALID_RECORD_IDENTITY")
     issuer_did(record["identity"]["issuer"])
     demand(_PROFILE.match(record["profile"]) is not None or _URI.match(record["profile"]) is not None, "INVALID_PROFILE")
@@ -989,14 +997,24 @@ def validate_record(record, handlers):
 
     state, delivery_id, decision_id, previous, last_at = "OPEN", None, None, None, ""
     seen, agreed, seen_objects = set(), set(), set()
-    for e in record["history"]:
+    # W4 (TypeScript: validateRecord): a namespaced step the record names as the withdrawal of the current decision ends the
+    # steps after that decision; the delivery awaits a decision again, and a later decision on it is current.
+    withdrawal_at = {w["eventDigest"]: w["decisionId"] for w in (record.get("withdrawals") or [])} if record["schema"] == RECORD_13 and not threaded else {}
+    decided_at, blocked_at = {}, None
+    for index, e in enumerate(record["history"]):
         require_time(e["recordedAt"])
         demand(e["id"] not in seen and e["eventDigest"] not in seen and e["recordedAt"] >= last_at and e["recordedAt"] <= issued_at
                and _REF.match(e["eventDigest"]) and e["previousDigest"] == previous, "HISTORY_CHAIN_INVALID")
         if e["kind"] not in KNOWN_KINDS:
             # Unknown unnamespaced events are errors; unknown namespaced events poison interpretation.
             demand(_URI.match(e["kind"]) is not None, "UNKNOWN_UNNAMESPACED_EVENT")
-            state = "INDETERMINATE"
+            withdrawn = withdrawal_at.get(e["eventDigest"])
+            if withdrawn is not None and withdrawn == decision_id and (blocked_at is None or blocked_at > decided_at[withdrawn]):
+                state, blocked_at = "REDECIDE", None
+            else:
+                state = "INDETERMINATE"
+                if blocked_at is None:
+                    blocked_at = index
         else:
             obj = objects.get(e["objectId"])
             demand(obj is not None and obj == (e["kind"], e["recordedAt"], e["eventDigest"]) and e["objectId"] not in seen_objects, "HISTORY_OBJECT_MISMATCH")
@@ -1013,14 +1031,17 @@ def validate_record(record, handlers):
                     demand(deliveries[e["objectId"]]["respondsToDecisionId"] == decision_id, "DELIVERY_RESPONSE_MISMATCH")
                     delivery_id, state = e["objectId"], "SUBMITTED"
                 elif e["kind"] == "EVALUATION":
-                    demand(state == "SUBMITTED" and decisions[e["objectId"]]["deliveryId"] == delivery_id, "EVALUATION_SEQUENCE_INVALID")
+                    demand(state in ("SUBMITTED", "REDECIDE") and decisions[e["objectId"]]["deliveryId"] == delivery_id, "EVALUATION_SEQUENCE_INVALID")
                 else:
                     d = decisions[e["objectId"]]
-                    demand(state == "SUBMITTED" and d["deliveryId"] == delivery_id, "DECISION_SEQUENCE_INVALID")
+                    demand(state in ("SUBMITTED", "REDECIDE") and d["deliveryId"] == delivery_id, "DECISION_SEQUENCE_INVALID")
                     decision_id, state = e["objectId"], NEXT_STATE[d["action"]]
+                    decided_at[decision_id] = index
         seen.add(e["id"])
         seen.add(e["eventDigest"])
         last_at, previous = e["recordedAt"], e["eventDigest"]
+    if state == "REDECIDE":
+        state = "INDETERMINATE"
     threads = _participation.threaded_history(record, rule, obligations, deliveries, decisions, demand) if threaded else None
     if threads is not None:
         state, delivery_id, decision_id = threads["state"], threads["deliveryId"], threads["decisionId"]
@@ -1075,7 +1096,26 @@ def validate_record(record, handlers):
         demand(len(contested) <= 1 and decided >= 0 and any(k not in KNOWN_KINDS for k in kinds[decided + 1:]), "INVALID_DECISION_STANDING")
     if record["schema"] == RECORD_13:
         check_contests(record, issued_at)
+        check_withdrawals(record)
     return state, state == "CONFORM" and (threads["agreed"] if threads is not None else len(agreed) == 2), threads["pending"] if threads is not None else []
+
+
+def check_withdrawals(record):
+    """W4 (TypeScript: checkWithdrawals): each withdrawal names a recorded decision once, at an issuer-namespaced step at or after
+    it; with the member present, DECISION_WITHDRAWN is listed exactly when the current decision is a withdrawn one."""
+    withdrawals = record.get("withdrawals")
+    if withdrawals is None:
+        return
+    steps = {h["eventDigest"]: h["recordedAt"] for h in record["history"] if h["kind"] not in KNOWN_KINDS}
+    ids, digests = set(), set()
+    for w in withdrawals:
+        require_time(w["recordedAt"])
+        decision = next((d for d in record["decisions"] if d["reference"]["id"] == w["decisionId"] and d.get("purpose") != "EVALUATION"), None)
+        demand(decision is not None and w["decisionId"] not in ids and w["eventDigest"] not in digests and steps.get(w["eventDigest"]) == w["recordedAt"]
+               and w["recordedAt"] >= decision["recordedAt"], "INVALID_DECISION_STANDING")
+        ids.add(w["decisionId"])
+        digests.add(w["eventDigest"])
+    demand((DECISION_WITHDRAWN_LIMITATION in record.get("limitations", [])) == (record["current"]["decisionId"] in ids), "INVALID_DECISION_STANDING")
 
 
 def check_contests(record, issued_at):
@@ -1140,6 +1180,7 @@ def verify_record_jwt(presentation, keys, full, handlers):
     record = {k: v for k, v in value.items() if k not in ("iss", "iat", "disclosureCount", "criticalManifest")}
     check_schema(record, PARTIAL_SCHEMAS[record["schema"]])
     _modules.check_members(record, record["schema"] == RECORD_13, demand)
+    _standing.check_supersedes(record, demand)
     require_time(record["issuance"]["issuedAt"])
     for row in record["agreements"] + record["deliveries"] + record["decisions"] + record["history"]:
         require_time(row["recordedAt"])
@@ -1984,7 +2025,7 @@ def invalid_report(code):
             "reasons": [code if code in REASONS else "INVALID_CONFORMITY_INPUT"]}
 
 
-def verify_artifact(artifact, trust, checked_at=None, expected_status=None, handlers=None, anchor_trust=None):
+def verify_artifact(artifact, trust, checked_at=None, expected_status=None, handlers=None, anchor_trust=None, status_log=None, status_list=None):
     """Verify a Conformity artifact offline and return the verification report (a dict).
 
     `artifact`: bytes as received (a Package, Status or Summary JSON document, or a compact SD-JWT presentation),
@@ -1993,6 +2034,8 @@ def verify_artifact(artifact, trust, checked_at=None, expected_status=None, hand
     `checked_at` and `expected_status` (`issuer`, `resultId`, `headDigest`) are required for a Status.
     `handlers` names the critical extensions the caller supports (none by default).
     `anchor_trust` optionally replaces the bundled TSA roots and Bitcoin checkpoints with caller-held trust.
+    `status_log` (the issuer's status log, or a list of mirror copies) or `status_list` (a Token Status List JWT) adds the
+    record's standing after issuance (`standing`); a superseded record keeps its verdict.
     """
     handlers = handlers or {}
     try:
@@ -2004,7 +2047,39 @@ def verify_artifact(artifact, trust, checked_at=None, expected_status=None, hand
     # Report 1.3 `issuerHistory`: never on an INVALID report or one under an earlier report version.
     if history is not None and report.get("status") != "INVALID" and report.get("schema") == REPORT_13:
         report = dict(report, issuerHistory=history)
+    # S45/S19 Report 1.3 `standing`: only when a status log or list was supplied; the signature verdict never changes.
+    sources = {k: v for k, v in (("statusLog", status_log), ("statusList", status_list)) if v is not None}
+    if sources and report.get("status") != "INVALID" and report.get("schema") == REPORT_13:
+        facts = _standing_facts(artifact)
+        if facts is not None:
+            keys = KeyPolicy(trust)
+            member, reasons, undetermined = _standing.standing(facts[0], facts[1], sources, lambda token: verify_compact_jwt(token, keys),
+                                                             canonical_time, epoch_ms, b64url_decode, time_of_ms)
+            report = dict(report, standing=member, reasons=report["reasons"] + [r for r in reasons if r not in report["reasons"]])
+            if undetermined:
+                report["status"] = "INDETERMINATE"
     return report
+
+
+def _standing_facts(artifact):
+    """(digest, payload) of the verified record in a Package or presentation, or None."""
+    try:
+        if isinstance(artifact, (bytes, bytearray)):
+            artifact = decode_utf8(bytes(artifact))
+        if isinstance(artifact, str) and artifact.lstrip().startswith("{"):
+            artifact = parse_text(artifact, 17 * 1024 * 1024)
+        if isinstance(artifact, dict) and artifact.get("schema") == PACKAGE:
+            file = next(f for f in artifact["files"] if isinstance(f, dict) and f.get("path") in RECORD_FILES)
+            presentation = decode_utf8(b64url_decode(file["data"]))
+        elif isinstance(artifact, dict) and "payload" in artifact and "signatures" in artifact:
+            presentation = json.dumps(artifact)
+        elif isinstance(artifact, str):
+            presentation = artifact.strip()
+        else:
+            return None
+        return _standing.record_facts(presentation, parse_presentation, b64url_decode, parse_bytes)
+    except (Fail, InputError, StopIteration, KeyError, TypeError, ValueError, IndexError):
+        return None
 
 
 def _fail(code):

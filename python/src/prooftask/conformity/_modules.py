@@ -71,7 +71,7 @@ def used_modules(record):
         used.add(MODULES["obligations"])
     if "signingRequirements" in spec or any("partySignatures" in o for o in objects):
         used.add(MODULES["signing"])
-    if "noDecision" in r or "nonDelivery" in r or "terminationNotices" in r or "contests" in r or any("afterReviewDeadline" in o or "acceptedWithoutFileMatch" in o for o in _arr(r.get("decisions")) if isinstance(o, dict)) or "fileMatchBeforeAcceptance" in spec or any(code in STANDING_LIMITATIONS for code in _arr(r.get("limitations"))):
+    if "noDecision" in r or "nonDelivery" in r or "supersedes" in r or "withdrawals" in r or "status" in r or "terminationNotices" in r or "contests" in r or any("afterReviewDeadline" in o or "acceptedWithoutFileMatch" in o for o in _arr(r.get("decisions")) if isinstance(o, dict)) or "fileMatchBeforeAcceptance" in spec or any(code in STANDING_LIMITATIONS for code in _arr(r.get("limitations"))):
         used.add(MODULES["standing"])
     return sorted(used, key=_utf16)
 

@@ -242,6 +242,11 @@ def header(w, inp):
         out += p(w.t("fileMatch.notice"), "notice")
     # Decision standing (record limitations): a withdrawn or contested decision is said first.
     limitations = items(record.get("limitations")) if record else []
+    # S45: a record that supersedes earlier records says so first; the earlier records stay signed and unchanged.
+    supersedes = items(record.get("supersedes")) if record else []
+    if supersedes:
+        corrects = any(is_object(s) and s.get("reason") == "ISSUER_CORRECTION" for s in supersedes)
+        out += p(w.t("standing.corrects" if corrects else "standing.supersedes"), "notice")
     if "DECISION_WITHDRAWN" in limitations:
         out += p(w.t("standing.withdrawn"), "notice")
     for party in ("FIRST_PARTY", "SECOND_PARTY"):
