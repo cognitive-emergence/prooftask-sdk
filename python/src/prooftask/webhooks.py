@@ -11,7 +11,7 @@ import hmac
 import json
 import re
 import time
-from typing import Any, Dict, Mapping, Optional, Union
+from typing import Any, Callable, Dict, Mapping, Optional, Union
 
 from .errors import WebhookVerificationError
 
@@ -90,3 +90,44 @@ def construct_webhook_event(secret: str, raw_body: Union[str, bytes], headers: M
     except (UnicodeDecodeError, ValueError):
         raise WebhookVerificationError("BODY_NOT_JSON", "Body is not JSON") from None
     return VerifiedWebhook(event_id, delivery_id, int(timestamp or 0), event)
+
+
+def construct_pulled_webhook_event(secret: str, item: Mapping[str, Any], now: Optional[float] = None,
+                                   tolerance_seconds: int = DEFAULT_TOLERANCE_SECONDS) -> VerifiedWebhook:
+    """Verify one row of ``list_pending_webhook_events`` (pull mode) exactly as a pushed request and return it.
+
+    Pull mode lets a local development machine read events without a public HTTPS endpoint:
+    ``GET /webhooks/{id}/pending``, verify, process, then ``POST /webhooks/{id}/pending/ack``."""
+    headers = {TIMESTAMP_HEADER: item.get("timestamp"), SIGNATURE_HEADER: item.get("signature"),
+               EVENT_ID_HEADER: item.get("eventId"), DELIVERY_ID_HEADER: item.get("deliveryId")}
+    return construct_webhook_event(secret, item.get("payload") or "", headers, now=now, tolerance_seconds=tolerance_seconds)
+
+
+def pull_webhook_events(client: Any, subscription_id: str, secret: str, handle: Callable[[VerifiedWebhook], None],
+                        now: Optional[Callable[[], float]] = None) -> Dict[str, int]:
+    """One pull pass: read every pending page, verify each row, call ``handle`` and acknowledge the rows it handled,
+    page by page. A row that fails verification is neither handled nor acknowledged (it stays pending); ``handle``
+    raising stops the pass after acknowledging the rows already handled. Deduplicate by ``event_id`` in ``handle``:
+    an acknowledgement lost in transit means the row is returned again."""
+    handled = rejected = 0
+    after: Optional[str] = None
+    for _ in range(1000):
+        page = client.list_pending_webhook_events(subscription_id=subscription_id, after=after)
+        done = []
+        try:
+            for item in page.get("rows", []):
+                try:
+                    event = construct_pulled_webhook_event(secret, item, now=None if now is None else now())
+                except WebhookVerificationError:
+                    rejected += 1
+                    continue
+                handle(event)
+                done.append(item["deliveryId"])
+                handled += 1
+        finally:
+            if done:
+                client.acknowledge_webhook_events(subscription_id=subscription_id, body={"deliveryIds": done})
+        after = page.get("next")
+        if after is None:
+            break
+    return {"handled": handled, "rejected": rejected}

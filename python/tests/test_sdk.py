@@ -9,8 +9,9 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 
 import prooftask  # noqa: E402
-from prooftask import (ConflictError, ProofTaskClient, WebhookVerificationError, construct_webhook_event, paginate,  # noqa: E402
-                       request_id_of, sign_webhook_payload, verify_webhook_signature, with_request_id)
+from prooftask import (ConflictError, ProofTaskClient, WebhookVerificationError, construct_pulled_webhook_event,  # noqa: E402
+                       construct_webhook_event, paginate, pull_webhook_events, request_id_of, sign_webhook_payload,
+                       verify_webhook_signature, with_request_id)
 
 SECRET = "whsec_test"
 BODY = b'{"type":"agreement.confirmed","id":"evt"}'
@@ -45,6 +46,29 @@ class WebhookTests(unittest.TestCase):
         headers = {"Prooftask-Timestamp": TS, "Prooftask-Signature": SIGNATURE, "Prooftask-Event-Id": "evt", "Prooftask-Delivery-Id": "d"}
         hook = construct_webhook_event(SECRET, BODY, headers, now=NOW)
         self.assertEqual((hook.event_id, hook.delivery_id, hook.is_test, hook.event["type"]), ("evt", "d", False, "agreement.confirmed"))
+
+    def test_pulled_event_is_verified_like_a_pushed_request(self):
+        item = {"deliveryId": "whd_1", "eventId": "evt", "timestamp": TS, "signature": SIGNATURE, "payload": BODY.decode(), "state": "PENDING"}
+        hook = construct_pulled_webhook_event(SECRET, item, now=NOW)
+        self.assertEqual((hook.event_id, hook.delivery_id, hook.event["type"]), ("evt", "whd_1", "agreement.confirmed"))
+        with self.assertRaises(WebhookVerificationError):
+            construct_pulled_webhook_event("other", item, now=NOW)
+
+    def test_pull_pass_handles_and_acknowledges_only_verified_rows(self):
+        good = {"deliveryId": "whd_1", "eventId": "evt", "timestamp": TS, "signature": SIGNATURE, "payload": BODY.decode()}
+        forged = dict(good, deliveryId="whd_2", signature="v1=" + "0" * 64)
+        pages = iter([{"rows": [good, forged], "next": "c"}, {"rows": [], "next": None}])
+        acks, seen = [], []
+
+        class Client:
+            def list_pending_webhook_events(self, subscription_id, after=None):
+                return next(pages)
+
+            def acknowledge_webhook_events(self, subscription_id, body):
+                acks.append(body["deliveryIds"])
+
+        result = pull_webhook_events(Client(), "wh_1", SECRET, lambda event: seen.append(event.event_id), now=lambda: NOW)
+        self.assertEqual((result, seen, acks), ({"handled": 1, "rejected": 1}, ["evt"], [["whd_1"]]))
 
 
 class ClientTests(unittest.TestCase):

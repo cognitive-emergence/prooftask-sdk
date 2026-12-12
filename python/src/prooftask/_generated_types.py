@@ -6416,17 +6416,35 @@ class VerifiedProjectEvent(_VerifiedProjectEventRequired, total=False):
     otherPartyReference: "PartyFinanceReference"
 
 
-class _WebhookCreateRequired(TypedDict):
+class WebhookAcknowledge(TypedDict):
+    deliveryIds: "List[str]"
+
+
+class WebhookAcknowledged(TypedDict):
+    acknowledged: "List[WebhookAcknowledgedAcknowledgedItem]"
+
+
+class WebhookAcknowledgedAcknowledgedItem(TypedDict):
+    eventId: "str"
+    id: "str"
+    state: "Literal[\"DELIVERED\", \"CANCELLED\"]"
+
+
+WebhookCreate = "WebhookCreate2"
+
+
+class _WebhookCreate2Required(TypedDict):
     confirmed: "Literal[True]"
     eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\"]]"
     expiresAt: "str"
     requestId: "str"
-    target: "str"
 
-class WebhookCreate(_WebhookCreateRequired, total=False):
+class WebhookCreate2(_WebhookCreate2Required, total=False):
     coversFutureProjects: "Literal[True]"
+    delivery: "Literal[\"PUSH\", \"PULL\"]"
     projectIds: "List[str]"
     scope: "Literal[\"PROJECTS\", \"WORKSPACE\"]"
+    target: "str"
 
 
 class WebhookDeliveries(TypedDict):
@@ -6460,6 +6478,23 @@ class WebhookDeliveryLogItem(_WebhookDeliveryLogItemRequired, total=False):
 
 
 WebhookList = List["WebhookSubscription"]
+
+
+class WebhookPendingEvent(TypedDict):
+    attempts: "int"
+    deliveryId: "str"
+    eventId: "str"
+    payload: "str"
+    signature: "str"
+    state: "Literal[\"PENDING\", \"SENDING\", \"FAILED\"]"
+    subscriptionId: "str"
+    timestamp: "str"
+
+
+class WebhookPendingEvents(TypedDict):
+    checkpoint: "Union[str, None]"
+    next: "Union[str, None]"
+    rows: "List[WebhookPendingEvent]"
 
 
 class WebhookPreview(TypedDict):
@@ -6572,6 +6607,7 @@ class _WebhookSubscriptionRequired(TypedDict):
 
 class WebhookSubscription(_WebhookSubscriptionRequired, total=False):
     coversFutureProjects: "Literal[True]"
+    delivery: "Literal[\"PUSH\", \"PULL\"]"
     financeReference: "FinanceReference"
     renewalRequired: "bool"
     scope: "Literal[\"PROJECTS\", \"WORKSPACE\"]"

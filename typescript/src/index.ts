@@ -6,6 +6,6 @@ export type { OperationSpec, RequestOptions, Page } from './core.ts';
 export * from './errors.ts';
 export { newRequestId, withRequestId, isRequestId, requestIdOf } from './request-id.ts';
 export { paginate, rows } from './pagination.ts';
-export { verifyWebhookSignature, constructWebhookEvent, signWebhookPayload, SIGNATURE_HEADER, TIMESTAMP_HEADER, EVENT_ID_HEADER, DELIVERY_ID_HEADER,
-  DEFAULT_TOLERANCE_SECONDS, type VerifyWebhookInput, type VerifiedWebhook, type HeaderSource } from './webhooks.ts';
+export { verifyWebhookSignature, constructWebhookEvent, constructPulledWebhookEvent, pullWebhookEvents, signWebhookPayload, SIGNATURE_HEADER, TIMESTAMP_HEADER, EVENT_ID_HEADER, DELIVERY_ID_HEADER,
+  DEFAULT_TOLERANCE_SECONDS, type VerifyWebhookInput, type VerifiedWebhook, type HeaderSource, type PulledWebhookEvent, type PullClient } from './webhooks.ts';
 export { verifyRecordOffline, defaultVerifierPath, type OfflineVerificationInput, type OfflineVerificationResult } from './verify.ts';

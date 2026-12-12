@@ -86,6 +86,21 @@ if hook.is_test:
 Pass the exact raw body bytes. The signature is `v1=` + hex HMAC-SHA256 of `timestamp + "." + raw body`, compared with
 `hmac.compare_digest`; the timestamp must be within five minutes.
 
+### Pull mode (no public endpoint)
+
+On a development machine without a public HTTPS endpoint, create the subscription with `"delivery": "PULL"` and no
+`target`, then read and acknowledge its events:
+
+```python
+def handle(hook):
+    print(hook.event_id, hook.event["type"])  # deduplicate by event_id
+
+pull_webhook_events(client, subscription_id, secret, handle)  # returns {"handled": n, "rejected": m}
+```
+
+Each pending row carries the body, `timestamp` and `signature` a push would carry; `construct_pulled_webhook_event(secret, row)`
+verifies one row exactly as a pushed request. Rows that fail verification are not acknowledged and stay pending.
+
 ## Development
 
 Source: [cognitive-emergence/prooftask-sdk](https://github.com/cognitive-emergence/prooftask-sdk/tree/main/python),

@@ -82,6 +82,19 @@ Pass the exact raw body bytes, before any JSON parsing. The signature is `v1=` +
 `timestamp + "." + raw body`; it is compared in constant time and the timestamp must be within five minutes.
 A valid signature is not current authority: read the project before acting, and deduplicate by `eventId`.
 
+### Pull mode (no public endpoint)
+
+On a development machine without a public HTTPS endpoint, create the subscription with `delivery: 'PULL'` and no
+`target`, then read and acknowledge its events:
+
+```ts
+const { handled, rejected } = await pullWebhookEvents(client, { subscriptionId, secret,
+  handle: hook => { console.log(hook.eventId, hook.event.type); } }); // deduplicate by eventId
+```
+
+Each pending row carries the body, `timestamp` and `signature` a push would carry; `constructPulledWebhookEvent({ secret, item })`
+verifies one row exactly as a pushed request. Rows that fail verification are not acknowledged and stay pending.
+
 ## Offline record verification
 
 ```ts

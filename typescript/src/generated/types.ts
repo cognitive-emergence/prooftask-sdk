@@ -4840,16 +4840,29 @@ export type VerifiedProjectEvent = {
   verified: true;
 };
 
-export type WebhookCreate = {
+export type WebhookAcknowledge = {
+  deliveryIds: Array<string>;
+};
+
+export type WebhookAcknowledged = {
+  acknowledged: Array<{
+    eventId: string;
+    id: string;
+    state: "DELIVERED" | "CANCELLED";
+  }>;
+};
+
+export type WebhookCreate = ({
   confirmed: true;
   coversFutureProjects?: true;
+  delivery?: "PUSH" | "PULL";
   eventTypes: Array<"agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed">;
   expiresAt: string;
   projectIds?: Array<string>;
   requestId: string;
   scope?: "PROJECTS" | "WORKSPACE";
-  target: string;
-};
+  target?: string;
+}) & (unknown) & (unknown);
 
 export type WebhookDeliveries = {
   checkpoint: (string | null);
@@ -4876,6 +4889,23 @@ export type WebhookDelivery = {
 };
 
 export type WebhookList = Array<WebhookSubscription>;
+
+export type WebhookPendingEvent = {
+  attempts: number;
+  deliveryId: string;
+  eventId: string;
+  payload: string;
+  signature: string;
+  state: "PENDING" | "SENDING" | "FAILED";
+  subscriptionId: string;
+  timestamp: string;
+};
+
+export type WebhookPendingEvents = {
+  checkpoint: (string | null);
+  next: (string | null);
+  rows: Array<WebhookPendingEvent>;
+};
 
 export type WebhookPreview = {
   body: (WebhookPreviewEnvelope | null);
@@ -4965,6 +4995,7 @@ export type WebhookResult = {
 export type WebhookSubscription = {
   coversFutureProjects?: true;
   createdAt: string;
+  delivery?: "PUSH" | "PULL";
   eventTypes: Array<"agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed">;
   expiresAt: string;
   financeReference?: FinanceReference;

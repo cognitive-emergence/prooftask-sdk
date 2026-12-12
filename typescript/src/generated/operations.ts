@@ -66,6 +66,8 @@ export const OPERATIONS = {
   listWebhookDeliveries: {"operationId":"listWebhookDeliveries","method":"GET","path":"/webhooks/{subscriptionId}/deliveries","basePath":"/api/agents/v1","auth":true,"pathParams":["subscriptionId"],"queryParams":["after"],"body":"none","status":200},
   redeliverProjectEvent: {"operationId":"redeliverProjectEvent","method":"POST","path":"/webhooks/{subscriptionId}/deliveries/{deliveryId}/redeliver","basePath":"/api/agents/v1","auth":true,"pathParams":["subscriptionId","deliveryId"],"queryParams":[],"body":"required","status":200},
   webhook_pause: {"operationId":"webhook_pause","method":"POST","path":"/webhooks/{subscriptionId}/pause","basePath":"/api/agents/v1","auth":true,"pathParams":["subscriptionId"],"queryParams":[],"body":"required","status":200},
+  listPendingWebhookEvents: {"operationId":"listPendingWebhookEvents","method":"GET","path":"/webhooks/{subscriptionId}/pending","basePath":"/api/agents/v1","auth":true,"pathParams":["subscriptionId"],"queryParams":["after"],"body":"none","status":200},
+  acknowledgeWebhookEvents: {"operationId":"acknowledgeWebhookEvents","method":"POST","path":"/webhooks/{subscriptionId}/pending/ack","basePath":"/api/agents/v1","auth":true,"pathParams":["subscriptionId"],"queryParams":[],"body":"required","status":200},
   renewProjectWebhook: {"operationId":"renewProjectWebhook","method":"POST","path":"/webhooks/{subscriptionId}/renew","basePath":"/api/agents/v1","auth":true,"pathParams":["subscriptionId"],"queryParams":[],"body":"required","status":200},
   webhook_resume: {"operationId":"webhook_resume","method":"POST","path":"/webhooks/{subscriptionId}/resume","basePath":"/api/agents/v1","auth":true,"pathParams":["subscriptionId"],"queryParams":[],"body":"required","status":200},
   webhook_revoke: {"operationId":"webhook_revoke","method":"POST","path":"/webhooks/{subscriptionId}/revoke","basePath":"/api/agents/v1","auth":true,"pathParams":["subscriptionId"],"queryParams":[],"body":"required","status":200},
@@ -137,6 +139,8 @@ export interface OperationArgs {
   listWebhookDeliveries: { subscriptionId: string; after?: string; };
   redeliverProjectEvent: { subscriptionId: string; deliveryId: string; body: T.EmptyRequest; };
   webhook_pause: { subscriptionId: string; body: T.EmptyRequest; };
+  listPendingWebhookEvents: { subscriptionId: string; after?: string; };
+  acknowledgeWebhookEvents: { subscriptionId: string; body: T.WebhookAcknowledge; };
   renewProjectWebhook: { subscriptionId: string; body: T.WebhookRenew; };
   webhook_resume: { subscriptionId: string; body: T.EmptyRequest; };
   webhook_revoke: { subscriptionId: string; body: T.EmptyRequest; };
@@ -208,6 +212,8 @@ export interface OperationResults {
   listWebhookDeliveries: T.WebhookDeliveries;
   redeliverProjectEvent: T.WebhookReplay;
   webhook_pause: T.WebhookResult;
+  listPendingWebhookEvents: T.WebhookPendingEvents;
+  acknowledgeWebhookEvents: T.WebhookAcknowledged;
   renewProjectWebhook: T.WebhookRenewResult;
   webhook_resume: T.WebhookResult;
   webhook_revoke: T.WebhookResult;
@@ -521,6 +527,21 @@ export abstract class GeneratedOperations {
   /** POST /api/agents/v1/webhooks/{subscriptionId}/pause (webhook_pause) */
   webhookPause(args: OperationArgs["webhook_pause"], options?: RequestOptions): Promise<OperationResults["webhook_pause"]> {
     return this.call("webhook_pause", args, options);
+  }
+
+  /** GET /api/agents/v1/webhooks/{subscriptionId}/pending (listPendingWebhookEvents) */
+  listPendingWebhookEvents(args: OperationArgs["listPendingWebhookEvents"], options?: RequestOptions): Promise<OperationResults["listPendingWebhookEvents"]> {
+    return this.call("listPendingWebhookEvents", args, options);
+  }
+
+  /** Every page of listPendingWebhookEvents, following `next` until it is null. Pass `after` to resume from a saved checkpoint. */
+  iteratePendingWebhookEvents(args: Omit<OperationArgs["listPendingWebhookEvents"], 'after'> & { after?: string }, options?: RequestOptions): AsyncGenerator<Page<OperationResults["listPendingWebhookEvents"]['rows'][number]>> {
+    return this.pages<"listPendingWebhookEvents", OperationResults["listPendingWebhookEvents"]['rows'][number]>("listPendingWebhookEvents", args as OperationArgs["listPendingWebhookEvents"], options);
+  }
+
+  /** POST /api/agents/v1/webhooks/{subscriptionId}/pending/ack (acknowledgeWebhookEvents) */
+  acknowledgeWebhookEvents(args: OperationArgs["acknowledgeWebhookEvents"], options?: RequestOptions): Promise<OperationResults["acknowledgeWebhookEvents"]> {
+    return this.call("acknowledgeWebhookEvents", args, options);
   }
 
   /** POST /api/agents/v1/webhooks/{subscriptionId}/renew (renewProjectWebhook) */

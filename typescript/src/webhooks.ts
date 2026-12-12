@@ -84,3 +84,47 @@ export function constructWebhookEvent<E = Record<string, unknown>>(input: { secr
   const type = (event as { type?: unknown } | null)?.type;
   return { eventId, deliveryId, timestamp: Number(timestamp), isTest: type === 'webhook.test', event };
 }
+
+/** One row of `listPendingWebhookEvents` (pull mode): the body and signature a push attempt would carry. */
+export interface PulledWebhookEvent { deliveryId: string; eventId: string; timestamp: string; signature: string; payload: string }
+
+/** Verifies one pulled row exactly as a pushed request (same secret, signature and five-minute freshness) and returns its
+ * identifiers and parsed body. Throws WebhookVerificationError otherwise. Pull mode lets a local development machine read
+ * events without a public HTTPS endpoint: `GET /webhooks/{id}/pending`, verify, process, then `POST /webhooks/{id}/pending/ack`. */
+export function constructPulledWebhookEvent<E = Record<string, unknown>>(input: { secret: string; item: PulledWebhookEvent; now?: number; toleranceSeconds?: number }): VerifiedWebhook<E> {
+  const { item } = input;
+  return constructWebhookEvent<E>({ secret: input.secret, rawBody: item.payload, now: input.now, toleranceSeconds: input.toleranceSeconds,
+    headers: { [TIMESTAMP_HEADER]: item.timestamp, [SIGNATURE_HEADER]: item.signature, [EVENT_ID_HEADER]: item.eventId, [DELIVERY_ID_HEADER]: item.deliveryId } });
+}
+
+/** The two operations pull mode needs, as `ProofTaskClient` provides them. */
+export interface PullClient {
+  listPendingWebhookEvents(args: { subscriptionId: string; after?: string }): Promise<{ rows: PulledWebhookEvent[]; next: string | null }>;
+  acknowledgeWebhookEvents(args: { subscriptionId: string; body: { deliveryIds: string[] } }): Promise<unknown>;
+}
+
+/** One pull pass: reads every pending page, verifies each row, calls `handle` and acknowledges the rows it handled, page by
+ * page. A row that fails verification is not handled and not acknowledged (it stays pending); `handle` throwing stops the
+ * pass after acknowledging the rows already handled. Returns how many rows were handled. Deduplicate by eventId in
+ * `handle`: an acknowledgement lost in transit means the row is returned again. */
+export async function pullWebhookEvents<E = Record<string, unknown>>(client: PullClient, input: { subscriptionId: string; secret: string;
+  handle: (event: VerifiedWebhook<E>) => Promise<void> | void; now?: () => number }): Promise<{ handled: number; rejected: number }> {
+  let handled = 0, rejected = 0, after: string | undefined;
+  for (let pages = 0; pages < 1000; pages++) {
+    const page = await client.listPendingWebhookEvents({ subscriptionId: input.subscriptionId, ...(after ? { after } : {}) });
+    const done: string[] = [];
+    try {
+      for (const item of page.rows) {
+        let event: VerifiedWebhook<E>;
+        try { event = constructPulledWebhookEvent<E>({ secret: input.secret, item, ...(input.now ? { now: input.now() } : {}) }); }
+        catch (error) { if (error instanceof WebhookVerificationError) { rejected++; continue; } throw error; }
+        await input.handle(event); done.push(item.deliveryId); handled++;
+      }
+    } finally {
+      if (done.length) await client.acknowledgeWebhookEvents({ subscriptionId: input.subscriptionId, body: { deliveryIds: done } });
+    }
+    if (page.next === null || page.next === undefined) break;
+    after = page.next;
+  }
+  return { handled, rejected };
+}

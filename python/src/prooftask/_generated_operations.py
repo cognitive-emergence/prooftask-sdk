@@ -66,6 +66,8 @@ OPERATIONS: Dict[str, Dict[str, Any]] = {
     "listWebhookDeliveries": {"operationId":"listWebhookDeliveries","method":"GET","path":"/webhooks/{subscriptionId}/deliveries","basePath":"/api/agents/v1","auth":True,"pathParams":["subscriptionId"],"queryParams":["after"],"body":"none","status":200},
     "redeliverProjectEvent": {"operationId":"redeliverProjectEvent","method":"POST","path":"/webhooks/{subscriptionId}/deliveries/{deliveryId}/redeliver","basePath":"/api/agents/v1","auth":True,"pathParams":["subscriptionId","deliveryId"],"queryParams":[],"body":"required","status":200},
     "webhook_pause": {"operationId":"webhook_pause","method":"POST","path":"/webhooks/{subscriptionId}/pause","basePath":"/api/agents/v1","auth":True,"pathParams":["subscriptionId"],"queryParams":[],"body":"required","status":200},
+    "listPendingWebhookEvents": {"operationId":"listPendingWebhookEvents","method":"GET","path":"/webhooks/{subscriptionId}/pending","basePath":"/api/agents/v1","auth":True,"pathParams":["subscriptionId"],"queryParams":["after"],"body":"none","status":200},
+    "acknowledgeWebhookEvents": {"operationId":"acknowledgeWebhookEvents","method":"POST","path":"/webhooks/{subscriptionId}/pending/ack","basePath":"/api/agents/v1","auth":True,"pathParams":["subscriptionId"],"queryParams":[],"body":"required","status":200},
     "renewProjectWebhook": {"operationId":"renewProjectWebhook","method":"POST","path":"/webhooks/{subscriptionId}/renew","basePath":"/api/agents/v1","auth":True,"pathParams":["subscriptionId"],"queryParams":[],"body":"required","status":200},
     "webhook_resume": {"operationId":"webhook_resume","method":"POST","path":"/webhooks/{subscriptionId}/resume","basePath":"/api/agents/v1","auth":True,"pathParams":["subscriptionId"],"queryParams":[],"body":"required","status":200},
     "webhook_revoke": {"operationId":"webhook_revoke","method":"POST","path":"/webhooks/{subscriptionId}/revoke","basePath":"/api/agents/v1","auth":True,"pathParams":["subscriptionId"],"queryParams":[],"body":"required","status":200},
@@ -325,6 +327,18 @@ class GeneratedOperations:
     def webhook_pause(self, *, subscription_id: str, body: "T.EmptyRequest", request_options: Optional[Dict[str, Any]] = None) -> "T.WebhookResult":
         """POST /api/agents/v1/webhooks/{subscriptionId}/pause (webhook_pause)"""
         return self._call("webhook_pause", {"subscriptionId": subscription_id, "body": body}, request_options)
+
+    def list_pending_webhook_events(self, *, subscription_id: str, after: Optional[str] = None, request_options: Optional[Dict[str, Any]] = None) -> "T.WebhookPendingEvents":
+        """GET /api/agents/v1/webhooks/{subscriptionId}/pending (listPendingWebhookEvents)"""
+        return self._call("listPendingWebhookEvents", {"subscriptionId": subscription_id, "after": after}, request_options)
+
+    def iterate_pending_webhook_events(self, *, subscription_id: str, after: Optional[str] = None, request_options: Optional[Dict[str, Any]] = None) -> Iterator[Any]:
+        """Every page of listPendingWebhookEvents, following `next` until it is null. Pass `after` to resume from a saved checkpoint."""
+        return self._pages("listPendingWebhookEvents", {"subscriptionId": subscription_id, "after": after}, request_options)
+
+    def acknowledge_webhook_events(self, *, subscription_id: str, body: "T.WebhookAcknowledge", request_options: Optional[Dict[str, Any]] = None) -> "T.WebhookAcknowledged":
+        """POST /api/agents/v1/webhooks/{subscriptionId}/pending/ack (acknowledgeWebhookEvents)"""
+        return self._call("acknowledgeWebhookEvents", {"subscriptionId": subscription_id, "body": body}, request_options)
 
     def renew_project_webhook(self, *, subscription_id: str, body: "T.WebhookRenew", request_options: Optional[Dict[str, Any]] = None) -> "T.WebhookRenewResult":
         """POST /api/agents/v1/webhooks/{subscriptionId}/renew (renewProjectWebhook)"""

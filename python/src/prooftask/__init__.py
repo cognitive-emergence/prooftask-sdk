@@ -9,7 +9,8 @@ from .client import SDK_VERSION, ProofTaskClient, is_request_id, new_request_id,
 from .errors import (AuthenticationError, BadRequestError, ConflictError, NotFoundError, PermissionDeniedError, ProofTaskApiError,
                      ProofTaskError, ProofTaskTransportError, RateLimitError, ServiceUnavailableError, WebhookVerificationError)
 from .webhooks import (DEFAULT_TOLERANCE_SECONDS, DELIVERY_ID_HEADER, EVENT_ID_HEADER, SIGNATURE_HEADER, TIMESTAMP_HEADER, VerifiedWebhook,
-                       construct_webhook_event, sign_webhook_payload, verify_webhook_signature)
+                       construct_pulled_webhook_event, construct_webhook_event, pull_webhook_events, sign_webhook_payload,
+                       verify_webhook_signature)
 
 __all__ = [
     "API_BASE_PATH", "API_VERSION", "OPERATIONS", "SDK_VERSION", "ProofTaskClient", "types",
@@ -17,5 +18,6 @@ __all__ = [
     "ProofTaskError", "ProofTaskApiError", "BadRequestError", "AuthenticationError", "PermissionDeniedError", "NotFoundError",
     "ConflictError", "RateLimitError", "ServiceUnavailableError", "ProofTaskTransportError", "WebhookVerificationError",
     "verify_webhook_signature", "construct_webhook_event", "sign_webhook_payload", "VerifiedWebhook",
+    "construct_pulled_webhook_event", "pull_webhook_events",
     "SIGNATURE_HEADER", "TIMESTAMP_HEADER", "EVENT_ID_HEADER", "DELIVERY_ID_HEADER", "DEFAULT_TOLERANCE_SECONDS",
 ]
