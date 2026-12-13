@@ -1932,9 +1932,11 @@ export type Grant = {
   actions: Array<"CREATE_DRAFT" | "CREATE_PROJECT" | "CREATE_PROPOSAL" | "UPDATE_PROPOSAL" | "PUBLISH_PROPOSAL" | "RESPOND_PROPOSAL" | "WITHDRAW_PROPOSAL" | "RESPOND_TERMS" | "SUBMIT_MATERIALS" | "RUN_CHECKS" | "REVIEW_DELIVERY" | "REJECT_DELIVERY" | "CONFIRM_COMPLETION" | "REQUEST_DATE_CHANGE" | "RAISE_CONCERN" | "SEND_TERMINATION_NOTICE" | "ISSUE_RESULT_RECORD" | "READ_WORKSPACE_AUDIT">;
   agentId: string;
   createdAt: string;
+  credentialPrefix?: string;
   delegatedBy: string;
   expiresAt: string;
   id: string;
+  lastUsedAt?: string;
   linkedProjectIds?: Array<string>;
   name: string;
   organizationId: string;
@@ -2070,6 +2072,7 @@ export type NextAgreementStart = {
   providerName: string;
   reference: RelatedReference;
   role: "BUYER" | "SUPPLIER";
+  stageReference: RelatedReference;
 };
 
 export type NoDecisionRecordList = {
@@ -2981,7 +2984,7 @@ export type RelatedAgreements = {
 export type RelatedReference = {
   digest: string;
   id: string;
-  meaning: "DOWNSTREAM_OF" | "CONSUMES_RESULT" | "HISTORICAL_CONTEXT_ONLY";
+  meaning: "DOWNSTREAM_OF" | "CONSUMES_RESULT" | "HISTORICAL_CONTEXT_ONLY" | "FOLLOWS_STAGE";
   note?: string;
   schema: "prooftask.related-reference/v1";
   subject: "AGREEMENT" | "RESULT_RECORD";

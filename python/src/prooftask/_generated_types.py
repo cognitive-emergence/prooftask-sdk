@@ -2536,6 +2536,8 @@ class _GrantRequired(TypedDict):
     tenantId: "str"
 
 class Grant(_GrantRequired, total=False):
+    credentialPrefix: "str"
+    lastUsedAt: "str"
     linkedProjectIds: "List[str]"
     proposalIds: "List[str]"
     subjectRequirements: "GrantSubjectRequirements"
@@ -2692,6 +2694,7 @@ class _NextAgreementStartRequired(TypedDict):
     providerName: "str"
     reference: "RelatedReference"
     role: "Literal[\"BUYER\", \"SUPPLIER\"]"
+    stageReference: "RelatedReference"
 
 class NextAgreementStart(_NextAgreementStartRequired, total=False):
     counterparty: "str"
@@ -3885,7 +3888,7 @@ class RelatedAgreementsOwnResultRecordOption1(TypedDict):
 class _RelatedReferenceRequired(TypedDict):
     digest: "str"
     id: "str"
-    meaning: "Literal[\"DOWNSTREAM_OF\", \"CONSUMES_RESULT\", \"HISTORICAL_CONTEXT_ONLY\"]"
+    meaning: "Literal[\"DOWNSTREAM_OF\", \"CONSUMES_RESULT\", \"HISTORICAL_CONTEXT_ONLY\", \"FOLLOWS_STAGE\"]"
     schema: "Literal[\"prooftask.related-reference/v1\"]"
     subject: "Literal[\"AGREEMENT\", \"RESULT_RECORD\"]"
 
