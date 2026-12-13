@@ -1993,6 +1993,20 @@ export type LegalConfig = {
   documents: Documents;
   issuerDeclaration: (Record<string, unknown> | null);
   recordLocations: Array<string>;
+  recordStorage?: {
+    accountData?: {
+      city?: string;
+      country: string;
+    };
+    backups?: {
+      country: string;
+    };
+    localDeploymentContact: string;
+    regions: Array<{
+      location: string;
+      region: string;
+    }>;
+  };
 };
 
 export type LegalContext = {
@@ -2255,6 +2269,7 @@ export type ProjectEvent = {
     id: string;
     outcome: "ACCEPTED" | "REJECTED" | "TERMINATED";
     packagePath: string;
+    terminationBasis?: "MUTUAL" | "UNANSWERED";
   };
   result?: {
     changedBy: "BUYER" | "SUPPLIER";
@@ -2262,6 +2277,7 @@ export type ProjectEvent = {
     previousState: ProjectState;
     state: ProjectState;
     statusAsOf: string;
+    terminationBasis?: "MUTUAL" | "UNANSWERED";
     trigger: string;
   };
   reviewId: (string | null);
@@ -2352,6 +2368,10 @@ export type ProjectView = {
     events: Array<ProjectHistoryEntry>;
     experience?: ProjectExperience;
     headEventHash: string;
+    recordStorage?: {
+      location: string;
+      state: "NOT_ISSUED" | "WAITING" | "STORED" | "UNAVAILABLE" | "ERASED";
+    };
     review?: ({
       id: string;
       payload: {
@@ -2922,6 +2942,7 @@ export type RecordIssuance = {
   maxCredits: 1;
   outcome?: ("ACCEPTED" | "REJECTED" | "TERMINATED" | null);
   state: "NOT_READY" | "PENDING" | "ISSUED";
+  terminationBasis?: "MUTUAL" | "UNANSWERED";
 };
 
 export type RegistrationProof = ({
@@ -4957,6 +4978,7 @@ export type WebhookPreviewEnvelope = {
     id: string;
     outcome: "ACCEPTED" | "REJECTED" | "TERMINATED";
     packagePath: string;
+    terminationBasis?: "MUTUAL" | "UNANSWERED";
   };
   result?: {
     changedBy: "BUYER" | "SUPPLIER";
@@ -4964,6 +4986,7 @@ export type WebhookPreviewEnvelope = {
     previousState: ProjectState;
     state: ProjectState;
     statusAsOf: string;
+    terminationBasis?: "MUTUAL" | "UNANSWERED";
     trigger: string;
   };
   reviewId: (string | null);

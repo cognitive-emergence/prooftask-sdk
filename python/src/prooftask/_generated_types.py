@@ -2588,16 +2588,44 @@ class KnownIssue(_KnownIssueRequired, total=False):
     responsibleParty: "Literal[\"BUYER\", \"SUPPLIER\", \"BOTH\"]"
 
 
-class LegalConfig(TypedDict):
+class _LegalConfigRequired(TypedDict):
     businessUse: "LegalConfigBusinessUse"
     documents: "Documents"
     issuerDeclaration: "Union[Dict[str, Any], None]"
     recordLocations: "List[str]"
 
+class LegalConfig(_LegalConfigRequired, total=False):
+    recordStorage: "LegalConfigRecordStorage"
+
 
 class LegalConfigBusinessUse(TypedDict):
     missing: "List[str]"
     paymentReviewPrerequisitesConfigured: "bool"
+
+
+class _LegalConfigRecordStorageRequired(TypedDict):
+    localDeploymentContact: "str"
+    regions: "List[LegalConfigRecordStorageRegionsItem]"
+
+class LegalConfigRecordStorage(_LegalConfigRecordStorageRequired, total=False):
+    accountData: "LegalConfigRecordStorageAccountData"
+    backups: "LegalConfigRecordStorageBackups"
+
+
+class _LegalConfigRecordStorageAccountDataRequired(TypedDict):
+    country: "str"
+
+class LegalConfigRecordStorageAccountData(_LegalConfigRecordStorageAccountDataRequired, total=False):
+    city: "str"
+
+
+class LegalConfigRecordStorageBackups(TypedDict):
+    country: "str"
+
+
+class LegalConfigRecordStorageRegionsItem(TypedDict):
+    location: "str"
+    region: "str"
 
 
 class _LegalContextRequired(TypedDict):
@@ -2909,20 +2937,26 @@ class ProjectEventEvidence(TypedDict):
     recordDigest: "str"
 
 
-class ProjectEventRecord(TypedDict):
+class _ProjectEventRecordRequired(TypedDict):
     digest: "str"
     id: "str"
     outcome: "Literal[\"ACCEPTED\", \"REJECTED\", \"TERMINATED\"]"
     packagePath: "str"
 
+class ProjectEventRecord(_ProjectEventRecordRequired, total=False):
+    terminationBasis: "Literal[\"MUTUAL\", \"UNANSWERED\"]"
 
-class ProjectEventResult(TypedDict):
+
+class _ProjectEventResultRequired(TypedDict):
     changedBy: "Literal[\"BUYER\", \"SUPPLIER\"]"
     outcome: "Union[Literal[\"ACCEPTED\", \"REJECTED\", \"TERMINATED\"], None]"
     previousState: "ProjectState"
     state: "ProjectState"
     statusAsOf: "str"
     trigger: "str"
+
+class ProjectEventResult(_ProjectEventResultRequired, total=False):
+    terminationBasis: "Literal[\"MUTUAL\", \"UNANSWERED\"]"
 
 
 class _ProjectExperienceRequired(TypedDict):
@@ -3027,6 +3061,7 @@ class _ProjectViewProjectRequired(TypedDict):
 
 class ProjectViewProject(_ProjectViewProjectRequired, total=False):
     experience: "ProjectExperience"
+    recordStorage: "ProjectViewProjectRecordStorage"
     review: "Union[ProjectViewProjectReviewOption1, None]"
     submission: "Union[ProjectViewProjectSubmissionOption1, None]"
     terminationNotices: "List[ProjectViewProjectTerminationNoticesItem]"
@@ -3037,6 +3072,11 @@ class ProjectViewProjectAgreement(TypedDict):
     deadline: "str"
     digest: "str"
     version: "int"
+
+
+class ProjectViewProjectRecordStorage(TypedDict):
+    location: "str"
+    state: "Literal[\"NOT_ISSUED\", \"WAITING\", \"STORED\", \"UNAVAILABLE\", \"ERASED\"]"
 
 
 class ProjectViewProjectReviewOption1(TypedDict):
@@ -3795,6 +3835,7 @@ class _RecordIssuanceRequired(TypedDict):
 class RecordIssuance(_RecordIssuanceRequired, total=False):
     creditRequired: "CreditRequired"
     outcome: "Union[Literal[\"ACCEPTED\", \"REJECTED\", \"TERMINATED\"], None]"
+    terminationBasis: "Literal[\"MUTUAL\", \"UNANSWERED\"]"
 
 
 RegistrationProof = Union["RegistrationProofOption1", "RegistrationProofOption2"]
@@ -6562,20 +6603,26 @@ class WebhookPreviewEnvelopeEvidence(TypedDict):
     recordDigest: "str"
 
 
-class WebhookPreviewEnvelopeRecord(TypedDict):
+class _WebhookPreviewEnvelopeRecordRequired(TypedDict):
     digest: "str"
     id: "str"
     outcome: "Literal[\"ACCEPTED\", \"REJECTED\", \"TERMINATED\"]"
     packagePath: "str"
 
+class WebhookPreviewEnvelopeRecord(_WebhookPreviewEnvelopeRecordRequired, total=False):
+    terminationBasis: "Literal[\"MUTUAL\", \"UNANSWERED\"]"
 
-class WebhookPreviewEnvelopeResult(TypedDict):
+
+class _WebhookPreviewEnvelopeResultRequired(TypedDict):
     changedBy: "Literal[\"BUYER\", \"SUPPLIER\"]"
     outcome: "Union[Literal[\"ACCEPTED\", \"REJECTED\", \"TERMINATED\"], None]"
     previousState: "ProjectState"
     state: "ProjectState"
     statusAsOf: "str"
     trigger: "str"
+
+class WebhookPreviewEnvelopeResult(_WebhookPreviewEnvelopeResultRequired, total=False):
+    terminationBasis: "Literal[\"MUTUAL\", \"UNANSWERED\"]"
 
 
 class WebhookPreviewRequest(TypedDict):
