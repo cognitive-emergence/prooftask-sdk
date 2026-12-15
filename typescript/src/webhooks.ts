@@ -8,6 +8,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { WebhookVerificationError } from './errors.ts';
 
 export const SIGNATURE_HEADER = 'prooftask-signature';
+/** Sent only during a rotate-secret grace period: the same signature with the new secret (prooftask-signature keeps the earlier one). */
+export const NEXT_SIGNATURE_HEADER = 'prooftask-signature-next';
 export const TIMESTAMP_HEADER = 'prooftask-timestamp';
 export const EVENT_ID_HEADER = 'prooftask-event-id';
 export const DELIVERY_ID_HEADER = 'prooftask-delivery-id';
@@ -23,14 +25,16 @@ export function signWebhookPayload(secret: string, timestamp: string, rawBody: B
 }
 
 export interface VerifyWebhookInput {
-  /** The subscription's signing secret, returned once on create or rotate-secret. */
-  secret: string;
+  /** The subscription's signing secret, returned once on create or rotate-secret. During a rotation, pass both secrets. */
+  secret: string | readonly string[];
   /** The exact request body bytes, before any JSON parsing or re-encoding. */
   rawBody: Bytes;
   /** The `prooftask-timestamp` header. */
   timestamp: string | null | undefined;
   /** The `prooftask-signature` header. */
   signature: string | null | undefined;
+  /** The `prooftask-signature-next` header, present only during a rotate-secret grace period. */
+  signatureNext?: string | null | undefined;
   /** Current time in milliseconds (default Date.now()). */
   now?: number;
   /** Freshness window in seconds (default 300). */
@@ -39,16 +43,18 @@ export interface VerifyWebhookInput {
 
 /** Throws WebhookVerificationError unless the signature and timestamp are valid. */
 export function verifyWebhookSignature(input: VerifyWebhookInput): void {
-  const { secret, rawBody, timestamp, signature } = input;
-  if (typeof secret !== 'string' || !secret) throw new TypeError('secret is required');
+  const { rawBody, timestamp, signature } = input, secrets = typeof input.secret === 'string' ? [input.secret] : [...(input.secret ?? [])];
+  if (!secrets.length || secrets.some(s => typeof s !== 'string' || !s)) throw new TypeError('secret is required');
   if (typeof timestamp !== 'string' || !timestamp) throw new WebhookVerificationError('MISSING_HEADER', 'Missing prooftask-timestamp header');
   if (typeof signature !== 'string' || !signature) throw new WebhookVerificationError('MISSING_HEADER', 'Missing prooftask-signature header');
   if (!/^\d{1,12}$/.test(timestamp)) throw new WebhookVerificationError('TIMESTAMP_INVALID', 'prooftask-timestamp must be Unix seconds');
   const tolerance = input.toleranceSeconds ?? DEFAULT_TOLERANCE_SECONDS, now = input.now ?? Date.now();
   if (Math.abs(now - Number(timestamp) * 1000) > tolerance * 1000) throw new WebhookVerificationError('TIMESTAMP_OUT_OF_TOLERANCE', 'prooftask-timestamp is more than ' + tolerance + ' seconds from now');
   if (!/^v1=[a-f0-9]{64}$/.test(signature)) throw new WebhookVerificationError('SIGNATURE_FORMAT_INVALID', 'prooftask-signature must be v1= followed by 64 lowercase hex characters');
-  const expected = Buffer.from(signWebhookPayload(secret, timestamp, rawBody).slice(3), 'hex'), given = Buffer.from(signature.slice(3), 'hex');
-  if (!timingSafeEqual(expected, given)) throw new WebhookVerificationError('SIGNATURE_MISMATCH', 'Signature does not match this secret and body');
+  // Either header may match either secret: the receiver can switch to the new secret at any time during the grace period.
+  const given = [signature, ...(typeof input.signatureNext === 'string' && /^v1=[a-f0-9]{64}$/.test(input.signatureNext) ? [input.signatureNext] : [])].map(s => Buffer.from(s.slice(3), 'hex'));
+  const matches = secrets.some(secret => { const expected = Buffer.from(signWebhookPayload(secret, timestamp, rawBody).slice(3), 'hex'); return given.some(g => timingSafeEqual(expected, g)); });
+  if (!matches) throw new WebhookVerificationError('SIGNATURE_MISMATCH', 'Signature does not match this secret and body');
 }
 
 /** Header lookup over a Fetch `Headers`, a Node `IncomingHttpHeaders` or a plain object, case-insensitively. */
@@ -73,9 +79,9 @@ export interface VerifiedWebhook<E = Record<string, unknown>> {
 }
 
 /** Verifies a received request and returns its parsed body and identifiers. Throws WebhookVerificationError otherwise. */
-export function constructWebhookEvent<E = Record<string, unknown>>(input: { secret: string; rawBody: Bytes; headers: HeaderSource; now?: number; toleranceSeconds?: number }): VerifiedWebhook<E> {
-  const timestamp = header(input.headers, TIMESTAMP_HEADER), signature = header(input.headers, SIGNATURE_HEADER);
-  verifyWebhookSignature({ secret: input.secret, rawBody: input.rawBody, timestamp, signature,
+export function constructWebhookEvent<E = Record<string, unknown>>(input: { secret: string | readonly string[]; rawBody: Bytes; headers: HeaderSource; now?: number; toleranceSeconds?: number }): VerifiedWebhook<E> {
+  const timestamp = header(input.headers, TIMESTAMP_HEADER), signature = header(input.headers, SIGNATURE_HEADER), signatureNext = header(input.headers, NEXT_SIGNATURE_HEADER);
+  verifyWebhookSignature({ secret: input.secret, rawBody: input.rawBody, timestamp, signature, signatureNext,
     ...(input.now !== undefined ? { now: input.now } : {}), ...(input.toleranceSeconds !== undefined ? { toleranceSeconds: input.toleranceSeconds } : {}) });
   const eventId = header(input.headers, EVENT_ID_HEADER), deliveryId = header(input.headers, DELIVERY_ID_HEADER);
   if (!eventId || !deliveryId) throw new WebhookVerificationError('MISSING_HEADER', 'Missing prooftask-event-id or prooftask-delivery-id header');
@@ -86,15 +92,15 @@ export function constructWebhookEvent<E = Record<string, unknown>>(input: { secr
 }
 
 /** One row of `listPendingWebhookEvents` (pull mode): the body and signature a push attempt would carry. */
-export interface PulledWebhookEvent { deliveryId: string; eventId: string; timestamp: string; signature: string; payload: string }
+export interface PulledWebhookEvent { deliveryId: string; eventId: string; timestamp: string; signature: string; signatureNext?: string; payload: string }
 
 /** Verifies one pulled row exactly as a pushed request (same secret, signature and five-minute freshness) and returns its
  * identifiers and parsed body. Throws WebhookVerificationError otherwise. Pull mode lets a local development machine read
  * events without a public HTTPS endpoint: `GET /webhooks/{id}/pending`, verify, process, then `POST /webhooks/{id}/pending/ack`. */
-export function constructPulledWebhookEvent<E = Record<string, unknown>>(input: { secret: string; item: PulledWebhookEvent; now?: number; toleranceSeconds?: number }): VerifiedWebhook<E> {
+export function constructPulledWebhookEvent<E = Record<string, unknown>>(input: { secret: string | readonly string[]; item: PulledWebhookEvent; now?: number; toleranceSeconds?: number }): VerifiedWebhook<E> {
   const { item } = input;
   return constructWebhookEvent<E>({ secret: input.secret, rawBody: item.payload, now: input.now, toleranceSeconds: input.toleranceSeconds,
-    headers: { [TIMESTAMP_HEADER]: item.timestamp, [SIGNATURE_HEADER]: item.signature, [EVENT_ID_HEADER]: item.eventId, [DELIVERY_ID_HEADER]: item.deliveryId } });
+    headers: { [TIMESTAMP_HEADER]: item.timestamp, [SIGNATURE_HEADER]: item.signature, ...(item.signatureNext ? { [NEXT_SIGNATURE_HEADER]: item.signatureNext } : {}), [EVENT_ID_HEADER]: item.eventId, [DELIVERY_ID_HEADER]: item.deliveryId } });
 }
 
 /** The two operations pull mode needs, as `ProofTaskClient` provides them. */

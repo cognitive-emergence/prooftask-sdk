@@ -27,6 +27,16 @@ class WebhookTests(unittest.TestCase):
         verify_webhook_signature(SECRET, BODY, TS, SIGNATURE, now=NOW)
         verify_webhook_signature(SECRET, BODY, TS, SIGNATURE, now=NOW + 300)
 
+    def test_rotation_grace_period_accepts_either_secret(self):
+        # During a rotate-secret grace period prooftask-signature uses the earlier secret and prooftask-signature-next the new one.
+        new = sign_webhook_payload("whsec_new", TS, BODY)
+        headers = {"prooftask-timestamp": TS, "prooftask-signature": SIGNATURE, "prooftask-signature-next": new,
+                   "prooftask-event-id": "evt", "prooftask-delivery-id": "whd"}
+        for secret in (SECRET, "whsec_new", [SECRET, "whsec_new"]):
+            self.assertEqual(construct_webhook_event(secret, BODY, headers, now=NOW).event_id, "evt")
+        with self.assertRaises(WebhookVerificationError):
+            construct_webhook_event("whsec_other", BODY, headers, now=NOW)
+
     def test_rejections(self):
         cases = {
             "TIMESTAMP_OUT_OF_TOLERANCE": dict(now=NOW + 301),

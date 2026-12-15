@@ -119,6 +119,16 @@ export type AgreementPartyRequirements = {
   schema: "prooftask.party-requirements/v1";
 };
 
+export type AgreementTranslation = {
+  attachedAt?: string;
+  language: string;
+  precedence: "ORIGINAL_PREVAILS";
+  providedBy: "BUYER" | "SUPPLIER";
+  providerName?: string;
+  sha256: string;
+  text: string;
+};
+
 export type AutomationContinuation = {
   acceptedForSavedSubmission: boolean;
   humanUrl: (string | null);
@@ -233,6 +243,18 @@ export type BlockedAction = {
   reason: string;
   requiredHumanAction: string;
   requiredHumanActionCode?: "RESUME_AUTOMATION" | "REVIEW_PASSED_DEADLINE" | "AUTHORIZE_NAMED_SUPPLIER_AGENT" | "REVIEW_SIGNING_ROUTE" | "COMPLETE_AGREEMENT_SIGNATURES" | "SIGN_DECISION" | "SIGN_AS_NAMED_PERSON" | "DECIDE_AS_PERSON" | "COMPLETE_SUBJECT_REQUIREMENTS" | "RESTORE_AUTHORIZER_AUTHORITY" | "DECIDE_FAILED_CHECKS" | "ADOPT_COMMUNITY_TEMPLATE" | "CHOOSE_ACTIVE_TEMPLATE" | "REVIEW_TEMPLATE" | "REVIEW_CREATION_REQUIREMENTS" | "BIND_SUPPLIER_INVITATION" | "COMPLETE_IN_WORKSPACE";
+};
+
+export type BuyerReference = (string | null);
+
+export type BuyerReferenceCommand = {
+  buyerReference: (string | null);
+};
+
+export type BuyerReferenceResult = {
+  buyerReference: BuyerReference;
+  taskId: string;
+  use: "REFERENCE_ONLY_NOT_A_PAYMENT_BASIS";
 };
 
 export type ChainMatch = {
@@ -1941,6 +1963,7 @@ export type Grant = {
   delegatedBy: string;
   expiresAt: string;
   id: string;
+  identity?: (PartyIdentitySummary | null);
   lastUsedAt?: string;
   linkedProjectIds?: Array<string>;
   name: string;
@@ -2111,6 +2134,7 @@ export type NoDecisionRecordRequest = {
 
 export type NoDecisionRecordSummary = {
   acceptance: "NOT_ACCEPTANCE";
+  buyerReference?: BuyerReference;
   issuedAt: string;
   kind: "NO_DECISION_RECORD";
   noDecisionAsOf: string;
@@ -2140,6 +2164,7 @@ export type NonDeliveryRecordList = {
 };
 
 export type NonDeliveryRecordSummary = {
+  buyerReference?: BuyerReference;
   deadline: string;
   issuedAt: string;
   kind: "NON_DELIVERY_RECORD";
@@ -2154,11 +2179,174 @@ export type NonceRequest = {
   nonce: string;
 };
 
+export type OrganizerEngagement = {
+  acts: Array<{
+    act: "INITIATED" | "PROPOSED_REQUIREMENTS" | "PAID" | "ATTESTED" | "REPORTED";
+    at: string;
+  }>;
+  attestations: Array<{
+    about: "BUYER" | "PROVIDER";
+    at: string;
+    basis: "PLATFORM_MEMBERSHIP" | "PRIOR_TRANSACTIONS" | "OTHER";
+    id: string;
+    label: "ORGANIZER_ATTESTATION";
+    since?: string;
+    statement: string;
+  }>;
+  createdAt: string;
+  disclosureDigest: string;
+  draftTitle: (string | null);
+  id: string;
+  materials?: Array<{
+    criterionId: string;
+    files: Array<{
+      name: string;
+      sha256: string;
+      size: number;
+    }>;
+  }>;
+  organizer: OrganizerParty;
+  parties: {
+    BUYER: OrganizerPartyState;
+    PROVIDER: OrganizerPartyState;
+  };
+  pays: Array<"RESULT_RECORD_CREDIT" | "IDENTITY_VERIFICATION">;
+  project: ({
+    deadline: string;
+    projectId: string;
+    result: {
+      outcome: ("ACCEPTED" | "REJECTED" | "TERMINATED" | null);
+      recordId: (string | null);
+      state: "NOT_ISSUED" | "ISSUED";
+    };
+    state: ProjectState;
+    updatedAt: string;
+  } | null);
+  proposals: Array<{
+    checks: Array<string>;
+    confirmedBy: Array<"BUYER" | "PROVIDER">;
+    declinedBy: Array<"BUYER" | "PROVIDER">;
+    humanRequired: boolean;
+    id: string;
+    participantId?: string;
+    role: "BUYER" | "PROVIDER" | "ADDITIONAL_PARTICIPANT";
+    written: boolean;
+  }>;
+  recordStatement: OrganizerRecordStatement;
+  replayed?: boolean;
+  schema: "prooftask.organizer-engagement-view/v1";
+  state: "AWAITING_CONSENT" | "CONSENTED" | "DECLINED" | "ACTIVE";
+  visibility: "STATUS_AND_RESULT" | "STATUS_RESULT_AND_MATERIALS";
+};
+
+export type OrganizerEngagementList = {
+  engagements: Array<OrganizerEngagement>;
+};
+
+export type OrganizerEngagementRequest = {
+  buyerEmail: string;
+  draft: Record<string, unknown>;
+  pays?: Array<"RESULT_RECORD_CREDIT" | "IDENTITY_VERIFICATION">;
+  proposedRequirements?: Array<{
+    checks: Array<"DOMAIN_CONTROL" | "REGISTRATION" | "PERSON_IDENTITY" | "REPRESENTATION">;
+    humanRequired?: boolean;
+    participantId?: string;
+    role: "BUYER" | "PROVIDER" | "ADDITIONAL_PARTICIPANT";
+  }>;
+  requestId: string;
+  supplierEmail: string;
+};
+
+export type OrganizerEvents = {
+  events: Array<{
+    data: Record<string, unknown>;
+    id: string;
+    occurredAt: string;
+    type: "organizer.party.consented" | "organizer.party.declined" | "organizer.agreement.started" | "organizer.project.state_changed" | "organizer.record.issued" | "organizer.visibility.changed";
+  }>;
+  next: (string | null);
+};
+
+export type OrganizerParty = {
+  kind: "WORKSPACE" | "PLATFORM";
+  name: string;
+  origin?: string;
+};
+
+export type OrganizerPartyState = {
+  consentedAt: (string | null);
+  declinedAt: (string | null);
+  email: (string | null);
+  invitationUrl: (string | null);
+  materialsAllowed: boolean;
+};
+
+export type OrganizerRecordStatement = {
+  acts: Array<"INITIATED" | "PROPOSED_REQUIREMENTS" | "PAID" | "ATTESTED" | "REPORTED">;
+  attestations: Array<{
+    about: "BUYER" | "PROVIDER";
+    at: string;
+    basis: "PLATFORM_MEMBERSHIP" | "PRIOR_TRANSACTIONS" | "OTHER";
+    detailsCommitment: string;
+    label: "ORGANIZER_ATTESTATION";
+  }>;
+  consents: Array<{
+    at: string;
+    party: "BUYER" | "PROVIDER";
+  }>;
+  decisions: "NONE";
+  excludedDecisions: Array<"ACCEPT_TERMS" | "DELIVER" | "ACCEPT_OR_REJECT_DELIVERY" | "TERMINATE">;
+  organizer: OrganizerParty;
+  pays: Array<"RESULT_RECORD_CREDIT" | "IDENTITY_VERIFICATION">;
+  schema: "prooftask.organizer-statement/v1";
+  statement: "The organizer took part in no decision.";
+};
+
+export type OrganizerSubscription = {
+  createdAt: string;
+  id: string;
+  secret: string;
+  target: string;
+};
+
+export type OrganizerSubscriptionList = {
+  subscriptions: Array<{
+    createdAt: string;
+    deliveries: Array<{
+      attempts: number;
+      eventId: string;
+      id: string;
+      state: "PENDING" | "DELIVERED" | "FAILED";
+    }>;
+    id: string;
+    target: string;
+  }>;
+};
+
+export type OrganizerSubscriptionRequest = {
+  target: string;
+};
+
 export type PartyFinanceReference = {
   billingPeriod?: string;
   invoiceNumber?: string;
   milestone?: string;
   purchaseOrder?: string;
+};
+
+export type PartyIdentitySummary = {
+  levels: Array<{
+    evidence: Array<{
+      issuer: string;
+      method: "LOGIN" | "SELF_DECLARATION" | "DELEGATION" | "MANUAL_REVIEW" | "DNS" | "LEI_REGISTRY" | "SIGNING_PROVIDER" | "VC_PRESENTATION" | "COUNTERPARTY_ATTESTATION";
+      status: "CURRENT" | "ATTESTED";
+      validUntil: (string | null);
+    }>;
+    level: "L0" | "L1" | "L2" | "L3" | "L4" | "L5";
+    status: "MET" | "NOT_MET" | "NOT_APPLICABLE" | "NOT_AVAILABLE";
+  }>;
+  met: Array<"L0" | "L1" | "L2" | "L3" | "L4" | "L5">;
+  schema: "prooftask.party-identity-summary/v1";
 };
 
 export type PartyRequirements = {
@@ -2277,6 +2465,7 @@ export type ProjectEvent = {
   occurredAt: string;
   projectId: string;
   record?: {
+    buyerReference?: string;
     digest: string;
     id: string;
     outcome: "ACCEPTED" | "REJECTED" | "TERMINATED";
@@ -2369,6 +2558,10 @@ export type ProjectView = {
   humanUrl: string;
   nextAction?: NextAction;
   note: string;
+  partyIdentity?: {
+    buyer: (PartyIdentitySummary | null);
+    provider: (PartyIdentitySummary | null);
+  };
   privateContent?: PrivateContentMode;
   project: {
     agreement: {
@@ -2377,10 +2570,13 @@ export type ProjectView = {
       digest: string;
       version: number;
     };
+    agreementTranslations?: Array<AgreementTranslation>;
+    buyerReference?: BuyerReference;
     events: Array<ProjectHistoryEntry>;
     experience?: ProjectExperience;
     headEventHash: string;
     projectId?: string;
+    recordBuyerReference?: BuyerReference;
     recordStorage?: {
       location: string;
       state: "NOT_ISSUED" | "WAITING" | "STORED" | "UNAVAILABLE" | "ERASED";
@@ -2396,6 +2592,8 @@ export type ProjectView = {
         action: "ACCEPT" | "REQUEST_CHANGES" | "REQUEST_EVIDENCE" | "REJECT";
         submissionId: string;
       };
+      withdrawn?: true;
+      withdrawnAt?: string;
     } | null);
     state: ProjectState;
     submission?: ({
@@ -3112,6 +3310,10 @@ export type ReviewCommand = {
   input: Review;
 };
 
+export type RotateSecretRequest = {
+  graceDays?: number;
+};
+
 export type SealedEnvelope = {
   ciphertext: string;
   epochId: string;
@@ -3182,6 +3384,9 @@ export type SigningWait = {
 
 export type SubjectRequirements = {
   buyer: PartyRequirements;
+  parties?: {
+    [key: string]: PartyRequirements;
+  };
   provider: PartyRequirements;
   schema: "prooftask.subject-requirements/v1";
 };
@@ -4890,6 +5095,10 @@ export type UpdateProposal = {
 
 export type VerifiedProjectEvent = {
   currentNextAction?: NextAction;
+  currentPartyLevels?: {
+    buyer: (Array<"L0" | "L1" | "L2" | "L3" | "L4" | "L5"> | null);
+    provider: (Array<"L0" | "L1" | "L2" | "L3" | "L4" | "L5"> | null);
+  };
   event: ProjectEvent;
   financeReference?: PartyFinanceReference;
   otherPartyReference?: PartyFinanceReference;
@@ -4953,6 +5162,7 @@ export type WebhookPendingEvent = {
   eventId: string;
   payload: string;
   signature: string;
+  signatureNext?: string;
   state: "PENDING" | "SENDING" | "FAILED";
   subscriptionId: string;
   timestamp: string;
@@ -4987,6 +5197,10 @@ export type WebhookPreviewEnvelope = {
     outcomes: Array<"PASS" | "FAIL" | "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN" | "EXECUTION_FAILED">;
   };
   currentNextAction: NextAction;
+  currentPartyLevels?: {
+    buyer: (Array<"L0" | "L1" | "L2" | "L3" | "L4" | "L5"> | null);
+    provider: (Array<"L0" | "L1" | "L2" | "L3" | "L4" | "L5"> | null);
+  };
   evidence?: {
     change: "TIME_STAMP_COLLECTED" | "TIME_STAMP_RENEWED" | "BITCOIN_ATTESTED" | "BITCOIN_HEADERS_LINKED";
     recordDigest: string;
@@ -4999,6 +5213,7 @@ export type WebhookPreviewEnvelope = {
   otherPartyReference?: PartyFinanceReference;
   projectId: string;
   record?: {
+    buyerReference?: string;
     digest: string;
     id: string;
     outcome: "ACCEPTED" | "REJECTED" | "TERMINATED";
@@ -5059,8 +5274,10 @@ export type WebhookSubscription = {
   delivery?: "PUSH" | "PULL";
   eventTypes: Array<"agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed">;
   expiresAt: string;
+  expiresSoon?: true;
   financeReference?: FinanceReference;
   id: string;
+  previousSecretValidUntil?: string;
   projectIds: Array<string>;
   renewalRequired?: boolean;
   scope?: "PROJECTS" | "WORKSPACE";

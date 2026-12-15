@@ -20,8 +20,15 @@ OPERATIONS: Dict[str, Dict[str, Any]] = {
     "getAutomationJob": {"operationId":"getAutomationJob","method":"GET","path":"/jobs/{jobId}","basePath":"/api/agents/v1","auth":True,"pathParams":["jobId"],"queryParams":[],"body":"none","status":200},
     "submitAutomationJob": {"operationId":"submitAutomationJob","method":"POST","path":"/jobs/{jobId}/submit","basePath":"/api/agents/v1","auth":True,"pathParams":["jobId"],"queryParams":[],"body":"required","status":200},
     "getAgent": {"operationId":"getAgent","method":"GET","path":"/me","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":[],"body":"none","status":200},
+    "listOrganizerEngagements": {"operationId":"listOrganizerEngagements","method":"GET","path":"/organizer/engagements","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":[],"body":"none","status":200},
+    "createOrganizerEngagement": {"operationId":"createOrganizerEngagement","method":"POST","path":"/organizer/engagements","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":[],"body":"required","status":201},
+    "getOrganizerEngagement": {"operationId":"getOrganizerEngagement","method":"GET","path":"/organizer/engagements/{engagementId}","basePath":"/api/agents/v1","auth":True,"pathParams":["engagementId"],"queryParams":[],"body":"none","status":200},
+    "listOrganizerEvents": {"operationId":"listOrganizerEvents","method":"GET","path":"/organizer/events","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":["after"],"body":"none","status":200},
+    "listOrganizerSubscriptions": {"operationId":"listOrganizerSubscriptions","method":"GET","path":"/organizer/subscriptions","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":[],"body":"none","status":200},
+    "createOrganizerSubscription": {"operationId":"createOrganizerSubscription","method":"POST","path":"/organizer/subscriptions","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":[],"body":"required","status":201},
     "createProject": {"operationId":"createProject","method":"POST","path":"/projects","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":[],"body":"required","status":201},
     "getProject": {"operationId":"getProject","method":"GET","path":"/projects/{id}","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+    "setBuyerReference": {"operationId":"setBuyerReference","method":"POST","path":"/projects/{id}/buyer-reference","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "getCheckUsage": {"operationId":"getCheckUsage","method":"GET","path":"/projects/{id}/check-usage","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "listChecks": {"operationId":"listChecks","method":"GET","path":"/projects/{id}/checks","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "runChecks": {"operationId":"runChecks","method":"POST","path":"/projects/{id}/checks","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
@@ -140,6 +147,30 @@ class GeneratedOperations:
         """GET /api/agents/v1/me (getAgent)"""
         return self._call("getAgent", {}, request_options)
 
+    def list_organizer_engagements(self, *, request_options: Optional[Dict[str, Any]] = None) -> "T.OrganizerEngagementList":
+        """GET /api/agents/v1/organizer/engagements (listOrganizerEngagements)"""
+        return self._call("listOrganizerEngagements", {}, request_options)
+
+    def create_organizer_engagement(self, *, body: "T.OrganizerEngagementRequest", request_options: Optional[Dict[str, Any]] = None) -> "T.OrganizerEngagement":
+        """POST /api/agents/v1/organizer/engagements (createOrganizerEngagement)"""
+        return self._call("createOrganizerEngagement", {"body": body}, request_options)
+
+    def get_organizer_engagement(self, *, engagement_id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.OrganizerEngagement":
+        """GET /api/agents/v1/organizer/engagements/{engagementId} (getOrganizerEngagement)"""
+        return self._call("getOrganizerEngagement", {"engagementId": engagement_id}, request_options)
+
+    def list_organizer_events(self, *, after: Optional[str] = None, request_options: Optional[Dict[str, Any]] = None) -> "T.OrganizerEvents":
+        """GET /api/agents/v1/organizer/events (listOrganizerEvents)"""
+        return self._call("listOrganizerEvents", {"after": after}, request_options)
+
+    def list_organizer_subscriptions(self, *, request_options: Optional[Dict[str, Any]] = None) -> "T.OrganizerSubscriptionList":
+        """GET /api/agents/v1/organizer/subscriptions (listOrganizerSubscriptions)"""
+        return self._call("listOrganizerSubscriptions", {}, request_options)
+
+    def create_organizer_subscription(self, *, body: "T.OrganizerSubscriptionRequest", request_options: Optional[Dict[str, Any]] = None) -> "T.OrganizerSubscription":
+        """POST /api/agents/v1/organizer/subscriptions (createOrganizerSubscription)"""
+        return self._call("createOrganizerSubscription", {"body": body}, request_options)
+
     def create_project(self, *, body: "T.CreateProject", request_options: Optional[Dict[str, Any]] = None) -> "T.ProjectView":
         """POST /api/agents/v1/projects (createProject)"""
         return self._call("createProject", {"body": body}, request_options)
@@ -147,6 +178,10 @@ class GeneratedOperations:
     def get_project(self, *, id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.ProjectView":
         """GET /api/agents/v1/projects/{id} (getProject)"""
         return self._call("getProject", {"id": id}, request_options)
+
+    def set_buyer_reference(self, *, id: str, body: "T.BuyerReferenceCommand", request_options: Optional[Dict[str, Any]] = None) -> "T.BuyerReferenceResult":
+        """POST /api/agents/v1/projects/{id}/buyer-reference (setBuyerReference)"""
+        return self._call("setBuyerReference", {"id": id, "body": body}, request_options)
 
     def get_check_usage(self, *, id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.CheckUsage":
         """GET /api/agents/v1/projects/{id}/check-usage (getCheckUsage)"""
@@ -352,7 +387,7 @@ class GeneratedOperations:
         """POST /api/agents/v1/webhooks/{subscriptionId}/revoke (webhook_revoke)"""
         return self._call("webhook_revoke", {"subscriptionId": subscription_id, "body": body}, request_options)
 
-    def webhook_rotate_secret(self, *, subscription_id: str, body: "T.EmptyRequest", request_options: Optional[Dict[str, Any]] = None) -> "T.WebhookResult":
+    def webhook_rotate_secret(self, *, subscription_id: str, body: "T.RotateSecretRequest", request_options: Optional[Dict[str, Any]] = None) -> "T.WebhookResult":
         """POST /api/agents/v1/webhooks/{subscriptionId}/rotate-secret (webhook_rotate_secret)"""
         return self._call("webhook_rotate_secret", {"subscriptionId": subscription_id, "body": body}, request_options)
 

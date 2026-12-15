@@ -17,7 +17,7 @@ import os
 import re
 from datetime import date as _calendar_date, datetime, timedelta, timezone
 
-from . import _anchors, _ed25519, _issuer_history, _modules, _p256, _participation, _party_signing, _references, _standing
+from . import _anchors, _ed25519, _translations, _issuer_history, _modules, _p256, _participation, _party_signing, _references, _standing
 from ._json import InputError, canonical, canonical_bytes, decode_utf8, is_integer, parse_bytes, parse_text, same
 
 RECORD_10 = "https://humanjudgment.org/ns/conformity-record/1.0"
@@ -1732,6 +1732,11 @@ def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessi
         profile = dict(profile, citedRules=cited_rules_report(cited, reference, lambda d: region_documents.get(d)))
     if record["schema"] == RECORD_13 and projection_matches(files.get(PROJECTION_PATH), record):
         accepted.add(PROJECTION_PATH)
+    # G3 (issuer profile): a translation file is covered only when its bytes match the signed commitment.
+    for c in _translations.committed_translations(record):
+        path = _translations.translation_path(c["sha256"])
+        if _translations.translation_file_matches(files.get(path), c["sha256"]):
+            accepted.add(path)
     ignored = [path for path in files if path not in accepted]
     uses = keys.revoked_uses + (origin_keys.revoked_uses if origin_keys is not keys else [])
     status, key_reasons = revoked_decision(uses, anchors["earliestIndependentTime"] if anchors else None)
@@ -1776,6 +1781,9 @@ def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessi
         from ._sessions import session_observations
         operations = [] if result_file is not None else None
         details = {"verification": report, "sessionObservations": session_observations(record, events, operations)}
+        organizer = organizer_section(record)
+        if organizer is not None:
+            details["organizer"] = organizer
         if operations:
             details["operationEvidence"] = operations
         if result_file is not None:
@@ -1793,6 +1801,21 @@ def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessi
                 details["registration"] = checked
         return details
     return report
+
+
+def organizer_section(record):
+    """The organizer section (docs/ORGANIZER.md) signed into the latest party act of a verified record: who arranged the
+    agreement, what it did and "The organizer took part in no decision". None when the agreement had no organizer."""
+    found = None
+    for collection in ("agreements", "deliveries", "decisions"):
+        for obj in record.get(collection) or []:
+            actor = ((obj.get("actor") or {}).get("extensions") or {}).get("com.prooftask.actor")
+            section = actor.get("organizer") if isinstance(actor, dict) else None
+            if isinstance(section, dict) and section.get("schema") == "prooftask.organizer-statement/v1" and section.get("decisions") == "NONE" \
+                    and section.get("statement") == "The organizer took part in no decision." and (found is None or obj["recordedAt"] >= found[0]):
+                found = (obj["recordedAt"], section)
+    return None if found is None else {"organizer": found[1]["organizer"], "acts": found[1]["acts"], "pays": found[1]["pays"],
+                                       "attestations": len(found[1]["attestations"]), "decisions": "NONE", "statement": found[1]["statement"]}
 
 
 def inspect_record_sessions(package_bytes, trust, *, anchor_trust=None):

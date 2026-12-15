@@ -154,6 +154,18 @@ class AgreementPartyRequirementsProvider(_AgreementPartyRequirementsProviderRequ
     location: "str"
 
 
+class _AgreementTranslationRequired(TypedDict):
+    language: "str"
+    precedence: "Literal[\"ORIGINAL_PREVAILS\"]"
+    providedBy: "Literal[\"BUYER\", \"SUPPLIER\"]"
+    sha256: "str"
+    text: "str"
+
+class AgreementTranslation(_AgreementTranslationRequired, total=False):
+    attachedAt: "str"
+    providerName: "str"
+
+
 class AutomationContinuation(TypedDict):
     acceptedForSavedSubmission: "bool"
     humanUrl: "Union[str, None]"
@@ -285,6 +297,19 @@ class _BlockedActionRequired(TypedDict):
 
 class BlockedAction(_BlockedActionRequired, total=False):
     requiredHumanActionCode: "Literal[\"RESUME_AUTOMATION\", \"REVIEW_PASSED_DEADLINE\", \"AUTHORIZE_NAMED_SUPPLIER_AGENT\", \"REVIEW_SIGNING_ROUTE\", \"COMPLETE_AGREEMENT_SIGNATURES\", \"SIGN_DECISION\", \"SIGN_AS_NAMED_PERSON\", \"DECIDE_AS_PERSON\", \"COMPLETE_SUBJECT_REQUIREMENTS\", \"RESTORE_AUTHORIZER_AUTHORITY\", \"DECIDE_FAILED_CHECKS\", \"ADOPT_COMMUNITY_TEMPLATE\", \"CHOOSE_ACTIVE_TEMPLATE\", \"REVIEW_TEMPLATE\", \"REVIEW_CREATION_REQUIREMENTS\", \"BIND_SUPPLIER_INVITATION\", \"COMPLETE_IN_WORKSPACE\"]"
+
+
+BuyerReference = Union[str, None]
+
+
+class BuyerReferenceCommand(TypedDict):
+    buyerReference: "Union[str, None]"
+
+
+class BuyerReferenceResult(TypedDict):
+    buyerReference: "BuyerReference"
+    taskId: "str"
+    use: "Literal[\"REFERENCE_ONLY_NOT_A_PAYMENT_BASIS\"]"
 
 
 class ChainMatch(TypedDict):
@@ -2544,6 +2569,7 @@ class _GrantRequired(TypedDict):
 
 class Grant(_GrantRequired, total=False):
     credentialPrefix: "str"
+    identity: "Union[PartyIdentitySummary, None]"
     lastUsedAt: "str"
     linkedProjectIds: "List[str]"
     proposalIds: "List[str]"
@@ -2768,6 +2794,7 @@ class _NoDecisionRecordSummaryRequired(TypedDict):
     submissions: "List[NoDecisionRecordSummarySubmissionsItem]"
 
 class NoDecisionRecordSummary(_NoDecisionRecordSummaryRequired, total=False):
+    buyerReference: "BuyerReference"
     obligation: "Union[str, None]"
 
 
@@ -2804,6 +2831,7 @@ class _NonDeliveryRecordSummaryRequired(TypedDict):
     statement: "Literal[\"FACTS_ONLY\"]"
 
 class NonDeliveryRecordSummary(_NonDeliveryRecordSummaryRequired, total=False):
+    buyerReference: "BuyerReference"
     obligation: "str"
 
 
@@ -2811,11 +2839,218 @@ class NonceRequest(TypedDict):
     nonce: "str"
 
 
+class _OrganizerEngagementRequired(TypedDict):
+    acts: "List[OrganizerEngagementActsItem]"
+    attestations: "List[OrganizerEngagementAttestationsItem]"
+    createdAt: "str"
+    disclosureDigest: "str"
+    draftTitle: "Union[str, None]"
+    id: "str"
+    organizer: "OrganizerParty"
+    parties: "OrganizerEngagementParties"
+    pays: "List[Literal[\"RESULT_RECORD_CREDIT\", \"IDENTITY_VERIFICATION\"]]"
+    project: "Union[OrganizerEngagementProjectOption1, None]"
+    proposals: "List[OrganizerEngagementProposalsItem]"
+    recordStatement: "OrganizerRecordStatement"
+    schema: "Literal[\"prooftask.organizer-engagement-view/v1\"]"
+    state: "Literal[\"AWAITING_CONSENT\", \"CONSENTED\", \"DECLINED\", \"ACTIVE\"]"
+    visibility: "Literal[\"STATUS_AND_RESULT\", \"STATUS_RESULT_AND_MATERIALS\"]"
+
+class OrganizerEngagement(_OrganizerEngagementRequired, total=False):
+    materials: "List[OrganizerEngagementMaterialsItem]"
+    replayed: "bool"
+
+
+class OrganizerEngagementActsItem(TypedDict):
+    act: "Literal[\"INITIATED\", \"PROPOSED_REQUIREMENTS\", \"PAID\", \"ATTESTED\", \"REPORTED\"]"
+    at: "str"
+
+
+class _OrganizerEngagementAttestationsItemRequired(TypedDict):
+    about: "Literal[\"BUYER\", \"PROVIDER\"]"
+    at: "str"
+    basis: "Literal[\"PLATFORM_MEMBERSHIP\", \"PRIOR_TRANSACTIONS\", \"OTHER\"]"
+    id: "str"
+    label: "Literal[\"ORGANIZER_ATTESTATION\"]"
+    statement: "str"
+
+class OrganizerEngagementAttestationsItem(_OrganizerEngagementAttestationsItemRequired, total=False):
+    since: "str"
+
+
+class OrganizerEngagementMaterialsItem(TypedDict):
+    criterionId: "str"
+    files: "List[OrganizerEngagementMaterialsItemFilesItem]"
+
+
+class OrganizerEngagementParties(TypedDict):
+    BUYER: "OrganizerPartyState"
+    PROVIDER: "OrganizerPartyState"
+
+
+class OrganizerEngagementProjectOption1(TypedDict):
+    deadline: "str"
+    projectId: "str"
+    result: "OrganizerEngagementProjectOption1Result"
+    state: "ProjectState"
+    updatedAt: "str"
+
+
+class _OrganizerEngagementProposalsItemRequired(TypedDict):
+    checks: "List[str]"
+    confirmedBy: "List[Literal[\"BUYER\", \"PROVIDER\"]]"
+    declinedBy: "List[Literal[\"BUYER\", \"PROVIDER\"]]"
+    humanRequired: "bool"
+    id: "str"
+    role: "Literal[\"BUYER\", \"PROVIDER\", \"ADDITIONAL_PARTICIPANT\"]"
+    written: "bool"
+
+class OrganizerEngagementProposalsItem(_OrganizerEngagementProposalsItemRequired, total=False):
+    participantId: "str"
+
+
+class OrganizerEngagementMaterialsItemFilesItem(TypedDict):
+    name: "str"
+    sha256: "str"
+    size: "int"
+
+
+class OrganizerEngagementProjectOption1Result(TypedDict):
+    outcome: "Union[Literal[\"ACCEPTED\", \"REJECTED\", \"TERMINATED\"], None]"
+    recordId: "Union[str, None]"
+    state: "Literal[\"NOT_ISSUED\", \"ISSUED\"]"
+
+
+class OrganizerEngagementList(TypedDict):
+    engagements: "List[OrganizerEngagement]"
+
+
+class _OrganizerEngagementRequestRequired(TypedDict):
+    buyerEmail: "str"
+    draft: "Dict[str, Any]"
+    requestId: "str"
+    supplierEmail: "str"
+
+class OrganizerEngagementRequest(_OrganizerEngagementRequestRequired, total=False):
+    pays: "List[Literal[\"RESULT_RECORD_CREDIT\", \"IDENTITY_VERIFICATION\"]]"
+    proposedRequirements: "List[OrganizerEngagementRequestProposedRequirementsItem]"
+
+
+class _OrganizerEngagementRequestProposedRequirementsItemRequired(TypedDict):
+    checks: "List[Literal[\"DOMAIN_CONTROL\", \"REGISTRATION\", \"PERSON_IDENTITY\", \"REPRESENTATION\"]]"
+    role: "Literal[\"BUYER\", \"PROVIDER\", \"ADDITIONAL_PARTICIPANT\"]"
+
+class OrganizerEngagementRequestProposedRequirementsItem(_OrganizerEngagementRequestProposedRequirementsItemRequired, total=False):
+    humanRequired: "bool"
+    participantId: "str"
+
+
+class OrganizerEvents(TypedDict):
+    events: "List[OrganizerEventsEventsItem]"
+    next: "Union[str, None]"
+
+
+class OrganizerEventsEventsItem(TypedDict):
+    data: "Dict[str, Any]"
+    id: "str"
+    occurredAt: "str"
+    type: "Literal[\"organizer.party.consented\", \"organizer.party.declined\", \"organizer.agreement.started\", \"organizer.project.state_changed\", \"organizer.record.issued\", \"organizer.visibility.changed\"]"
+
+
+class _OrganizerPartyRequired(TypedDict):
+    kind: "Literal[\"WORKSPACE\", \"PLATFORM\"]"
+    name: "str"
+
+class OrganizerParty(_OrganizerPartyRequired, total=False):
+    origin: "str"
+
+
+class OrganizerPartyState(TypedDict):
+    consentedAt: "Union[str, None]"
+    declinedAt: "Union[str, None]"
+    email: "Union[str, None]"
+    invitationUrl: "Union[str, None]"
+    materialsAllowed: "bool"
+
+
+class OrganizerRecordStatement(TypedDict):
+    acts: "List[Literal[\"INITIATED\", \"PROPOSED_REQUIREMENTS\", \"PAID\", \"ATTESTED\", \"REPORTED\"]]"
+    attestations: "List[OrganizerRecordStatementAttestationsItem]"
+    consents: "List[OrganizerRecordStatementConsentsItem]"
+    decisions: "Literal[\"NONE\"]"
+    excludedDecisions: "List[Literal[\"ACCEPT_TERMS\", \"DELIVER\", \"ACCEPT_OR_REJECT_DELIVERY\", \"TERMINATE\"]]"
+    organizer: "OrganizerParty"
+    pays: "List[Literal[\"RESULT_RECORD_CREDIT\", \"IDENTITY_VERIFICATION\"]]"
+    schema: "Literal[\"prooftask.organizer-statement/v1\"]"
+    statement: "Literal[\"The organizer took part in no decision.\"]"
+
+
+class OrganizerRecordStatementAttestationsItem(TypedDict):
+    about: "Literal[\"BUYER\", \"PROVIDER\"]"
+    at: "str"
+    basis: "Literal[\"PLATFORM_MEMBERSHIP\", \"PRIOR_TRANSACTIONS\", \"OTHER\"]"
+    detailsCommitment: "str"
+    label: "Literal[\"ORGANIZER_ATTESTATION\"]"
+
+
+class OrganizerRecordStatementConsentsItem(TypedDict):
+    at: "str"
+    party: "Literal[\"BUYER\", \"PROVIDER\"]"
+
+
+class OrganizerSubscription(TypedDict):
+    createdAt: "str"
+    id: "str"
+    secret: "str"
+    target: "str"
+
+
+class OrganizerSubscriptionList(TypedDict):
+    subscriptions: "List[OrganizerSubscriptionListSubscriptionsItem]"
+
+
+class OrganizerSubscriptionListSubscriptionsItem(TypedDict):
+    createdAt: "str"
+    deliveries: "List[OrganizerSubscriptionListSubscriptionsItemDeliveriesItem]"
+    id: "str"
+    target: "str"
+
+
+class OrganizerSubscriptionListSubscriptionsItemDeliveriesItem(TypedDict):
+    attempts: "int"
+    eventId: "str"
+    id: "str"
+    state: "Literal[\"PENDING\", \"DELIVERED\", \"FAILED\"]"
+
+
+class OrganizerSubscriptionRequest(TypedDict):
+    target: "str"
+
+
 class PartyFinanceReference(TypedDict, total=False):
     billingPeriod: "str"
     invoiceNumber: "str"
     milestone: "str"
     purchaseOrder: "str"
+
+
+class PartyIdentitySummary(TypedDict):
+    levels: "List[PartyIdentitySummaryLevelsItem]"
+    met: "List[Literal[\"L0\", \"L1\", \"L2\", \"L3\", \"L4\", \"L5\"]]"
+    schema: "Literal[\"prooftask.party-identity-summary/v1\"]"
+
+
+class PartyIdentitySummaryLevelsItem(TypedDict):
+    evidence: "List[PartyIdentitySummaryLevelsItemEvidenceItem]"
+    level: "Literal[\"L0\", \"L1\", \"L2\", \"L3\", \"L4\", \"L5\"]"
+    status: "Literal[\"MET\", \"NOT_MET\", \"NOT_APPLICABLE\", \"NOT_AVAILABLE\"]"
+
+
+class PartyIdentitySummaryLevelsItemEvidenceItem(TypedDict):
+    issuer: "str"
+    method: "Literal[\"LOGIN\", \"SELF_DECLARATION\", \"DELEGATION\", \"MANUAL_REVIEW\", \"DNS\", \"LEI_REGISTRY\", \"SIGNING_PROVIDER\", \"VC_PRESENTATION\", \"COUNTERPARTY_ATTESTATION\"]"
+    status: "Literal[\"CURRENT\", \"ATTESTED\"]"
+    validUntil: "Union[str, None]"
 
 
 class PartyRequirements(TypedDict):
@@ -2966,6 +3201,7 @@ class _ProjectEventRecordRequired(TypedDict):
     packagePath: "str"
 
 class ProjectEventRecord(_ProjectEventRecordRequired, total=False):
+    buyerReference: "str"
     terminationBasis: "Literal[\"MUTUAL\", \"UNANSWERED\"]"
 
 
@@ -3063,6 +3299,7 @@ class ProjectView(_ProjectViewRequired, total=False):
     decisionActions: "List[DecisionAction]"
     emailUpdate: "Dict[str, Any]"
     nextAction: "NextAction"
+    partyIdentity: "ProjectViewPartyIdentity"
     privateContent: "PrivateContentMode"
     recordIssuance: "RecordIssuance"
     replayed: "bool"
@@ -3074,6 +3311,11 @@ class ProjectViewAutomation(TypedDict):
     revision: "int"
 
 
+class ProjectViewPartyIdentity(TypedDict):
+    buyer: "Union[PartyIdentitySummary, None]"
+    provider: "Union[PartyIdentitySummary, None]"
+
+
 class _ProjectViewProjectRequired(TypedDict):
     agreement: "ProjectViewProjectAgreement"
     events: "List[ProjectHistoryEntry]"
@@ -3082,8 +3324,11 @@ class _ProjectViewProjectRequired(TypedDict):
     taskId: "str"
 
 class ProjectViewProject(_ProjectViewProjectRequired, total=False):
+    agreementTranslations: "List[AgreementTranslation]"
+    buyerReference: "BuyerReference"
     experience: "ProjectExperience"
     projectId: "str"
+    recordBuyerReference: "BuyerReference"
     recordStorage: "ProjectViewProjectRecordStorage"
     resultRecord: "ProjectViewProjectResultRecord"
     review: "Union[ProjectViewProjectReviewOption1, None]"
@@ -3111,9 +3356,13 @@ class ProjectViewProjectResultRecord(_ProjectViewProjectResultRecordRequired, to
     withdrawnAt: "str"
 
 
-class ProjectViewProjectReviewOption1(TypedDict):
+class _ProjectViewProjectReviewOption1Required(TypedDict):
     id: "str"
     payload: "ProjectViewProjectReviewOption1Payload"
+
+class ProjectViewProjectReviewOption1(_ProjectViewProjectReviewOption1Required, total=False):
+    withdrawn: "Literal[True]"
+    withdrawnAt: "str"
 
 
 class ProjectViewProjectSubmissionOption1(TypedDict):
@@ -4074,6 +4323,10 @@ class ReviewCommand(TypedDict):
     input: "Review"
 
 
+class RotateSecretRequest(TypedDict, total=False):
+    graceDays: "int"
+
+
 class SealedEnvelope(TypedDict):
     ciphertext: "str"
     epochId: "str"
@@ -4158,10 +4411,13 @@ class SigningWaitWaitingForItem(TypedDict):
     step: "Literal[\"BIND_SIGNER\", \"SIGN_AGREEMENT\", \"SIGN_DECISION\"]"
 
 
-class SubjectRequirements(TypedDict):
+class _SubjectRequirementsRequired(TypedDict):
     buyer: "PartyRequirements"
     provider: "PartyRequirements"
     schema: "Literal[\"prooftask.subject-requirements/v1\"]"
+
+class SubjectRequirements(_SubjectRequirementsRequired, total=False):
+    parties: "Dict[str, PartyRequirements]"
 
 
 class SubmissionItem(TypedDict):
@@ -6504,9 +6760,15 @@ class _VerifiedProjectEventRequired(TypedDict):
 
 class VerifiedProjectEvent(_VerifiedProjectEventRequired, total=False):
     currentNextAction: "NextAction"
+    currentPartyLevels: "VerifiedProjectEventCurrentPartyLevels"
     financeReference: "PartyFinanceReference"
     otherPartyReference: "PartyFinanceReference"
     resultStatus: "ResultStatusAddress"
+
+
+class VerifiedProjectEventCurrentPartyLevels(TypedDict):
+    buyer: "Union[List[Literal[\"L0\", \"L1\", \"L2\", \"L3\", \"L4\", \"L5\"]], None]"
+    provider: "Union[List[Literal[\"L0\", \"L1\", \"L2\", \"L3\", \"L4\", \"L5\"]], None]"
 
 
 class WebhookAcknowledge(TypedDict):
@@ -6573,7 +6835,7 @@ class WebhookDeliveryLogItem(_WebhookDeliveryLogItemRequired, total=False):
 WebhookList = List["WebhookSubscription"]
 
 
-class WebhookPendingEvent(TypedDict):
+class _WebhookPendingEventRequired(TypedDict):
     attempts: "int"
     deliveryId: "str"
     eventId: "str"
@@ -6582,6 +6844,9 @@ class WebhookPendingEvent(TypedDict):
     state: "Literal[\"PENDING\", \"SENDING\", \"FAILED\"]"
     subscriptionId: "str"
     timestamp: "str"
+
+class WebhookPendingEvent(_WebhookPendingEventRequired, total=False):
+    signatureNext: "str"
 
 
 class WebhookPendingEvents(TypedDict):
@@ -6615,6 +6880,7 @@ class _WebhookPreviewEnvelopeRequired(TypedDict):
 class WebhookPreviewEnvelope(_WebhookPreviewEnvelopeRequired, total=False):
     automation: "WebhookPreviewEnvelopeAutomation"
     check: "WebhookPreviewEnvelopeCheck"
+    currentPartyLevels: "WebhookPreviewEnvelopeCurrentPartyLevels"
     evidence: "WebhookPreviewEnvelopeEvidence"
     financeReference: "PartyFinanceReference"
     obligation: "Union[str, None]"
@@ -6638,6 +6904,11 @@ class WebhookPreviewEnvelopeCheck(TypedDict):
     outcomes: "List[Literal[\"PASS\", \"FAIL\", \"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\", \"EXECUTION_FAILED\"]]"
 
 
+class WebhookPreviewEnvelopeCurrentPartyLevels(TypedDict):
+    buyer: "Union[List[Literal[\"L0\", \"L1\", \"L2\", \"L3\", \"L4\", \"L5\"]], None]"
+    provider: "Union[List[Literal[\"L0\", \"L1\", \"L2\", \"L3\", \"L4\", \"L5\"]], None]"
+
+
 class WebhookPreviewEnvelopeEvidence(TypedDict):
     change: "Literal[\"TIME_STAMP_COLLECTED\", \"TIME_STAMP_RENEWED\", \"BITCOIN_ATTESTED\", \"BITCOIN_HEADERS_LINKED\"]"
     recordDigest: "str"
@@ -6650,6 +6921,7 @@ class _WebhookPreviewEnvelopeRecordRequired(TypedDict):
     packagePath: "str"
 
 class WebhookPreviewEnvelopeRecord(_WebhookPreviewEnvelopeRecordRequired, total=False):
+    buyerReference: "str"
     terminationBasis: "Literal[\"MUTUAL\", \"UNANSWERED\"]"
 
 
@@ -6709,7 +6981,9 @@ class _WebhookSubscriptionRequired(TypedDict):
 class WebhookSubscription(_WebhookSubscriptionRequired, total=False):
     coversFutureProjects: "Literal[True]"
     delivery: "Literal[\"PUSH\", \"PULL\"]"
+    expiresSoon: "Literal[True]"
     financeReference: "FinanceReference"
+    previousSecretValidUntil: "str"
     renewalRequired: "bool"
     scope: "Literal[\"PROJECTS\", \"WORKSPACE\"]"
     workspace: "WebhookSubscriptionWorkspace"

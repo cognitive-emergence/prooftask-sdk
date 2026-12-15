@@ -12,7 +12,7 @@ import json
 import os
 import re
 
-from . import _issuer_history
+from . import _issuer_history, _translations
 from ._json import InputError, canonical_bytes, decode_utf8, parse_text
 from ._sessions import PRIVATE_CONTENT
 from .verifier import PACKAGE, Fail, KeyPolicy, REASONS, _fail, b64url_decode, canonical_time, verify_artifact, verify_record_jwt
@@ -541,6 +541,18 @@ def event_details(w, record, row):
     return w.t("event.other", {"kind": w.v(kind)}), w.t("value.none"), "<br>".join(lines)
 
 
+def annotations_section(w, record, translations):
+    """G1/G3 (ProofTask issuer profile): the buyer's reference number and each party-provided translation with its hash
+    check. A missing or mismatching translation is a limitation; it never changes the verdict on the original."""
+    reference = _translations.record_buyer_reference(record)
+    checks = translations if translations is not None else [dict(c, status="MISSING") for c in _translations.committed_translations(record)]
+    if reference is None and not checks:
+        return ""
+    rows = ([w.row("annotations.buyerReference", w.v(reference))] if reference is not None else []) + [
+        w.row("annotations." + c["providedBy"], w.v(c["language"]) + " " + w.v(c["sha256"]) + "<br>" + w.t("annotations." + c["status"])) for c in checks]
+    return section("annotations", w.t("annotations.heading"), facts(rows) + (p(w.t("annotations.note")) if checks else ""))
+
+
 def non_delivery_record_section(w, record):
     """A non-delivery record (the record member nonDelivery); facts only, never breach, fault or a decision."""
     none = record.get("nonDelivery")
@@ -743,7 +755,7 @@ def limits_section(w, report):
     return section("limits", w.t("limits.heading"), "<ul>" + listed + "</ul>" + (p(w.t("limits.reasons")) + '<ul class="codes">' + reasons + "</ul>" if reasons else ""))
 
 
-def render_evidence_statement(report, record, record_fingerprint, checked_at, locale):
+def render_evidence_statement(report, record, record_fingerprint, checked_at, locale, translations=None):
     """The complete document for a report and the record it was verified from. Deterministic; no script, no external resource."""
     w = Writer(locale)
     report = first(report, {})
@@ -751,7 +763,7 @@ def render_evidence_statement(report, record, record_fingerprint, checked_at, lo
     inp = {"report": report, "record": record, "recordFingerprint": record_fingerprint, "checkedAt": checked_at}
     main = header(w, inp)
     if record:
-        main += (about(w, record) + agreement_section(w, report, record) + obligations_section(w, record) + delivery_record_section(w, record) + non_delivery_record_section(w, record) + late_decisions_section(w, record) + termination_notices_section(w, record) + party_signing_section(w, report, record)
+        main += (about(w, record) + agreement_section(w, report, record) + annotations_section(w, record, translations) + obligations_section(w, record) + delivery_record_section(w, record) + non_delivery_record_section(w, record) + late_decisions_section(w, record) + termination_notices_section(w, record) + party_signing_section(w, report, record)
                  + regions_section(w, report, record) + chronology_section(w, report, record) + known_issues_section(w, report) + identity_section(w, report) + time_section(w, report) + proofs_section(w, report)
                  + verify_section(w, inp) + limits_section(w, report))
     main += "<footer>" + p(w.t("footer.generated", {"schema": w.v(STATEMENT_SCHEMA)})) + "</footer>"
@@ -795,7 +807,7 @@ def evidence_statement(artifact_bytes, trust, *, checked_at, locale="en", anchor
     if not isinstance(trust, dict):
         raise ValueError("RESULT_TRUST_REQUIRED")
     policy = trust if "issuers" in trust else trust.get("conformity")
-    record, fingerprint = None, None
+    record, fingerprint, translations = None, None, None
     try:
         text = decode_utf8(bytes(artifact_bytes))
         artifact = parse_text(text, 17 * 1024 * 1024) if text.lstrip().startswith("{") else text.strip()
@@ -804,8 +816,11 @@ def evidence_statement(artifact_bytes, trust, *, checked_at, locale="en", anchor
         report = verify_artifact(artifact, policy, checked_at=checked_at, handlers={PRIVATE_CONTENT}, anchor_trust=anchor_trust)
         if report.get("status") != "INVALID":
             record, fingerprint = _resolved(artifact, policy)
+            if record is not None:
+                # G3: the translations the record commits, checked against the files of the same Package (none for a presentation).
+                translations = _translations.translation_checks(record, artifact.get("files") if is_object(artifact) and artifact.get("schema") == PACKAGE else None)
     except (Fail, InputError) as error:
         report, record = _invalid(error.code if error.code in REASONS else "INVALID_CONFORMITY_INPUT"), None
     except (KeyError, TypeError, AttributeError, IndexError, ValueError):
         report, record = _invalid("INVALID_CONFORMITY_INPUT"), None
-    return report["status"], render_evidence_statement(report, record, fingerprint, checked_at, locale)
+    return report["status"], render_evidence_statement(report, record, fingerprint, checked_at, locale, translations)

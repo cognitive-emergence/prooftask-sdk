@@ -20,8 +20,15 @@ export const OPERATIONS = {
   getAutomationJob: {"operationId":"getAutomationJob","method":"GET","path":"/jobs/{jobId}","basePath":"/api/agents/v1","auth":true,"pathParams":["jobId"],"queryParams":[],"body":"none","status":200},
   submitAutomationJob: {"operationId":"submitAutomationJob","method":"POST","path":"/jobs/{jobId}/submit","basePath":"/api/agents/v1","auth":true,"pathParams":["jobId"],"queryParams":[],"body":"required","status":200},
   getAgent: {"operationId":"getAgent","method":"GET","path":"/me","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":[],"body":"none","status":200},
+  listOrganizerEngagements: {"operationId":"listOrganizerEngagements","method":"GET","path":"/organizer/engagements","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":[],"body":"none","status":200},
+  createOrganizerEngagement: {"operationId":"createOrganizerEngagement","method":"POST","path":"/organizer/engagements","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":[],"body":"required","status":201},
+  getOrganizerEngagement: {"operationId":"getOrganizerEngagement","method":"GET","path":"/organizer/engagements/{engagementId}","basePath":"/api/agents/v1","auth":true,"pathParams":["engagementId"],"queryParams":[],"body":"none","status":200},
+  listOrganizerEvents: {"operationId":"listOrganizerEvents","method":"GET","path":"/organizer/events","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":["after"],"body":"none","status":200},
+  listOrganizerSubscriptions: {"operationId":"listOrganizerSubscriptions","method":"GET","path":"/organizer/subscriptions","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":[],"body":"none","status":200},
+  createOrganizerSubscription: {"operationId":"createOrganizerSubscription","method":"POST","path":"/organizer/subscriptions","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":[],"body":"required","status":201},
   createProject: {"operationId":"createProject","method":"POST","path":"/projects","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":[],"body":"required","status":201},
   getProject: {"operationId":"getProject","method":"GET","path":"/projects/{id}","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+  setBuyerReference: {"operationId":"setBuyerReference","method":"POST","path":"/projects/{id}/buyer-reference","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   getCheckUsage: {"operationId":"getCheckUsage","method":"GET","path":"/projects/{id}/check-usage","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   listChecks: {"operationId":"listChecks","method":"GET","path":"/projects/{id}/checks","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   runChecks: {"operationId":"runChecks","method":"POST","path":"/projects/{id}/checks","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
@@ -93,8 +100,15 @@ export interface OperationArgs {
   getAutomationJob: { jobId: string; };
   submitAutomationJob: { jobId: string; body: T.ExplicitJobSubmit; };
   getAgent: {  };
+  listOrganizerEngagements: {  };
+  createOrganizerEngagement: { body: T.OrganizerEngagementRequest; };
+  getOrganizerEngagement: { engagementId: string; };
+  listOrganizerEvents: { after?: string; };
+  listOrganizerSubscriptions: {  };
+  createOrganizerSubscription: { body: T.OrganizerSubscriptionRequest; };
   createProject: { body: T.CreateProject; };
   getProject: { id: string; };
+  setBuyerReference: { id: string; body: T.BuyerReferenceCommand; };
   getCheckUsage: { id: string; };
   listChecks: { id: string; };
   runChecks: { id: string; body: T.CheckRequest; };
@@ -144,7 +158,7 @@ export interface OperationArgs {
   renewProjectWebhook: { subscriptionId: string; body: T.WebhookRenew; };
   webhook_resume: { subscriptionId: string; body: T.EmptyRequest; };
   webhook_revoke: { subscriptionId: string; body: T.EmptyRequest; };
-  webhook_rotate_secret: { subscriptionId: string; body: T.EmptyRequest; };
+  webhook_rotate_secret: { subscriptionId: string; body: T.RotateSecretRequest; };
   testProjectWebhook: { subscriptionId: string; body: T.EmptyRequest; };
   verifyProjectWebhook: { subscriptionId: string; body: T.WebhookVerify; };
   listWorkspaceAudit: { action?: string; actor?: string; target?: string; from?: string; to?: string; before?: number; limit?: number; };
@@ -166,8 +180,15 @@ export interface OperationResults {
   getAutomationJob: T.AutomationJobStatus;
   submitAutomationJob: T.AutomationJobStatus;
   getAgent: T.Grant;
+  listOrganizerEngagements: T.OrganizerEngagementList;
+  createOrganizerEngagement: T.OrganizerEngagement;
+  getOrganizerEngagement: T.OrganizerEngagement;
+  listOrganizerEvents: T.OrganizerEvents;
+  listOrganizerSubscriptions: T.OrganizerSubscriptionList;
+  createOrganizerSubscription: T.OrganizerSubscription;
   createProject: T.ProjectView;
   getProject: T.ProjectView;
+  setBuyerReference: T.BuyerReferenceResult;
   getCheckUsage: T.CheckUsage;
   listChecks: T.CheckList;
   runChecks: T.CheckExecution;
@@ -294,6 +315,36 @@ export abstract class GeneratedOperations {
     return this.call("getAgent", args, options);
   }
 
+  /** GET /api/agents/v1/organizer/engagements (listOrganizerEngagements) */
+  listOrganizerEngagements(args: OperationArgs["listOrganizerEngagements"] = {}, options?: RequestOptions): Promise<OperationResults["listOrganizerEngagements"]> {
+    return this.call("listOrganizerEngagements", args, options);
+  }
+
+  /** POST /api/agents/v1/organizer/engagements (createOrganizerEngagement) */
+  createOrganizerEngagement(args: OperationArgs["createOrganizerEngagement"], options?: RequestOptions): Promise<OperationResults["createOrganizerEngagement"]> {
+    return this.call("createOrganizerEngagement", args, options);
+  }
+
+  /** GET /api/agents/v1/organizer/engagements/{engagementId} (getOrganizerEngagement) */
+  getOrganizerEngagement(args: OperationArgs["getOrganizerEngagement"], options?: RequestOptions): Promise<OperationResults["getOrganizerEngagement"]> {
+    return this.call("getOrganizerEngagement", args, options);
+  }
+
+  /** GET /api/agents/v1/organizer/events (listOrganizerEvents) */
+  listOrganizerEvents(args: OperationArgs["listOrganizerEvents"] = {}, options?: RequestOptions): Promise<OperationResults["listOrganizerEvents"]> {
+    return this.call("listOrganizerEvents", args, options);
+  }
+
+  /** GET /api/agents/v1/organizer/subscriptions (listOrganizerSubscriptions) */
+  listOrganizerSubscriptions(args: OperationArgs["listOrganizerSubscriptions"] = {}, options?: RequestOptions): Promise<OperationResults["listOrganizerSubscriptions"]> {
+    return this.call("listOrganizerSubscriptions", args, options);
+  }
+
+  /** POST /api/agents/v1/organizer/subscriptions (createOrganizerSubscription) */
+  createOrganizerSubscription(args: OperationArgs["createOrganizerSubscription"], options?: RequestOptions): Promise<OperationResults["createOrganizerSubscription"]> {
+    return this.call("createOrganizerSubscription", args, options);
+  }
+
   /** POST /api/agents/v1/projects (createProject) */
   createProject(args: OperationArgs["createProject"], options?: RequestOptions): Promise<OperationResults["createProject"]> {
     return this.call("createProject", args, options);
@@ -302,6 +353,11 @@ export abstract class GeneratedOperations {
   /** GET /api/agents/v1/projects/{id} (getProject) */
   getProject(args: OperationArgs["getProject"], options?: RequestOptions): Promise<OperationResults["getProject"]> {
     return this.call("getProject", args, options);
+  }
+
+  /** POST /api/agents/v1/projects/{id}/buyer-reference (setBuyerReference) */
+  setBuyerReference(args: OperationArgs["setBuyerReference"], options?: RequestOptions): Promise<OperationResults["setBuyerReference"]> {
+    return this.call("setBuyerReference", args, options);
   }
 
   /** GET /api/agents/v1/projects/{id}/check-usage (getCheckUsage) */

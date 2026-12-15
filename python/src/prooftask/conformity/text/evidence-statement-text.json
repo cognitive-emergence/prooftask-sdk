@@ -379,7 +379,15 @@
   "obligationState.NONCONFORM": "Rejected",
   "obligationState.CHANGES_REQUESTED": "Changes requested",
   "obligationState.AWAITING_EVIDENCE": "Evidence requested",
-  "obligationState.INDETERMINATE": "Undetermined"
+  "obligationState.INDETERMINATE": "Undetermined",
+  "annotations.heading": "Reference number and translations",
+  "annotations.buyerReference": "Reference number; not a basis for payment",
+  "annotations.BUYER": "Translation provided by the buyer; the original prevails",
+  "annotations.SUPPLIER": "Translation provided by the supplier; the original prevails",
+  "annotations.MATCH": "The translation file in this package matches the signed SHA-256.",
+  "annotations.MISSING": "Limitation: this file does not contain the translation, so it was not checked. The verification of the original is unchanged.",
+  "annotations.MISMATCH": "Limitation: the translation file in this package does not match the signed SHA-256 and was ignored. The verification of the original is unchanged.",
+  "annotations.note": "Only the original agreement binds. ProofTask does not translate and makes no statement about any translation."
  },
  "zh-CN": {
   "title": "证据说明书",
@@ -760,7 +768,15 @@
   "obligationState.NONCONFORM": "已拒收",
   "obligationState.CHANGES_REQUESTED": "已要求修改",
   "obligationState.AWAITING_EVIDENCE": "已要求补充证据",
-  "obligationState.INDETERMINATE": "未确定"
+  "obligationState.INDETERMINATE": "未确定",
+  "annotations.heading": "参考编号与译文",
+  "annotations.buyerReference": "参考编号；不作为付款依据",
+  "annotations.BUYER": "译文由买方提供；以原文为准",
+  "annotations.SUPPLIER": "译文由交付方提供；以原文为准",
+  "annotations.MATCH": "此包中的译文文件与已签名的 SHA-256 一致。",
+  "annotations.MISSING": "限制：此文件不含该译文，因此未检查。对原文的验证结果不变。",
+  "annotations.MISMATCH": "限制：此包中的译文文件与已签名的 SHA-256 不一致，已被忽略。对原文的验证结果不变。",
+  "annotations.note": "只有原文约定具有约束力。ProofTask 不提供翻译，也不对任何译文作出说明。"
  },
  "ja": {
   "title": "証拠説明書",
@@ -1141,7 +1157,15 @@
   "obligationState.NONCONFORM": "不合格",
   "obligationState.CHANGES_REQUESTED": "修正依頼中",
   "obligationState.AWAITING_EVIDENCE": "証拠の追加依頼中",
-  "obligationState.INDETERMINATE": "未確定"
+  "obligationState.INDETERMINATE": "未確定",
+  "annotations.heading": "参照番号と翻訳",
+  "annotations.buyerReference": "参照番号（支払いの根拠ではありません）",
+  "annotations.BUYER": "買い手が提供した翻訳です。原文が優先します",
+  "annotations.SUPPLIER": "納品者が提供した翻訳です。原文が優先します",
+  "annotations.MATCH": "このパッケージの翻訳ファイルは署名済みの SHA-256 と一致します。",
+  "annotations.MISSING": "制限：このファイルには翻訳が含まれていないため、確認していません。原文の検証結果は変わりません。",
+  "annotations.MISMATCH": "制限：このパッケージの翻訳ファイルは署名済みの SHA-256 と一致しないため、無視しました。原文の検証結果は変わりません。",
+  "annotations.note": "拘束力を持つのは原文の合意のみです。ProofTask は翻訳を行わず、いかなる翻訳についても表明しません。"
  },
  "ko": {
   "title": "증거 진술서",
@@ -1522,7 +1546,15 @@
   "obligationState.NONCONFORM": "거부됨",
   "obligationState.CHANGES_REQUESTED": "수정 요청됨",
   "obligationState.AWAITING_EVIDENCE": "증빙 요청됨",
-  "obligationState.INDETERMINATE": "미확정"
+  "obligationState.INDETERMINATE": "미확정",
+  "annotations.heading": "참조 번호와 번역",
+  "annotations.buyerReference": "참조 번호; 지급 근거가 아님",
+  "annotations.BUYER": "구매자가 제공한 번역입니다. 원문이 우선합니다",
+  "annotations.SUPPLIER": "공급자가 제공한 번역입니다. 원문이 우선합니다",
+  "annotations.MATCH": "이 패키지의 번역 파일이 서명된 SHA-256과 일치합니다.",
+  "annotations.MISSING": "제한: 이 파일에 번역이 없어 확인하지 않았습니다. 원문에 대한 검증 결과는 바뀌지 않습니다.",
+  "annotations.MISMATCH": "제한: 이 패키지의 번역 파일이 서명된 SHA-256과 일치하지 않아 무시했습니다. 원문에 대한 검증 결과는 바뀌지 않습니다.",
+  "annotations.note": "원문 합의만 구속력이 있습니다. ProofTask는 번역하지 않으며 어떤 번역에 대해서도 표명하지 않습니다."
  },
  "ar": {
   "title": "بيان الأدلة",
@@ -1903,7 +1935,15 @@
   "obligationState.NONCONFORM": "مرفوضة",
   "obligationState.CHANGES_REQUESTED": "طُلبت تعديلات",
   "obligationState.AWAITING_EVIDENCE": "طُلبت أدلة",
-  "obligationState.INDETERMINATE": "غير محدد"
+  "obligationState.INDETERMINATE": "غير محدد",
+  "annotations.heading": "الرقم المرجعي والترجمات",
+  "annotations.buyerReference": "رقم مرجعي؛ ليس أساسًا للدفع",
+  "annotations.BUYER": "ترجمة قدّمها المشتري؛ والنص الأصلي هو المعتمد",
+  "annotations.SUPPLIER": "ترجمة قدّمها المورّد؛ والنص الأصلي هو المعتمد",
+  "annotations.MATCH": "يطابق ملف الترجمة في هذه الحزمة بصمة SHA-256 الموقّعة.",
+  "annotations.MISSING": "قيد: لا يتضمن هذا الملف الترجمة، لذلك لم يُتحقق منها. نتيجة التحقق من النص الأصلي لم تتغير.",
+  "annotations.MISMATCH": "قيد: لا يطابق ملف الترجمة في هذه الحزمة بصمة SHA-256 الموقّعة، وقد تم تجاهله. نتيجة التحقق من النص الأصلي لم تتغير.",
+  "annotations.note": "الاتفاق الأصلي وحده هو الملزم. لا تترجم ProofTask ولا تقدّم أي بيان بشأن أي ترجمة."
  },
  "es": {
   "title": "Declaración de evidencia",
@@ -2284,7 +2324,15 @@
   "obligationState.NONCONFORM": "Rechazado",
   "obligationState.CHANGES_REQUESTED": "Cambios solicitados",
   "obligationState.AWAITING_EVIDENCE": "Evidencia solicitada",
-  "obligationState.INDETERMINATE": "Indeterminado"
+  "obligationState.INDETERMINATE": "Indeterminado",
+  "annotations.heading": "Número de referencia y traducciones",
+  "annotations.buyerReference": "Número de referencia; no es base para un pago",
+  "annotations.BUYER": "Traducción proporcionada por el comprador; prevalece el original",
+  "annotations.SUPPLIER": "Traducción proporcionada por el proveedor; prevalece el original",
+  "annotations.MATCH": "El archivo de traducción de este paquete coincide con el SHA-256 firmado.",
+  "annotations.MISSING": "Limitación: este archivo no contiene la traducción, así que no se comprobó. La verificación del original no cambia.",
+  "annotations.MISMATCH": "Limitación: el archivo de traducción de este paquete no coincide con el SHA-256 firmado y se ignoró. La verificación del original no cambia.",
+  "annotations.note": "Solo el acuerdo original es vinculante. ProofTask no traduce y no hace ninguna declaración sobre las traducciones."
  },
  "pt-BR": {
   "title": "Declaração de evidências",
@@ -2665,6 +2713,14 @@
   "obligationState.NONCONFORM": "Rejeitado",
   "obligationState.CHANGES_REQUESTED": "Alterações solicitadas",
   "obligationState.AWAITING_EVIDENCE": "Evidência solicitada",
-  "obligationState.INDETERMINATE": "Indeterminado"
+  "obligationState.INDETERMINATE": "Indeterminado",
+  "annotations.heading": "Número de referência e traduções",
+  "annotations.buyerReference": "Número de referência; não é base para pagamento",
+  "annotations.BUYER": "Tradução fornecida pelo comprador; prevalece o original",
+  "annotations.SUPPLIER": "Tradução fornecida pelo fornecedor; prevalece o original",
+  "annotations.MATCH": "O arquivo de tradução deste pacote corresponde ao SHA-256 assinado.",
+  "annotations.MISSING": "Limitação: este arquivo não contém a tradução, por isso ela não foi verificada. A verificação do original não muda.",
+  "annotations.MISMATCH": "Limitação: o arquivo de tradução deste pacote não corresponde ao SHA-256 assinado e foi ignorado. A verificação do original não muda.",
+  "annotations.note": "Somente o acordo original é vinculante. A ProofTask não traduz e não faz nenhuma declaração sobre as traduções."
  }
 }
