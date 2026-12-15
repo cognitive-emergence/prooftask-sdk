@@ -205,6 +205,16 @@ def agreement_extension(record):
     return value if is_object(value) else None
 
 
+def issuer_termination(record):
+    """A termination the issuer states in its signed record extension com.prooftask.snapshot; the record's own current state is
+    then the last state before the termination."""
+    snapshot = g(record, "extensions", "com.prooftask.snapshot")
+    result = snapshot.get("resultRecord") if is_object(snapshot) else None
+    if not is_object(result) or result.get("outcome") != "TERMINATED":
+        return None
+    return "UNANSWERED" if result.get("terminationBasis") == "UNANSWERED" else "MUTUAL"
+
+
 def header(w, inp):
     report, record = inp["report"], inp["record"]
     status = text_of(g(report, "status"))
@@ -212,8 +222,10 @@ def header(w, inp):
     if record:
         rows += [w.row("header.recordId", w.v(g(record, "identity", "resultId"))), w.row("header.issuer", w.v(report.get("issuer"))),
                  w.row("header.issuedAt", w.v(g(record, "issuance", "issuedAt")) + " " + '<span class="note">' + w.t("time.recorderDeclared") + "</span>"),
-                 w.row("header.fingerprint", w.v(first(inp["recordFingerprint"], ""))), w.row("header.state", w.v(g(record, "current", "state"))),
-                 w.row("header.disclosures", w.t("header.disclosuresValue", {"disclosed": w.v(g(report, "disclosures", "disclosed")),
+                 w.row("header.fingerprint", w.v(first(inp["recordFingerprint"], ""))), w.row("header.state", w.v(g(record, "current", "state")))]
+        if issuer_termination(record):
+            rows.append(w.row("header.outcome", w.t("outcome.TERMINATED." + issuer_termination(record)) + '<br><span class="note">' + w.t("outcome.source") + "</span>"))
+        rows += [w.row("header.disclosures", w.t("header.disclosuresValue", {"disclosed": w.v(g(report, "disclosures", "disclosed")),
                                                                               "total": w.v(g(report, "disclosures", "total"))}))]
     out = "<header><h1>" + w.t("title") + "</h1>\n" + p(w.t("subtitle"), "lead")
     if w.locale != "en":
@@ -538,6 +550,21 @@ def non_delivery_record_section(w, record):
                    + facts([w.row("nonDeliveryRecord.deadline", w.v(none.get("deadline")))]) + p(w.t("nonDeliveryRecord.notice"), "notice"))
 
 
+def obligations_section(w, record):
+    """Each agreed milestone or period (the obligations module) with the state the record gives it."""
+    obligations, states = items(g(record, "specification", "obligations")), items(record.get("obligationStates"))
+    if not obligations:
+        return ""
+    rows = []
+    for o in obligations:
+        o = o if is_object(o) else {}
+        s = next((x for x in states if is_object(x) and x.get("obligation") == o.get("id")), None)
+        rows.append([w.v(o.get("id")), agreed_text(w, o.get("title"), record.get("specification")), w.v(g(o, "window", "dueAt")),
+                     w.label("obligationState", s.get("state")) if is_object(s) else w.t("value.none")])
+    return section("obligations", w.t("obligations.heading"), table(w, ["obligations.id", "obligations.title", "obligations.due", "obligations.state"], rows)
+                   + (p(w.t("obligations.terminated"), "notice") if issuer_termination(record) else ""))
+
+
 def late_decisions_section(w, record):
     """Decisions recorded after the agreed review deadline (decision member afterReviewDeadline), with both times."""
     late = [d for d in items(record.get("decisions")) if is_object(d) and is_object(d.get("afterReviewDeadline"))]
@@ -724,7 +751,7 @@ def render_evidence_statement(report, record, record_fingerprint, checked_at, lo
     inp = {"report": report, "record": record, "recordFingerprint": record_fingerprint, "checkedAt": checked_at}
     main = header(w, inp)
     if record:
-        main += (about(w, record) + agreement_section(w, report, record) + delivery_record_section(w, record) + non_delivery_record_section(w, record) + late_decisions_section(w, record) + termination_notices_section(w, record) + party_signing_section(w, report, record)
+        main += (about(w, record) + agreement_section(w, report, record) + obligations_section(w, record) + delivery_record_section(w, record) + non_delivery_record_section(w, record) + late_decisions_section(w, record) + termination_notices_section(w, record) + party_signing_section(w, report, record)
                  + regions_section(w, report, record) + chronology_section(w, report, record) + known_issues_section(w, report) + identity_section(w, report) + time_section(w, report) + proofs_section(w, report)
                  + verify_section(w, inp) + limits_section(w, report))
     main += "<footer>" + p(w.t("footer.generated", {"schema": w.v(STATEMENT_SCHEMA)})) + "</footer>"

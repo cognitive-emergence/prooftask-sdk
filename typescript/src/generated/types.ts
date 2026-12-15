@@ -183,6 +183,7 @@ export type AutomationJob = {
 
 export type AutomationJobInput = {
   materials: Array<SubmissionItem>;
+  obligation?: string;
   projectId: string;
   requestId: string;
   workflowReference: string;
@@ -208,7 +209,10 @@ export type AutomationJobStatus = {
   decisionDetail?: (AutomationDecisionDetail | null);
   decisionForSavedSubmission: (string | null);
   id: string;
+  milestoneState?: ("LOCKED" | "SUBMITTED" | "CHANGES_REQUESTED" | "AWAITING_EVIDENCE" | "BUYER_CONFIRMED" | "BUYER_REJECTED" | null);
   note: string;
+  obligation?: string;
+  projectState?: ProjectState;
   requestId: string;
   stale?: boolean;
   staleness?: (AutomationJobStaleness | null);
@@ -1894,6 +1898,7 @@ export type Error = {
   reason?: string;
   recoveryInstruction?: string;
   requestedVersion?: number;
+  requiredAction?: "CREATE_DRAFT" | "CREATE_PROJECT" | "CREATE_PROPOSAL" | "UPDATE_PROPOSAL" | "PUBLISH_PROPOSAL" | "RESPOND_PROPOSAL" | "WITHDRAW_PROPOSAL" | "RESPOND_TERMS" | "SUBMIT_MATERIALS" | "RUN_CHECKS" | "REVIEW_DELIVERY" | "REJECT_DELIVERY" | "CONFIRM_COMPLETION" | "REQUEST_DATE_CHANGE" | "RAISE_CONCERN" | "SEND_TERMINATION_NOTICE" | "ISSUE_RESULT_RECORD" | "READ_WORKSPACE_AUDIT";
   requiredHumanAction?: string;
   requiredHumanActionCode?: "RESUME_AUTOMATION" | "REVIEW_PASSED_DEADLINE" | "AUTHORIZE_NAMED_SUPPLIER_AGENT" | "REVIEW_SIGNING_ROUTE" | "COMPLETE_AGREEMENT_SIGNATURES" | "SIGN_DECISION" | "SIGN_AS_NAMED_PERSON" | "DECIDE_AS_PERSON" | "COMPLETE_SUBJECT_REQUIREMENTS" | "RESTORE_AUTHORIZER_AUTHORITY" | "DECIDE_FAILED_CHECKS" | "ADOPT_COMMUNITY_TEMPLATE" | "CHOOSE_ACTIVE_TEMPLATE" | "REVIEW_TEMPLATE" | "REVIEW_CREATION_REQUIREMENTS" | "BIND_SUPPLIER_INVITATION" | "COMPLETE_IN_WORKSPACE";
   retryAfterSeconds?: number;
@@ -1947,6 +1952,7 @@ export type Grant = {
   subjectRequirements?: {
     requirements: SubjectRequirements;
     revision: number;
+    unavailableChecks?: Array<"REGISTRATION" | "PERSON_IDENTITY" | "DOMAIN_CONTROL" | "REPRESENTATION">;
   };
   tenantId: string;
   workspaceSigningPolicy?: ({
@@ -2092,12 +2098,14 @@ export type NextAgreementStart = {
 export type NoDecisionRecordList = {
   canRequest: boolean;
   coverage?: "COVERED" | "INCLUDED" | "NO_CHARGE" | "SUPPLIER_CREDIT" | "CREDIT_REQUIRED" | "PAYER_REQUIRED";
+  obligations?: Array<string>;
   records: Array<NoDecisionRecordSummary>;
   taskId: string;
   unavailableReason?: "NO_DECISION_RECORD_REVIEW_NOT_OVERDUE" | "NO_DECISION_RECORD_DECISION_RECORDED" | "NO_DECISION_RECORD_NOT_AVAILABLE" | "NO_DECISION_RECORD_NOT_SUPPORTED" | "NO_DECISION_RECORD_LIMIT_REACHED" | "FORBIDDEN_NO_DECISION_RECORD_SUPPLIER_ONLY";
 };
 
 export type NoDecisionRecordRequest = {
+  obligation?: string;
   requestId: string;
 };
 
@@ -2107,6 +2115,7 @@ export type NoDecisionRecordSummary = {
   kind: "NO_DECISION_RECORD";
   noDecisionAsOf: string;
   noDecisionRecordId: string;
+  obligation?: (string | null);
   recordId: string;
   reviewDeadline: string;
   submissionId: string;
@@ -2124,6 +2133,7 @@ export type NoDecisionRecordSummary = {
 export type NonDeliveryRecordList = {
   canRequest: boolean;
   coverage?: "COVERED" | "INCLUDED" | "NO_CHARGE" | "PAYER_CREDIT" | "OWN_CREDIT" | "CREDIT_REQUIRED" | "PAYER_REQUIRED";
+  obligations?: Array<string>;
   records: Array<NonDeliveryRecordSummary>;
   taskId: string;
   unavailableReason?: "NON_DELIVERY_RECORD_DEADLINE_NOT_PASSED" | "NON_DELIVERY_RECORD_DELIVERY_RECORDED" | "NON_DELIVERY_RECORD_NOT_AVAILABLE" | "NON_DELIVERY_RECORD_NOT_SUPPORTED" | "NON_DELIVERY_RECORD_LIMIT_REACHED" | "FORBIDDEN_NON_DELIVERY_RECORD_BUYER_ONLY";
@@ -2135,6 +2145,7 @@ export type NonDeliveryRecordSummary = {
   kind: "NON_DELIVERY_RECORD";
   nonDeliveryAsOf: string;
   nonDeliveryRecordId: string;
+  obligation?: string;
   recordId: string;
   statement: "FACTS_ONLY";
 };
@@ -2262,6 +2273,7 @@ export type ProjectEvent = {
   };
   headEventHash: string;
   id: string;
+  obligation?: (string | null);
   occurredAt: string;
   projectId: string;
   record?: {
@@ -2368,9 +2380,15 @@ export type ProjectView = {
     events: Array<ProjectHistoryEntry>;
     experience?: ProjectExperience;
     headEventHash: string;
+    projectId?: string;
     recordStorage?: {
       location: string;
       state: "NOT_ISSUED" | "WAITING" | "STORED" | "UNAVAILABLE" | "ERASED";
+    };
+    resultRecord?: {
+      state: "ISSUED" | "NOT_ISSUED";
+      withdrawn?: true;
+      withdrawnAt?: string;
     };
     review?: ({
       id: string;
@@ -3054,6 +3072,11 @@ export type ResultRecordFile = {
     schema: "prooftask.trust-bundle/v1";
     service: "Prooftask";
   };
+};
+
+export type ResultStatusAddress = {
+  resultId: string;
+  statusUrl: string;
 };
 
 export type Review = {
@@ -4870,6 +4893,7 @@ export type VerifiedProjectEvent = {
   event: ProjectEvent;
   financeReference?: PartyFinanceReference;
   otherPartyReference?: PartyFinanceReference;
+  resultStatus?: ResultStatusAddress;
   verified: true;
 };
 
@@ -4970,6 +4994,7 @@ export type WebhookPreviewEnvelope = {
   financeReference?: PartyFinanceReference;
   headEventHash: string;
   id: string;
+  obligation?: (string | null);
   occurredAt: string;
   otherPartyReference?: PartyFinanceReference;
   projectId: string;
@@ -4989,6 +5014,7 @@ export type WebhookPreviewEnvelope = {
     terminationBasis?: "MUTUAL" | "UNANSWERED";
     trigger: string;
   };
+  resultStatus?: ResultStatusAddress;
   reviewId: (string | null);
   schema: "prooftask.project-event/v1";
   sequence: number;

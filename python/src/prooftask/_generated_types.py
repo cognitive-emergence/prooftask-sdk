@@ -224,11 +224,14 @@ class AutomationJobPrepared(TypedDict):
     projectId: "str"
 
 
-class AutomationJobInput(TypedDict):
+class _AutomationJobInputRequired(TypedDict):
     materials: "List[SubmissionItem]"
     projectId: "str"
     requestId: "str"
     workflowReference: "str"
+
+class AutomationJobInput(_AutomationJobInputRequired, total=False):
+    obligation: "str"
 
 
 AutomationJobList = List["AutomationJobStatus"]
@@ -258,6 +261,9 @@ class _AutomationJobStatusRequired(TypedDict):
 class AutomationJobStatus(_AutomationJobStatusRequired, total=False):
     continuation: "AutomationContinuation"
     decisionDetail: "Union[AutomationDecisionDetail, None]"
+    milestoneState: "Union[Literal[\"LOCKED\", \"SUBMITTED\", \"CHANGES_REQUESTED\", \"AWAITING_EVIDENCE\", \"BUYER_CONFIRMED\", \"BUYER_REJECTED\"], None]"
+    obligation: "str"
+    projectState: "ProjectState"
     stale: "bool"
     staleness: "Union[AutomationJobStaleness, None]"
     withdrawnDecisionsForSavedSubmission: "List[AutomationJobStatusWithdrawnDecisionsForSavedSubmissionItem]"
@@ -2487,6 +2493,7 @@ class Error(_ErrorRequired, total=False):
     reason: "str"
     recoveryInstruction: "str"
     requestedVersion: "int"
+    requiredAction: "Literal[\"CREATE_DRAFT\", \"CREATE_PROJECT\", \"CREATE_PROPOSAL\", \"UPDATE_PROPOSAL\", \"PUBLISH_PROPOSAL\", \"RESPOND_PROPOSAL\", \"WITHDRAW_PROPOSAL\", \"RESPOND_TERMS\", \"SUBMIT_MATERIALS\", \"RUN_CHECKS\", \"REVIEW_DELIVERY\", \"REJECT_DELIVERY\", \"CONFIRM_COMPLETION\", \"REQUEST_DATE_CHANGE\", \"RAISE_CONCERN\", \"SEND_TERMINATION_NOTICE\", \"ISSUE_RESULT_RECORD\", \"READ_WORKSPACE_AUDIT\"]"
     requiredHumanAction: "str"
     requiredHumanActionCode: "Literal[\"RESUME_AUTOMATION\", \"REVIEW_PASSED_DEADLINE\", \"AUTHORIZE_NAMED_SUPPLIER_AGENT\", \"REVIEW_SIGNING_ROUTE\", \"COMPLETE_AGREEMENT_SIGNATURES\", \"SIGN_DECISION\", \"SIGN_AS_NAMED_PERSON\", \"DECIDE_AS_PERSON\", \"COMPLETE_SUBJECT_REQUIREMENTS\", \"RESTORE_AUTHORIZER_AUTHORITY\", \"DECIDE_FAILED_CHECKS\", \"ADOPT_COMMUNITY_TEMPLATE\", \"CHOOSE_ACTIVE_TEMPLATE\", \"REVIEW_TEMPLATE\", \"REVIEW_CREATION_REQUIREMENTS\", \"BIND_SUPPLIER_INVITATION\", \"COMPLETE_IN_WORKSPACE\"]"
     retryAfterSeconds: "int"
@@ -2544,9 +2551,12 @@ class Grant(_GrantRequired, total=False):
     workspaceSigningPolicy: "Union[GrantWorkspaceSigningPolicyOption1, None]"
 
 
-class GrantSubjectRequirements(TypedDict):
+class _GrantSubjectRequirementsRequired(TypedDict):
     requirements: "SubjectRequirements"
     revision: "int"
+
+class GrantSubjectRequirements(_GrantSubjectRequirementsRequired, total=False):
+    unavailableChecks: "List[Literal[\"REGISTRATION\", \"PERSON_IDENTITY\", \"DOMAIN_CONTROL\", \"REPRESENTATION\"]]"
 
 
 class GrantWorkspaceSigningPolicyOption1(TypedDict):
@@ -2735,14 +2745,18 @@ class _NoDecisionRecordListRequired(TypedDict):
 
 class NoDecisionRecordList(_NoDecisionRecordListRequired, total=False):
     coverage: "Literal[\"COVERED\", \"INCLUDED\", \"NO_CHARGE\", \"SUPPLIER_CREDIT\", \"CREDIT_REQUIRED\", \"PAYER_REQUIRED\"]"
+    obligations: "List[str]"
     unavailableReason: "Literal[\"NO_DECISION_RECORD_REVIEW_NOT_OVERDUE\", \"NO_DECISION_RECORD_DECISION_RECORDED\", \"NO_DECISION_RECORD_NOT_AVAILABLE\", \"NO_DECISION_RECORD_NOT_SUPPORTED\", \"NO_DECISION_RECORD_LIMIT_REACHED\", \"FORBIDDEN_NO_DECISION_RECORD_SUPPLIER_ONLY\"]"
 
 
-class NoDecisionRecordRequest(TypedDict):
+class _NoDecisionRecordRequestRequired(TypedDict):
     requestId: "str"
 
+class NoDecisionRecordRequest(_NoDecisionRecordRequestRequired, total=False):
+    obligation: "str"
 
-class NoDecisionRecordSummary(TypedDict):
+
+class _NoDecisionRecordSummaryRequired(TypedDict):
     acceptance: "Literal[\"NOT_ACCEPTANCE\"]"
     issuedAt: "str"
     kind: "Literal[\"NO_DECISION_RECORD\"]"
@@ -2752,6 +2766,9 @@ class NoDecisionRecordSummary(TypedDict):
     reviewDeadline: "str"
     submissionId: "str"
     submissions: "List[NoDecisionRecordSummarySubmissionsItem]"
+
+class NoDecisionRecordSummary(_NoDecisionRecordSummaryRequired, total=False):
+    obligation: "Union[str, None]"
 
 
 class NoDecisionRecordSummarySubmissionsItem(TypedDict):
@@ -2773,10 +2790,11 @@ class _NonDeliveryRecordListRequired(TypedDict):
 
 class NonDeliveryRecordList(_NonDeliveryRecordListRequired, total=False):
     coverage: "Literal[\"COVERED\", \"INCLUDED\", \"NO_CHARGE\", \"PAYER_CREDIT\", \"OWN_CREDIT\", \"CREDIT_REQUIRED\", \"PAYER_REQUIRED\"]"
+    obligations: "List[str]"
     unavailableReason: "Literal[\"NON_DELIVERY_RECORD_DEADLINE_NOT_PASSED\", \"NON_DELIVERY_RECORD_DELIVERY_RECORDED\", \"NON_DELIVERY_RECORD_NOT_AVAILABLE\", \"NON_DELIVERY_RECORD_NOT_SUPPORTED\", \"NON_DELIVERY_RECORD_LIMIT_REACHED\", \"FORBIDDEN_NON_DELIVERY_RECORD_BUYER_ONLY\"]"
 
 
-class NonDeliveryRecordSummary(TypedDict):
+class _NonDeliveryRecordSummaryRequired(TypedDict):
     deadline: "str"
     issuedAt: "str"
     kind: "Literal[\"NON_DELIVERY_RECORD\"]"
@@ -2784,6 +2802,9 @@ class NonDeliveryRecordSummary(TypedDict):
     nonDeliveryRecordId: "str"
     recordId: "str"
     statement: "Literal[\"FACTS_ONLY\"]"
+
+class NonDeliveryRecordSummary(_NonDeliveryRecordSummaryRequired, total=False):
+    obligation: "str"
 
 
 class NonceRequest(TypedDict):
@@ -2914,6 +2935,7 @@ class ProjectEvent(_ProjectEventRequired, total=False):
     automation: "ProjectEventAutomation"
     check: "ProjectEventCheck"
     evidence: "ProjectEventEvidence"
+    obligation: "Union[str, None]"
     record: "ProjectEventRecord"
     result: "ProjectEventResult"
 
@@ -3061,7 +3083,9 @@ class _ProjectViewProjectRequired(TypedDict):
 
 class ProjectViewProject(_ProjectViewProjectRequired, total=False):
     experience: "ProjectExperience"
+    projectId: "str"
     recordStorage: "ProjectViewProjectRecordStorage"
+    resultRecord: "ProjectViewProjectResultRecord"
     review: "Union[ProjectViewProjectReviewOption1, None]"
     submission: "Union[ProjectViewProjectSubmissionOption1, None]"
     terminationNotices: "List[ProjectViewProjectTerminationNoticesItem]"
@@ -3077,6 +3101,14 @@ class ProjectViewProjectAgreement(TypedDict):
 class ProjectViewProjectRecordStorage(TypedDict):
     location: "str"
     state: "Literal[\"NOT_ISSUED\", \"WAITING\", \"STORED\", \"UNAVAILABLE\", \"ERASED\"]"
+
+
+class _ProjectViewProjectResultRecordRequired(TypedDict):
+    state: "Literal[\"ISSUED\", \"NOT_ISSUED\"]"
+
+class ProjectViewProjectResultRecord(_ProjectViewProjectResultRecordRequired, total=False):
+    withdrawn: "Literal[True]"
+    withdrawnAt: "str"
 
 
 class ProjectViewProjectReviewOption1(TypedDict):
@@ -3994,6 +4026,11 @@ class _ResultRecordFileTrustRequired(TypedDict):
 class ResultRecordFileTrust(_ResultRecordFileTrustRequired, total=False):
     conformity: "Dict[str, Any]"
     releases: "List[Any]"
+
+
+class ResultStatusAddress(TypedDict):
+    resultId: "str"
+    statusUrl: "str"
 
 
 class _ReviewRequired(TypedDict):
@@ -6469,6 +6506,7 @@ class VerifiedProjectEvent(_VerifiedProjectEventRequired, total=False):
     currentNextAction: "NextAction"
     financeReference: "PartyFinanceReference"
     otherPartyReference: "PartyFinanceReference"
+    resultStatus: "ResultStatusAddress"
 
 
 class WebhookAcknowledge(TypedDict):
@@ -6579,9 +6617,11 @@ class WebhookPreviewEnvelope(_WebhookPreviewEnvelopeRequired, total=False):
     check: "WebhookPreviewEnvelopeCheck"
     evidence: "WebhookPreviewEnvelopeEvidence"
     financeReference: "PartyFinanceReference"
+    obligation: "Union[str, None]"
     otherPartyReference: "PartyFinanceReference"
     record: "WebhookPreviewEnvelopeRecord"
     result: "WebhookPreviewEnvelopeResult"
+    resultStatus: "ResultStatusAddress"
 
 
 class WebhookPreviewEnvelopeAutomation(TypedDict):
