@@ -79,6 +79,7 @@ class _AgentCapabilitiesRequired(TypedDict):
     workflow: "Dict[str, Any]"
 
 class AgentCapabilities(_AgentCapabilitiesRequired, total=False):
+    agreementOptions: "AgreementOptions"
     checks: "AgentCapabilitiesChecks"
     conformity: "AgentCapabilitiesConformity"
     environment: "Literal[\"sandbox\"]"
@@ -132,6 +133,24 @@ class AgentStatusBodyIssuer(TypedDict):
 
 
 AgentStatusExport = Union["AgentStatus", "ConformityStatus"]
+
+
+class AgreementOptions(TypedDict):
+    agentCanSign: "Literal[False]"
+    bitcoinTimeProof: "AgreementOptionsBitcoinTimeProof"
+    publicRegistration: "AgreementOptionsPublicRegistration"
+    signingMethods: "Literal[\"/api/agents/v1/signing-methods\"]"
+    timestampServiceReady: "bool"
+
+
+class AgreementOptionsBitcoinTimeProof(TypedDict):
+    available: "bool"
+    defaultEnabled: "Literal[False]"
+
+
+class AgreementOptionsPublicRegistration(TypedDict):
+    available: "bool"
+    defaultEnabled: "Literal[False]"
 
 
 class AgreementPartyRequirements(TypedDict):
@@ -4114,6 +4133,7 @@ class _RecordIssuanceRequired(TypedDict):
     state: "Literal[\"NOT_READY\", \"PENDING\", \"ISSUED\"]"
 
 class RecordIssuance(_RecordIssuanceRequired, total=False):
+    confirmationId: "Union[str, None]"
     creditRequired: "CreditRequired"
     outcome: "Union[Literal[\"ACCEPTED\", \"REJECTED\", \"TERMINATED\"], None]"
     terminationBasis: "Literal[\"MUTUAL\", \"UNANSWERED\"]"

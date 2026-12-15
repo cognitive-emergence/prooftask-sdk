@@ -42,6 +42,8 @@ to check the product status statement in the ProofTask result record wrapper (`p
 ## Quickstart
 
 ```python
+import os
+from datetime import datetime, timedelta, timezone
 from prooftask import ProofTaskClient, new_request_id, construct_webhook_event
 
 client = ProofTaskClient(token=os.environ["PROOFTASK_AGENT_TOKEN"])
@@ -50,12 +52,37 @@ project = client.get_project(id="delivery_...")["project"]
 
 # Save the whole body (with its request ID) before sending. After an uncertain result, resend it unchanged.
 body = {"requestId": new_request_id(), "target": "https://example.com/hooks/prooftask", "projectIds": [project["taskId"]],
-        "eventTypes": ["acceptance.decided"], "expiresAt": "2026-12-20T00:00:00.000Z", "confirmed": True}
+        "eventTypes": ["acceptance.decided"], "expiresAt": (datetime.now(timezone.utc) + timedelta(days=7)).isoformat(timespec="milliseconds").replace("+00:00", "Z"), "confirmed": True}
 created = client.create_project_webhook(body=body)
 ```
 
 `examples/quickstart.py` also runs a receiver and verifies a signed test request. The repository's test suite runs it
 against a local ProofTask server.
+
+## Check agreement options and prepare a record request
+
+Check Bitcoin time proof and public registration separately before drafting. Each requires explicit opt-in.
+Only a named person can bind a signer or sign. For an existing project, use its final outcome event
+for acceptance, rejection or termination. The deciding rejection can precede the last review.
+
+```python
+options = client.get_agent_capabilities().get("agreementOptions")
+signing = client.get_signing_methods()
+project_id = project["taskId"]
+view = client.get_project(id=project_id)
+record = view.get("recordIssuance")
+if record and record["state"] == "PENDING" and record["canRequest"] and record.get("confirmationId"):
+    body = {
+        "expectedEventHash": view["project"]["headEventHash"],
+        "automationRevision": view["automation"]["revision"],
+        "input": {"requestId": new_request_id(), "agreementDigest": view["project"]["agreement"]["digest"],
+                  "confirmationId": record["confirmationId"], "maxCredits": 1},
+    }
+    # Save the reviewed body. With approval, use client.request_result_issuance(id=project_id, body=body).
+```
+
+Issuance requires separate permission and uses at most one authorized credit. If the supplier must
+authorize payment, wait for that workspace. Confirm issuance by reading `recordIssuance.state` again.
 
 ## Methods
 

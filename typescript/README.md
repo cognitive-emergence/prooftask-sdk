@@ -21,20 +21,46 @@ No runtime dependencies. Node.js 22.13 or later.
 ## Quickstart
 
 ```ts
-import { ProofTaskClient, newRequestId, constructWebhookEvent } from '@prooftask/sdk';
+import { ProofTaskClient, newRequestId, constructWebhookEvent, type WebhookCreate } from '@prooftask/sdk';
 
 const client = new ProofTaskClient({ token: process.env.PROOFTASK_AGENT_TOKEN });
 const me = await client.getAgent();
 const { project } = await client.getProject({ id: 'delivery_…' });
 
 // Save the whole body (with its request ID) before sending. After an uncertain result, resend it unchanged.
-const body = { requestId: newRequestId(), target: 'https://example.com/hooks/prooftask', projectIds: [project.taskId],
-  eventTypes: ['acceptance.decided'], expiresAt: '2026-12-20T00:00:00.000Z', confirmed: true } as const;
+const body: WebhookCreate = { requestId: newRequestId(), target: 'https://example.com/hooks/prooftask', projectIds: [project.taskId],
+  eventTypes: ['acceptance.decided'], expiresAt: new Date(Date.now() + 7 * 86400000).toISOString(), confirmed: true };
 const { subscription, secret } = await client.createProjectWebhook({ body });
 ```
 
 A complete example that also runs a receiver and verifies a signed test request is in `examples/quickstart.ts`.
 The repository's test suite runs it against a local ProofTask server.
+
+## Check agreement options and prepare a record request
+
+Check Bitcoin time proof and public registration separately before drafting. Each requires explicit opt-in.
+Only a named person can bind a signer or sign. For an existing project, use its final outcome event
+for acceptance, rejection or termination. The deciding rejection can precede the last review.
+
+```ts
+const options = (await client.getAgentCapabilities()).agreementOptions;
+const { methods, workspaceSigningPolicy } = await client.getSigningMethods();
+const id = project.taskId;
+const view = await client.getProject({ id });
+const record = view.recordIssuance;
+if (record?.state === "PENDING" && record.canRequest && record.confirmationId) {
+  const body = {
+    expectedEventHash: view.project.headEventHash,
+    automationRevision: view.automation.revision,
+    input: { requestId: newRequestId(), agreementDigest: view.project.agreement.digest,
+      confirmationId: record.confirmationId, maxCredits: 1 as const }
+  };
+  // Save the reviewed body. With approval, use client.requestResultIssuance({ id, body }).
+}
+```
+
+Issuance requires separate permission and uses at most one authorized credit. If the supplier must
+authorize payment, wait for that workspace. Confirm issuance by reading `recordIssuance.state` again.
 
 ## Methods
 

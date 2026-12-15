@@ -53,6 +53,7 @@ export type AgentBillingCapabilities = {
 };
 
 export type AgentCapabilities = {
+  agreementOptions?: AgreementOptions;
   apiVersion: string;
   billing: AgentBillingCapabilities;
   checks?: {
@@ -106,6 +107,20 @@ export type AgentStatus = {
 };
 
 export type AgentStatusExport = (AgentStatus | ConformityStatus);
+
+export type AgreementOptions = {
+  agentCanSign: false;
+  bitcoinTimeProof: {
+    available: boolean;
+    defaultEnabled: false;
+  };
+  publicRegistration: {
+    available: boolean;
+    defaultEnabled: false;
+  };
+  signingMethods: "/api/agents/v1/signing-methods";
+  timestampServiceReady: boolean;
+};
 
 export type AgreementPartyRequirements = {
   buyer: {
@@ -3151,6 +3166,7 @@ export type PublicError = {
 
 export type RecordIssuance = {
   canRequest: boolean;
+  confirmationId?: (string | null);
   continuation: "NONE" | "WAITING_COVERAGE" | "ISSUED" | "NEEDS_REVIEW";
   coverageReady: boolean;
   creditRequired?: CreditRequired;
