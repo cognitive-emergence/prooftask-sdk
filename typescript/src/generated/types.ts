@@ -1902,6 +1902,9 @@ export type DecisionAction = {
 
 export type DeliverySigningPolicy = {
   acceptanceSignBy: string;
+  additionalHolders?: {
+    [key: string]: string;
+  };
   agreementSignBy: string;
   buyer: PartySigning;
   decisionMode: "FINAL_ONLY";
@@ -3375,6 +3378,7 @@ export type SigningMethods = {
     kind: "NAMED_ACCOUNT" | "PARTY_HELD_KEY" | "PARTY_CERTIFICATE";
     level: SigningLevel;
     method: Record<string, unknown>;
+    multiPartyHolder?: boolean;
     scheme?: string;
   }>;
   note: string;

@@ -2497,13 +2497,16 @@ class DecisionAction(_DecisionActionRequired, total=False):
     requires: "List[Literal[\"checkRun\"]]"
 
 
-class DeliverySigningPolicy(TypedDict):
+class _DeliverySigningPolicyRequired(TypedDict):
     acceptanceSignBy: "str"
     agreementSignBy: "str"
     buyer: "PartySigning"
     decisionMode: "Literal[\"FINAL_ONLY\"]"
     provider: "PartySigning"
     schema: "Literal[\"prooftask.delivery-signing-policy/v2\"]"
+
+class DeliverySigningPolicy(_DeliverySigningPolicyRequired, total=False):
+    additionalHolders: "Dict[str, str]"
 
 
 class Documents(TypedDict):
@@ -4406,6 +4409,7 @@ class _SigningMethodsMethodsItemRequired(TypedDict):
     method: "Dict[str, Any]"
 
 class SigningMethodsMethodsItem(_SigningMethodsMethodsItemRequired, total=False):
+    multiPartyHolder: "bool"
     scheme: "str"
 
 
