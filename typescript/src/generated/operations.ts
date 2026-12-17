@@ -36,6 +36,7 @@ export const OPERATIONS = {
   getCheck: {"operationId":"getCheck","method":"GET","path":"/projects/{id}/checks/{checkId}","basePath":"/api/agents/v1","auth":true,"pathParams":["id","checkId"],"queryParams":[],"body":"none","status":200},
   raiseConcern: {"operationId":"raiseConcern","method":"POST","path":"/projects/{id}/concern","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   requestDateRevision: {"operationId":"requestDateRevision","method":"POST","path":"/projects/{id}/date-revision","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+  reportDeployment: {"operationId":"reportDeployment","method":"POST","path":"/projects/{id}/deployments","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   exportCheckEvidence: {"operationId":"exportCheckEvidence","method":"POST","path":"/projects/{id}/exports/check-evidence","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   exportRecord: {"operationId":"exportRecord","method":"POST","path":"/projects/{id}/exports/record","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   handoffToHuman: {"operationId":"handoffToHuman","method":"POST","path":"/projects/{id}/handoff","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
@@ -116,6 +117,7 @@ export interface OperationArgs {
   getCheck: { id: string; checkId: string; };
   raiseConcern: { id: string; body: T.ConcernCommand; };
   requestDateRevision: { id: string; body: T.DateRevisionCommand; };
+  reportDeployment: { id: string; body: T.DeploymentReport; };
   exportCheckEvidence: { id: string; body: T.CheckEvidenceRequest; };
   exportRecord: { id: string; body: T.ExportRequest; };
   handoffToHuman: { id: string; body: T.HandoffCommand; };
@@ -196,6 +198,7 @@ export interface OperationResults {
   getCheck: T.CheckRead;
   raiseConcern: T.ProjectView;
   requestDateRevision: T.ProjectView;
+  reportDeployment: T.DeploymentResponse;
   exportCheckEvidence: T.CheckEvidenceExport;
   exportRecord: T.ResultRecordFile;
   handoffToHuman: T.ProjectView;
@@ -393,6 +396,11 @@ export abstract class GeneratedOperations {
   /** POST /api/agents/v1/projects/{id}/date-revision (requestDateRevision) */
   requestDateRevision(args: OperationArgs["requestDateRevision"], options?: RequestOptions): Promise<OperationResults["requestDateRevision"]> {
     return this.call("requestDateRevision", args, options);
+  }
+
+  /** POST /api/agents/v1/projects/{id}/deployments (reportDeployment) */
+  reportDeployment(args: OperationArgs["reportDeployment"], options?: RequestOptions): Promise<OperationResults["reportDeployment"]> {
+    return this.call("reportDeployment", args, options);
   }
 
   /** POST /api/agents/v1/projects/{id}/exports/check-evidence (exportCheckEvidence) */

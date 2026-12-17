@@ -752,6 +752,19 @@ export type CreateDraft = {
       source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
       threshold: number;
       unit: string;
+    } | {
+      input: {
+        datasetSlot: string;
+        fileName: string;
+        metric: "ACCURACY_PERCENT" | "MEAN_USD" | "MAX_SECONDS" | "P95_SECONDS" | "CASE_COUNT";
+        pointer: string;
+      };
+      kind: "NUMBER";
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+      schema: "prooftask.check-rule/v1";
+      threshold: number;
+      unit: string;
     });
     evidenceRequired?: string;
     hint?: string;
@@ -996,6 +1009,19 @@ export type CreateDraft = {
           source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
           threshold: number;
           unit: string;
+        } | {
+          input: {
+            datasetSlot: string;
+            fileName: string;
+            metric: "ACCURACY_PERCENT" | "MEAN_USD" | "MAX_SECONDS" | "P95_SECONDS" | "CASE_COUNT";
+            pointer: string;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
         });
         evidenceRequired: string;
         id: string;
@@ -1194,6 +1220,19 @@ export type CreateDraft = {
           operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
           schema: "prooftask.check-rule/v1";
           source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            datasetSlot: string;
+            fileName: string;
+            metric: "ACCURACY_PERCENT" | "MEAN_USD" | "MAX_SECONDS" | "P95_SECONDS" | "CASE_COUNT";
+            pointer: string;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
           threshold: number;
           unit: string;
         });
@@ -1459,6 +1498,19 @@ export type CreateProject = {
           source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
           threshold: number;
           unit: string;
+        } | {
+          input: {
+            datasetSlot: string;
+            fileName: string;
+            metric: "ACCURACY_PERCENT" | "MEAN_USD" | "MAX_SECONDS" | "P95_SECONDS" | "CASE_COUNT";
+            pointer: string;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
         });
         evidenceRequired: string;
         id: string;
@@ -1657,6 +1709,19 @@ export type CreateProject = {
           operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
           schema: "prooftask.check-rule/v1";
           source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            datasetSlot: string;
+            fileName: string;
+            metric: "ACCURACY_PERCENT" | "MEAN_USD" | "MAX_SECONDS" | "P95_SECONDS" | "CASE_COUNT";
+            pointer: string;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
           threshold: number;
           unit: string;
         });
@@ -1865,6 +1930,19 @@ export type Criterion = {
     source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
     threshold: number;
     unit: string;
+  } | {
+    input: {
+      datasetSlot: string;
+      fileName: string;
+      metric: "ACCURACY_PERCENT" | "MEAN_USD" | "MAX_SECONDS" | "P95_SECONDS" | "CASE_COUNT";
+      pointer: string;
+    };
+    kind: "NUMBER";
+    onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+    operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+    schema: "prooftask.check-rule/v1";
+    threshold: number;
+    unit: string;
   });
   evidenceRequired: string;
   ext?: Record<string, unknown>;
@@ -1910,6 +1988,37 @@ export type DeliverySigningPolicy = {
   decisionMode: "FINAL_ONLY";
   provider: PartySigning;
   schema: "prooftask.delivery-signing-policy/v2";
+};
+
+export type DeploymentReport = {
+  baseline: {
+    code: string;
+    knowledge: string;
+    model: string;
+    prompt: string;
+    settings: string;
+  };
+  current: {
+    code: string;
+    knowledge: string;
+    model: string;
+    prompt: string;
+    settings: string;
+  };
+  evidenceProjectId?: string;
+  expectedRevision: number;
+  grantId: string;
+  observedAt: string;
+  proof: {
+    publicKeyPem: string;
+    signature: string;
+  };
+  requestId: string;
+};
+
+export type DeploymentResponse = {
+  receipt: Record<string, unknown>;
+  replayed: boolean;
 };
 
 export type Documents = {
@@ -2075,6 +2184,12 @@ export type LegalContext = {
     version?: string;
   }>;
   purpose: "BUSINESS" | "TEST" | "DEMO";
+  revalidation?: {
+    reportTtlSeconds: number;
+    reporter: "BUYER" | "SUPPLIER";
+    triggers: Array<"model" | "prompt" | "knowledge" | "settings" | "code">;
+    validForSeconds: number;
+  };
   schema: "prooftask.agreement-boundaries/v1";
   sharing: {
     recipients: Array<string>;
@@ -2504,7 +2619,7 @@ export type ProjectEvent = {
   sequence: number;
   state: ProjectState;
   submissionId: (string | null);
-  type: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed";
+  type: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed";
 };
 
 export type ProjectExperience = {
@@ -2576,6 +2691,7 @@ export type ProjectView = {
   humanUrl: string;
   nextAction?: NextAction;
   note: string;
+  originalResult?: Record<string, unknown>;
   partyIdentity?: {
     buyer: (PartyIdentitySummary | null);
     provider: (PartyIdentitySummary | null);
@@ -2896,6 +3012,19 @@ export type ProposalTerms = {
           source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
           threshold: number;
           unit: string;
+        } | {
+          input: {
+            datasetSlot: string;
+            fileName: string;
+            metric: "ACCURACY_PERCENT" | "MEAN_USD" | "MAX_SECONDS" | "P95_SECONDS" | "CASE_COUNT";
+            pointer: string;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
         });
         evidenceRequired: string;
         id: string;
@@ -3096,6 +3225,19 @@ export type ProposalTerms = {
           source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
           threshold: number;
           unit: string;
+        } | {
+          input: {
+            datasetSlot: string;
+            fileName: string;
+            metric: "ACCURACY_PERCENT" | "MEAN_USD" | "MAX_SECONDS" | "P95_SECONDS" | "CASE_COUNT";
+            pointer: string;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
         });
         evidenceRequired: string;
         id: string;
@@ -3242,7 +3384,9 @@ export type RelatedReference = {
   id: string;
   meaning: "DOWNSTREAM_OF" | "CONSUMES_RESULT" | "HISTORICAL_CONTEXT_ONLY" | "FOLLOWS_STAGE";
   note?: string;
+  required?: true;
   schema: "prooftask.related-reference/v1";
+  scope?: string;
   subject: "AGREEMENT" | "RESULT_RECORD";
 };
 
@@ -3608,6 +3752,19 @@ export type TemplateBinding = {
         source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
         threshold: number;
         unit: string;
+      } | {
+        input: {
+          datasetSlot: string;
+          fileName: string;
+          metric: "ACCURACY_PERCENT" | "MEAN_USD" | "MAX_SECONDS" | "P95_SECONDS" | "CASE_COUNT";
+          pointer: string;
+        };
+        kind: "NUMBER";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        threshold: number;
+        unit: string;
       });
       evidenceRequired: string;
       id: string;
@@ -3806,6 +3963,19 @@ export type TemplateBinding = {
         operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
         schema: "prooftask.check-rule/v1";
         source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+        threshold: number;
+        unit: string;
+      } | {
+        input: {
+          datasetSlot: string;
+          fileName: string;
+          metric: "ACCURACY_PERCENT" | "MEAN_USD" | "MAX_SECONDS" | "P95_SECONDS" | "CASE_COUNT";
+          pointer: string;
+        };
+        kind: "NUMBER";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
         threshold: number;
         unit: string;
       });
@@ -4009,6 +4179,19 @@ export type TemplatePrepare = {
         source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
         threshold: number;
         unit: string;
+      } | {
+        input: {
+          datasetSlot: string;
+          fileName: string;
+          metric: "ACCURACY_PERCENT" | "MEAN_USD" | "MAX_SECONDS" | "P95_SECONDS" | "CASE_COUNT";
+          pointer: string;
+        };
+        kind: "NUMBER";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        threshold: number;
+        unit: string;
       });
       evidenceRequired: string;
       id: string;
@@ -4178,6 +4361,19 @@ export type TemplateSnapshot = {
       operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
       schema: "prooftask.check-rule/v1";
       source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+      threshold: number;
+      unit: string;
+    } | {
+      input: {
+        datasetSlot: string;
+        fileName: string;
+        metric: "ACCURACY_PERCENT" | "MEAN_USD" | "MAX_SECONDS" | "P95_SECONDS" | "CASE_COUNT";
+        pointer: string;
+      };
+      kind: "NUMBER";
+      onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+      operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+      schema: "prooftask.check-rule/v1";
       threshold: number;
       unit: string;
     });
@@ -4393,6 +4589,19 @@ export type TemplateUseResult = {
           source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
           threshold: number;
           unit: string;
+        } | {
+          input: {
+            datasetSlot: string;
+            fileName: string;
+            metric: "ACCURACY_PERCENT" | "MEAN_USD" | "MAX_SECONDS" | "P95_SECONDS" | "CASE_COUNT";
+            pointer: string;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
+          threshold: number;
+          unit: string;
         });
         evidenceRequired: string;
         id: string;
@@ -4591,6 +4800,19 @@ export type TemplateUseResult = {
           operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
           schema: "prooftask.check-rule/v1";
           source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
+          threshold: number;
+          unit: string;
+        } | {
+          input: {
+            datasetSlot: string;
+            fileName: string;
+            metric: "ACCURACY_PERCENT" | "MEAN_USD" | "MAX_SECONDS" | "P95_SECONDS" | "CASE_COUNT";
+            pointer: string;
+          };
+          kind: "NUMBER";
+          onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+          operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+          schema: "prooftask.check-rule/v1";
           threshold: number;
           unit: string;
         });
@@ -4816,6 +5038,19 @@ export type TemplateUseResult = {
         source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
         threshold: number;
         unit: string;
+      } | {
+        input: {
+          datasetSlot: string;
+          fileName: string;
+          metric: "ACCURACY_PERCENT" | "MEAN_USD" | "MAX_SECONDS" | "P95_SECONDS" | "CASE_COUNT";
+          pointer: string;
+        };
+        kind: "NUMBER";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        threshold: number;
+        unit: string;
       });
       evidenceRequired: string;
       id: string;
@@ -5018,6 +5253,19 @@ export type TemplateUseResult = {
         source: "CSV_ROWS_WITH_EMPTY" | "CSV_DUPLICATE_ROWS";
         threshold: number;
         unit: string;
+      } | {
+        input: {
+          datasetSlot: string;
+          fileName: string;
+          metric: "ACCURACY_PERCENT" | "MEAN_USD" | "MAX_SECONDS" | "P95_SECONDS" | "CASE_COUNT";
+          pointer: string;
+        };
+        kind: "NUMBER";
+        onMissing: "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN";
+        operator: "GT" | "GTE" | "EQ" | "LTE" | "LT";
+        schema: "prooftask.check-rule/v1";
+        threshold: number;
+        unit: string;
       });
       evidenceRequired: string;
       hint?: string;
@@ -5142,7 +5390,7 @@ export type WebhookCreate = ({
   confirmed: true;
   coversFutureProjects?: true;
   delivery?: "PUSH" | "PULL";
-  eventTypes: Array<"agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed">;
+  eventTypes: Array<"agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed">;
   expiresAt: string;
   projectIds?: Array<string>;
   requestId: string;
@@ -5196,7 +5444,7 @@ export type WebhookPendingEvents = {
 
 export type WebhookPreview = {
   body: (WebhookPreviewEnvelope | null);
-  eventType: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed";
+  eventType: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed";
   projectId: string;
   target: string;
 };
@@ -5255,11 +5503,11 @@ export type WebhookPreviewEnvelope = {
   sequence: number;
   state: ProjectState;
   submissionId: (string | null);
-  type: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed";
+  type: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed";
 };
 
 export type WebhookPreviewRequest = {
-  eventType: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed";
+  eventType: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed";
   projectId: string;
   target: string;
 };
@@ -5292,7 +5540,7 @@ export type WebhookSubscription = {
   coversFutureProjects?: true;
   createdAt: string;
   delivery?: "PUSH" | "PULL";
-  eventTypes: Array<"agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed">;
+  eventTypes: Array<"agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed">;
   expiresAt: string;
   expiresSoon?: true;
   financeReference?: FinanceReference;

@@ -36,6 +36,7 @@ OPERATIONS: Dict[str, Dict[str, Any]] = {
     "getCheck": {"operationId":"getCheck","method":"GET","path":"/projects/{id}/checks/{checkId}","basePath":"/api/agents/v1","auth":True,"pathParams":["id","checkId"],"queryParams":[],"body":"none","status":200},
     "raiseConcern": {"operationId":"raiseConcern","method":"POST","path":"/projects/{id}/concern","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "requestDateRevision": {"operationId":"requestDateRevision","method":"POST","path":"/projects/{id}/date-revision","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+    "reportDeployment": {"operationId":"reportDeployment","method":"POST","path":"/projects/{id}/deployments","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "exportCheckEvidence": {"operationId":"exportCheckEvidence","method":"POST","path":"/projects/{id}/exports/check-evidence","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "exportRecord": {"operationId":"exportRecord","method":"POST","path":"/projects/{id}/exports/record","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "handoffToHuman": {"operationId":"handoffToHuman","method":"POST","path":"/projects/{id}/handoff","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
@@ -210,6 +211,10 @@ class GeneratedOperations:
     def request_date_revision(self, *, id: str, body: "T.DateRevisionCommand", request_options: Optional[Dict[str, Any]] = None) -> "T.ProjectView":
         """POST /api/agents/v1/projects/{id}/date-revision (requestDateRevision)"""
         return self._call("requestDateRevision", {"id": id, "body": body}, request_options)
+
+    def report_deployment(self, *, id: str, body: "T.DeploymentReport", request_options: Optional[Dict[str, Any]] = None) -> "T.DeploymentResponse":
+        """POST /api/agents/v1/projects/{id}/deployments (reportDeployment)"""
+        return self._call("reportDeployment", {"id": id, "body": body}, request_options)
 
     def export_check_evidence(self, *, id: str, body: "T.CheckEvidenceRequest", request_options: Optional[Dict[str, Any]] = None) -> "T.CheckEvidenceExport":
         """POST /api/agents/v1/projects/{id}/exports/check-evidence (exportCheckEvidence)"""

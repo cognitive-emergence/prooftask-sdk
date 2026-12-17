@@ -743,7 +743,7 @@ class CreateDraft(_CreateDraftRequired, total=False):
 
 
 class CreateDraftCriteriaItem(TypedDict, total=False):
-    check: "Union[CreateDraftCriteriaItemCheckOption1, CreateDraftCriteriaItemCheckOption2, CreateDraftCriteriaItemCheckOption3, CreateDraftCriteriaItemCheckOption4, CreateDraftCriteriaItemCheckOption5, CreateDraftCriteriaItemCheckOption6, CreateDraftCriteriaItemCheckOption7, CreateDraftCriteriaItemCheckOption8, CreateDraftCriteriaItemCheckOption9, CreateDraftCriteriaItemCheckOption10, CreateDraftCriteriaItemCheckOption11, CreateDraftCriteriaItemCheckOption12, CreateDraftCriteriaItemCheckOption13, CreateDraftCriteriaItemCheckOption14, CreateDraftCriteriaItemCheckOption15]"
+    check: "Union[CreateDraftCriteriaItemCheckOption1, CreateDraftCriteriaItemCheckOption2, CreateDraftCriteriaItemCheckOption3, CreateDraftCriteriaItemCheckOption4, CreateDraftCriteriaItemCheckOption5, CreateDraftCriteriaItemCheckOption6, CreateDraftCriteriaItemCheckOption7, CreateDraftCriteriaItemCheckOption8, CreateDraftCriteriaItemCheckOption9, CreateDraftCriteriaItemCheckOption10, CreateDraftCriteriaItemCheckOption11, CreateDraftCriteriaItemCheckOption12, CreateDraftCriteriaItemCheckOption13, CreateDraftCriteriaItemCheckOption14, CreateDraftCriteriaItemCheckOption15, CreateDraftCriteriaItemCheckOption16]"
     evidenceRequired: "str"
     hint: "str"
     id: "str"
@@ -943,6 +943,16 @@ class CreateDraftCriteriaItemCheckOption15(TypedDict):
     unit: "str"
 
 
+class CreateDraftCriteriaItemCheckOption16(TypedDict):
+    input: "CreateDraftCriteriaItemCheckOption16Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
 class CreateDraftLegalContextContract(TypedDict, total=False):
     basis: "Literal[\"STANDALONE_AGREEMENT\", \"EXISTING_CONTRACT\"]"
     reference: "str"
@@ -1087,6 +1097,13 @@ class CreateDraftCriteriaItemCheckOption15Input(TypedDict):
     pointer: "str"
 
 
+class CreateDraftCriteriaItemCheckOption16Input(TypedDict):
+    datasetSlot: "str"
+    fileName: "str"
+    metric: "Literal[\"ACCURACY_PERCENT\", \"MEAN_USD\", \"MAX_SECONDS\", \"P95_SECONDS\", \"CASE_COUNT\"]"
+    pointer: "str"
+
+
 class _CreateDraftLegalContextTransactionContextDisputeResolutionRequired(TypedDict):
     forum: "str"
     method: "Literal[\"COURT\", \"ARBITRATION\"]"
@@ -1108,7 +1125,7 @@ class _CreateDraftTemplateBindingTemplateCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class CreateDraftTemplateBindingTemplateCriteriaItem(_CreateDraftTemplateBindingTemplateCriteriaItemRequired, total=False):
-    check: "Union[CreateDraftTemplateBindingTemplateCriteriaItemCheckOption1, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption2, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption3, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption4, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption5, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption6, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption7, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption8, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption9, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption10, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption11, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption12, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption13, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption14, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption15]"
+    check: "Union[CreateDraftTemplateBindingTemplateCriteriaItemCheckOption1, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption2, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption3, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption4, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption5, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption6, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption7, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption8, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption9, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption10, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption11, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption12, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption13, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption14, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption15, CreateDraftTemplateBindingTemplateCriteriaItemCheckOption16]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -1137,7 +1154,7 @@ class _CreateDraftTemplateBindingTranslationCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class CreateDraftTemplateBindingTranslationCriteriaItem(_CreateDraftTemplateBindingTranslationCriteriaItemRequired, total=False):
-    check: "Union[CreateDraftTemplateBindingTranslationCriteriaItemCheckOption1, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption2, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption3, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption4, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption5, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption6, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption7, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption8, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption9, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption10, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption11, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption12, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption13, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption14, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption15]"
+    check: "Union[CreateDraftTemplateBindingTranslationCriteriaItemCheckOption1, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption2, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption3, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption4, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption5, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption6, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption7, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption8, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption9, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption10, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption11, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption12, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption13, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption14, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption15, CreateDraftTemplateBindingTranslationCriteriaItemCheckOption16]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -1290,6 +1307,16 @@ class CreateDraftTemplateBindingTemplateCriteriaItemCheckOption15(TypedDict):
     unit: "str"
 
 
+class CreateDraftTemplateBindingTemplateCriteriaItemCheckOption16(TypedDict):
+    input: "CreateDraftTemplateBindingTemplateCriteriaItemCheckOption16Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
 class CreateDraftTemplateBindingTemplateProvenanceCreditsItem(TypedDict):
     author: "str"
     digest: "str"
@@ -1434,6 +1461,16 @@ class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption15(TypedDict):
     unit: "str"
 
 
+class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption16(TypedDict):
+    input: "CreateDraftTemplateBindingTranslationCriteriaItemCheckOption16Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
 class CreateDraftTemplateBindingTemplateCriteriaItemCheckOption1Input(TypedDict):
     fileName: "str"
     pointer: "str"
@@ -1511,6 +1548,13 @@ class CreateDraftTemplateBindingTemplateCriteriaItemCheckOption15Input(TypedDict
     pointer: "str"
 
 
+class CreateDraftTemplateBindingTemplateCriteriaItemCheckOption16Input(TypedDict):
+    datasetSlot: "str"
+    fileName: "str"
+    metric: "Literal[\"ACCURACY_PERCENT\", \"MEAN_USD\", \"MAX_SECONDS\", \"P95_SECONDS\", \"CASE_COUNT\"]"
+    pointer: "str"
+
+
 class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption1Input(TypedDict):
     fileName: "str"
     pointer: "str"
@@ -1585,6 +1629,13 @@ class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption14Input(TypedD
 class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption15Input(TypedDict):
     filePattern: "str"
     minFiles: "int"
+    pointer: "str"
+
+
+class CreateDraftTemplateBindingTranslationCriteriaItemCheckOption16Input(TypedDict):
+    datasetSlot: "str"
+    fileName: "str"
+    metric: "Literal[\"ACCURACY_PERCENT\", \"MEAN_USD\", \"MAX_SECONDS\", \"P95_SECONDS\", \"CASE_COUNT\"]"
     pointer: "str"
 
 
@@ -1736,7 +1787,7 @@ class _CreateProjectTemplateBindingTemplateCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class CreateProjectTemplateBindingTemplateCriteriaItem(_CreateProjectTemplateBindingTemplateCriteriaItemRequired, total=False):
-    check: "Union[CreateProjectTemplateBindingTemplateCriteriaItemCheckOption1, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption2, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption3, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption4, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption5, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption6, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption7, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption8, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption9, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption10, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption11, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption12, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption13, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption14, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption15]"
+    check: "Union[CreateProjectTemplateBindingTemplateCriteriaItemCheckOption1, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption2, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption3, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption4, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption5, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption6, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption7, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption8, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption9, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption10, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption11, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption12, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption13, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption14, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption15, CreateProjectTemplateBindingTemplateCriteriaItemCheckOption16]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -1765,7 +1816,7 @@ class _CreateProjectTemplateBindingTranslationCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class CreateProjectTemplateBindingTranslationCriteriaItem(_CreateProjectTemplateBindingTranslationCriteriaItemRequired, total=False):
-    check: "Union[CreateProjectTemplateBindingTranslationCriteriaItemCheckOption1, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption2, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption3, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption4, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption5, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption6, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption7, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption8, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption9, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption10, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption11, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption12, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption13, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption14, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption15]"
+    check: "Union[CreateProjectTemplateBindingTranslationCriteriaItemCheckOption1, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption2, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption3, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption4, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption5, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption6, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption7, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption8, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption9, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption10, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption11, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption12, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption13, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption14, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption15, CreateProjectTemplateBindingTranslationCriteriaItemCheckOption16]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -1918,6 +1969,16 @@ class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption15(TypedDict):
     unit: "str"
 
 
+class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption16(TypedDict):
+    input: "CreateProjectTemplateBindingTemplateCriteriaItemCheckOption16Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
 class CreateProjectTemplateBindingTemplateProvenanceCreditsItem(TypedDict):
     author: "str"
     digest: "str"
@@ -2062,6 +2123,16 @@ class CreateProjectTemplateBindingTranslationCriteriaItemCheckOption15(TypedDict
     unit: "str"
 
 
+class CreateProjectTemplateBindingTranslationCriteriaItemCheckOption16(TypedDict):
+    input: "CreateProjectTemplateBindingTranslationCriteriaItemCheckOption16Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
 class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption1Input(TypedDict):
     fileName: "str"
     pointer: "str"
@@ -2136,6 +2207,13 @@ class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption14Input(TypedDi
 class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption15Input(TypedDict):
     filePattern: "str"
     minFiles: "int"
+    pointer: "str"
+
+
+class CreateProjectTemplateBindingTemplateCriteriaItemCheckOption16Input(TypedDict):
+    datasetSlot: "str"
+    fileName: "str"
+    metric: "Literal[\"ACCURACY_PERCENT\", \"MEAN_USD\", \"MAX_SECONDS\", \"P95_SECONDS\", \"CASE_COUNT\"]"
     pointer: "str"
 
 
@@ -2216,6 +2294,13 @@ class CreateProjectTemplateBindingTranslationCriteriaItemCheckOption15Input(Type
     pointer: "str"
 
 
+class CreateProjectTemplateBindingTranslationCriteriaItemCheckOption16Input(TypedDict):
+    datasetSlot: "str"
+    fileName: "str"
+    metric: "Literal[\"ACCURACY_PERCENT\", \"MEAN_USD\", \"MAX_SECONDS\", \"P95_SECONDS\", \"CASE_COUNT\"]"
+    pointer: "str"
+
+
 class CreateProposal(TypedDict):
     expectedVersion: "Literal[0]"
     recipientActorId: "str"
@@ -2246,7 +2331,7 @@ class _CriterionRequired(TypedDict):
     requirement: "str"
 
 class Criterion(_CriterionRequired, total=False):
-    check: "Union[CriterionCheckOption1, CriterionCheckOption2, CriterionCheckOption3, CriterionCheckOption4, CriterionCheckOption5, CriterionCheckOption6, CriterionCheckOption7, CriterionCheckOption8, CriterionCheckOption9, CriterionCheckOption10, CriterionCheckOption11, CriterionCheckOption12, CriterionCheckOption13, CriterionCheckOption14, CriterionCheckOption15]"
+    check: "Union[CriterionCheckOption1, CriterionCheckOption2, CriterionCheckOption3, CriterionCheckOption4, CriterionCheckOption5, CriterionCheckOption6, CriterionCheckOption7, CriterionCheckOption8, CriterionCheckOption9, CriterionCheckOption10, CriterionCheckOption11, CriterionCheckOption12, CriterionCheckOption13, CriterionCheckOption14, CriterionCheckOption15, CriterionCheckOption16]"
     ext: "Dict[str, Any]"
     referenceIds: "List[str]"
 
@@ -2389,6 +2474,16 @@ class CriterionCheckOption15(TypedDict):
     unit: "str"
 
 
+class CriterionCheckOption16(TypedDict):
+    input: "CriterionCheckOption16Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
 class CriterionCheckOption1Input(TypedDict):
     fileName: "str"
     pointer: "str"
@@ -2466,6 +2561,13 @@ class CriterionCheckOption15Input(TypedDict):
     pointer: "str"
 
 
+class CriterionCheckOption16Input(TypedDict):
+    datasetSlot: "str"
+    fileName: "str"
+    metric: "Literal[\"ACCURACY_PERCENT\", \"MEAN_USD\", \"MAX_SECONDS\", \"P95_SECONDS\", \"CASE_COUNT\"]"
+    pointer: "str"
+
+
 class _DateRevisionRequired(TypedDict):
     agreementDigest: "str"
     expectedEventHash: "str"
@@ -2507,6 +2609,45 @@ class _DeliverySigningPolicyRequired(TypedDict):
 
 class DeliverySigningPolicy(_DeliverySigningPolicyRequired, total=False):
     additionalHolders: "Dict[str, str]"
+
+
+class _DeploymentReportRequired(TypedDict):
+    baseline: "DeploymentReportBaseline"
+    current: "DeploymentReportCurrent"
+    expectedRevision: "int"
+    grantId: "str"
+    observedAt: "str"
+    proof: "DeploymentReportProof"
+    requestId: "str"
+
+class DeploymentReport(_DeploymentReportRequired, total=False):
+    evidenceProjectId: "str"
+
+
+class DeploymentReportBaseline(TypedDict):
+    code: "str"
+    knowledge: "str"
+    model: "str"
+    prompt: "str"
+    settings: "str"
+
+
+class DeploymentReportCurrent(TypedDict):
+    code: "str"
+    knowledge: "str"
+    model: "str"
+    prompt: "str"
+    settings: "str"
+
+
+class DeploymentReportProof(TypedDict):
+    publicKeyPem: "str"
+    signature: "str"
+
+
+class DeploymentResponse(TypedDict):
+    receipt: "Dict[str, Any]"
+    replayed: "bool"
 
 
 class Documents(TypedDict):
@@ -2695,6 +2836,7 @@ class _LegalContextRequired(TypedDict):
 
 class LegalContext(_LegalContextRequired, total=False):
     incorporatedDocuments: "List[LegalContextIncorporatedDocumentsItem]"
+    revalidation: "LegalContextRevalidation"
     transactionContext: "TransactionContext"
 
 
@@ -2718,6 +2860,13 @@ class LegalContextIncorporatedDocumentsItem(_LegalContextIncorporatedDocumentsIt
     sections: "str"
     slot: "str"
     version: "str"
+
+
+class LegalContextRevalidation(TypedDict):
+    reportTtlSeconds: "int"
+    reporter: "Literal[\"BUYER\", \"SUPPLIER\"]"
+    triggers: "List[Literal[\"model\", \"prompt\", \"knowledge\", \"settings\", \"code\"]]"
+    validForSeconds: "int"
 
 
 class LegalContextSharing(TypedDict):
@@ -3186,7 +3335,7 @@ class _ProjectEventRequired(TypedDict):
     sequence: "int"
     state: "ProjectState"
     submissionId: "Union[str, None]"
-    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\"]"
+    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\"]"
 
 class ProjectEvent(_ProjectEventRequired, total=False):
     automation: "ProjectEventAutomation"
@@ -3321,6 +3470,7 @@ class ProjectView(_ProjectViewRequired, total=False):
     decisionActions: "List[DecisionAction]"
     emailUpdate: "Dict[str, Any]"
     nextAction: "NextAction"
+    originalResult: "Dict[str, Any]"
     partyIdentity: "ProjectViewPartyIdentity"
     privateContent: "PrivateContentMode"
     recordIssuance: "RecordIssuance"
@@ -3594,7 +3744,7 @@ class _ProposalTermsTemplateBindingTemplateCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class ProposalTermsTemplateBindingTemplateCriteriaItem(_ProposalTermsTemplateBindingTemplateCriteriaItemRequired, total=False):
-    check: "Union[ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption1, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption2, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption3, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption4, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption5, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption6, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption7, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption8, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption9, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption10, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption11, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption12, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption13, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption14, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption15]"
+    check: "Union[ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption1, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption2, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption3, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption4, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption5, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption6, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption7, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption8, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption9, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption10, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption11, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption12, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption13, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption14, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption15, ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption16]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -3623,7 +3773,7 @@ class _ProposalTermsTemplateBindingTranslationCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class ProposalTermsTemplateBindingTranslationCriteriaItem(_ProposalTermsTemplateBindingTranslationCriteriaItemRequired, total=False):
-    check: "Union[ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption1, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption2, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption3, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption4, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption5, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption6, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption7, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption8, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption9, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption10, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption11, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption12, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption13, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption14, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption15]"
+    check: "Union[ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption1, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption2, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption3, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption4, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption5, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption6, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption7, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption8, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption9, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption10, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption11, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption12, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption13, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption14, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption15, ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption16]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -3776,6 +3926,16 @@ class ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption15(TypedDict):
     unit: "str"
 
 
+class ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption16(TypedDict):
+    input: "ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption16Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
 class ProposalTermsTemplateBindingTemplateProvenanceCreditsItem(TypedDict):
     author: "str"
     digest: "str"
@@ -3920,6 +4080,16 @@ class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption15(TypedDict
     unit: "str"
 
 
+class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption16(TypedDict):
+    input: "ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption16Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
 class ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption1Input(TypedDict):
     fileName: "str"
     pointer: "str"
@@ -3997,6 +4167,13 @@ class ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption15Input(TypedDi
     pointer: "str"
 
 
+class ProposalTermsTemplateBindingTemplateCriteriaItemCheckOption16Input(TypedDict):
+    datasetSlot: "str"
+    fileName: "str"
+    metric: "Literal[\"ACCURACY_PERCENT\", \"MEAN_USD\", \"MAX_SECONDS\", \"P95_SECONDS\", \"CASE_COUNT\"]"
+    pointer: "str"
+
+
 class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption1Input(TypedDict):
     fileName: "str"
     pointer: "str"
@@ -4071,6 +4248,13 @@ class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption14Input(Type
 class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption15Input(TypedDict):
     filePattern: "str"
     minFiles: "int"
+    pointer: "str"
+
+
+class ProposalTermsTemplateBindingTranslationCriteriaItemCheckOption16Input(TypedDict):
+    datasetSlot: "str"
+    fileName: "str"
+    metric: "Literal[\"ACCURACY_PERCENT\", \"MEAN_USD\", \"MAX_SECONDS\", \"P95_SECONDS\", \"CASE_COUNT\"]"
     pointer: "str"
 
 
@@ -4239,6 +4423,8 @@ class _RelatedReferenceRequired(TypedDict):
 
 class RelatedReference(_RelatedReferenceRequired, total=False):
     note: "str"
+    required: "Literal[True]"
+    scope: "str"
 
 
 class RequirementPart(TypedDict):
@@ -4531,7 +4717,7 @@ class _TemplateBindingTemplateCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class TemplateBindingTemplateCriteriaItem(_TemplateBindingTemplateCriteriaItemRequired, total=False):
-    check: "Union[TemplateBindingTemplateCriteriaItemCheckOption1, TemplateBindingTemplateCriteriaItemCheckOption2, TemplateBindingTemplateCriteriaItemCheckOption3, TemplateBindingTemplateCriteriaItemCheckOption4, TemplateBindingTemplateCriteriaItemCheckOption5, TemplateBindingTemplateCriteriaItemCheckOption6, TemplateBindingTemplateCriteriaItemCheckOption7, TemplateBindingTemplateCriteriaItemCheckOption8, TemplateBindingTemplateCriteriaItemCheckOption9, TemplateBindingTemplateCriteriaItemCheckOption10, TemplateBindingTemplateCriteriaItemCheckOption11, TemplateBindingTemplateCriteriaItemCheckOption12, TemplateBindingTemplateCriteriaItemCheckOption13, TemplateBindingTemplateCriteriaItemCheckOption14, TemplateBindingTemplateCriteriaItemCheckOption15]"
+    check: "Union[TemplateBindingTemplateCriteriaItemCheckOption1, TemplateBindingTemplateCriteriaItemCheckOption2, TemplateBindingTemplateCriteriaItemCheckOption3, TemplateBindingTemplateCriteriaItemCheckOption4, TemplateBindingTemplateCriteriaItemCheckOption5, TemplateBindingTemplateCriteriaItemCheckOption6, TemplateBindingTemplateCriteriaItemCheckOption7, TemplateBindingTemplateCriteriaItemCheckOption8, TemplateBindingTemplateCriteriaItemCheckOption9, TemplateBindingTemplateCriteriaItemCheckOption10, TemplateBindingTemplateCriteriaItemCheckOption11, TemplateBindingTemplateCriteriaItemCheckOption12, TemplateBindingTemplateCriteriaItemCheckOption13, TemplateBindingTemplateCriteriaItemCheckOption14, TemplateBindingTemplateCriteriaItemCheckOption15, TemplateBindingTemplateCriteriaItemCheckOption16]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -4560,7 +4746,7 @@ class _TemplateBindingTranslationCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class TemplateBindingTranslationCriteriaItem(_TemplateBindingTranslationCriteriaItemRequired, total=False):
-    check: "Union[TemplateBindingTranslationCriteriaItemCheckOption1, TemplateBindingTranslationCriteriaItemCheckOption2, TemplateBindingTranslationCriteriaItemCheckOption3, TemplateBindingTranslationCriteriaItemCheckOption4, TemplateBindingTranslationCriteriaItemCheckOption5, TemplateBindingTranslationCriteriaItemCheckOption6, TemplateBindingTranslationCriteriaItemCheckOption7, TemplateBindingTranslationCriteriaItemCheckOption8, TemplateBindingTranslationCriteriaItemCheckOption9, TemplateBindingTranslationCriteriaItemCheckOption10, TemplateBindingTranslationCriteriaItemCheckOption11, TemplateBindingTranslationCriteriaItemCheckOption12, TemplateBindingTranslationCriteriaItemCheckOption13, TemplateBindingTranslationCriteriaItemCheckOption14, TemplateBindingTranslationCriteriaItemCheckOption15]"
+    check: "Union[TemplateBindingTranslationCriteriaItemCheckOption1, TemplateBindingTranslationCriteriaItemCheckOption2, TemplateBindingTranslationCriteriaItemCheckOption3, TemplateBindingTranslationCriteriaItemCheckOption4, TemplateBindingTranslationCriteriaItemCheckOption5, TemplateBindingTranslationCriteriaItemCheckOption6, TemplateBindingTranslationCriteriaItemCheckOption7, TemplateBindingTranslationCriteriaItemCheckOption8, TemplateBindingTranslationCriteriaItemCheckOption9, TemplateBindingTranslationCriteriaItemCheckOption10, TemplateBindingTranslationCriteriaItemCheckOption11, TemplateBindingTranslationCriteriaItemCheckOption12, TemplateBindingTranslationCriteriaItemCheckOption13, TemplateBindingTranslationCriteriaItemCheckOption14, TemplateBindingTranslationCriteriaItemCheckOption15, TemplateBindingTranslationCriteriaItemCheckOption16]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -4713,6 +4899,16 @@ class TemplateBindingTemplateCriteriaItemCheckOption15(TypedDict):
     unit: "str"
 
 
+class TemplateBindingTemplateCriteriaItemCheckOption16(TypedDict):
+    input: "TemplateBindingTemplateCriteriaItemCheckOption16Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
 class TemplateBindingTemplateProvenanceCreditsItem(TypedDict):
     author: "str"
     digest: "str"
@@ -4857,6 +5053,16 @@ class TemplateBindingTranslationCriteriaItemCheckOption15(TypedDict):
     unit: "str"
 
 
+class TemplateBindingTranslationCriteriaItemCheckOption16(TypedDict):
+    input: "TemplateBindingTranslationCriteriaItemCheckOption16Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
 class TemplateBindingTemplateCriteriaItemCheckOption1Input(TypedDict):
     fileName: "str"
     pointer: "str"
@@ -4931,6 +5137,13 @@ class TemplateBindingTemplateCriteriaItemCheckOption14Input(TypedDict):
 class TemplateBindingTemplateCriteriaItemCheckOption15Input(TypedDict):
     filePattern: "str"
     minFiles: "int"
+    pointer: "str"
+
+
+class TemplateBindingTemplateCriteriaItemCheckOption16Input(TypedDict):
+    datasetSlot: "str"
+    fileName: "str"
+    metric: "Literal[\"ACCURACY_PERCENT\", \"MEAN_USD\", \"MAX_SECONDS\", \"P95_SECONDS\", \"CASE_COUNT\"]"
     pointer: "str"
 
 
@@ -5011,6 +5224,13 @@ class TemplateBindingTranslationCriteriaItemCheckOption15Input(TypedDict):
     pointer: "str"
 
 
+class TemplateBindingTranslationCriteriaItemCheckOption16Input(TypedDict):
+    datasetSlot: "str"
+    fileName: "str"
+    metric: "Literal[\"ACCURACY_PERCENT\", \"MEAN_USD\", \"MAX_SECONDS\", \"P95_SECONDS\", \"CASE_COUNT\"]"
+    pointer: "str"
+
+
 class TemplateDiscovery(TypedDict):
     customerIndustries: "List[str]"
     deliveryScenario: "str"
@@ -5056,7 +5276,7 @@ class _TemplatePrepareWorkCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class TemplatePrepareWorkCriteriaItem(_TemplatePrepareWorkCriteriaItemRequired, total=False):
-    check: "Union[TemplatePrepareWorkCriteriaItemCheckOption1, TemplatePrepareWorkCriteriaItemCheckOption2, TemplatePrepareWorkCriteriaItemCheckOption3, TemplatePrepareWorkCriteriaItemCheckOption4, TemplatePrepareWorkCriteriaItemCheckOption5, TemplatePrepareWorkCriteriaItemCheckOption6, TemplatePrepareWorkCriteriaItemCheckOption7, TemplatePrepareWorkCriteriaItemCheckOption8, TemplatePrepareWorkCriteriaItemCheckOption9, TemplatePrepareWorkCriteriaItemCheckOption10, TemplatePrepareWorkCriteriaItemCheckOption11, TemplatePrepareWorkCriteriaItemCheckOption12, TemplatePrepareWorkCriteriaItemCheckOption13, TemplatePrepareWorkCriteriaItemCheckOption14, TemplatePrepareWorkCriteriaItemCheckOption15]"
+    check: "Union[TemplatePrepareWorkCriteriaItemCheckOption1, TemplatePrepareWorkCriteriaItemCheckOption2, TemplatePrepareWorkCriteriaItemCheckOption3, TemplatePrepareWorkCriteriaItemCheckOption4, TemplatePrepareWorkCriteriaItemCheckOption5, TemplatePrepareWorkCriteriaItemCheckOption6, TemplatePrepareWorkCriteriaItemCheckOption7, TemplatePrepareWorkCriteriaItemCheckOption8, TemplatePrepareWorkCriteriaItemCheckOption9, TemplatePrepareWorkCriteriaItemCheckOption10, TemplatePrepareWorkCriteriaItemCheckOption11, TemplatePrepareWorkCriteriaItemCheckOption12, TemplatePrepareWorkCriteriaItemCheckOption13, TemplatePrepareWorkCriteriaItemCheckOption14, TemplatePrepareWorkCriteriaItemCheckOption15, TemplatePrepareWorkCriteriaItemCheckOption16]"
 
 
 class TemplatePrepareWorkCriteriaItemCheckOption1(TypedDict):
@@ -5197,6 +5417,16 @@ class TemplatePrepareWorkCriteriaItemCheckOption15(TypedDict):
     unit: "str"
 
 
+class TemplatePrepareWorkCriteriaItemCheckOption16(TypedDict):
+    input: "TemplatePrepareWorkCriteriaItemCheckOption16Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
 class TemplatePrepareWorkCriteriaItemCheckOption1Input(TypedDict):
     fileName: "str"
     pointer: "str"
@@ -5274,6 +5504,13 @@ class TemplatePrepareWorkCriteriaItemCheckOption15Input(TypedDict):
     pointer: "str"
 
 
+class TemplatePrepareWorkCriteriaItemCheckOption16Input(TypedDict):
+    datasetSlot: "str"
+    fileName: "str"
+    metric: "Literal[\"ACCURACY_PERCENT\", \"MEAN_USD\", \"MAX_SECONDS\", \"P95_SECONDS\", \"CASE_COUNT\"]"
+    pointer: "str"
+
+
 class _TemplateSnapshotRequired(TypedDict):
     criteria: "List[TemplateSnapshotCriteriaItem]"
     digest: "str"
@@ -5301,7 +5538,7 @@ class _TemplateSnapshotCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class TemplateSnapshotCriteriaItem(_TemplateSnapshotCriteriaItemRequired, total=False):
-    check: "Union[TemplateSnapshotCriteriaItemCheckOption1, TemplateSnapshotCriteriaItemCheckOption2, TemplateSnapshotCriteriaItemCheckOption3, TemplateSnapshotCriteriaItemCheckOption4, TemplateSnapshotCriteriaItemCheckOption5, TemplateSnapshotCriteriaItemCheckOption6, TemplateSnapshotCriteriaItemCheckOption7, TemplateSnapshotCriteriaItemCheckOption8, TemplateSnapshotCriteriaItemCheckOption9, TemplateSnapshotCriteriaItemCheckOption10, TemplateSnapshotCriteriaItemCheckOption11, TemplateSnapshotCriteriaItemCheckOption12, TemplateSnapshotCriteriaItemCheckOption13, TemplateSnapshotCriteriaItemCheckOption14, TemplateSnapshotCriteriaItemCheckOption15]"
+    check: "Union[TemplateSnapshotCriteriaItemCheckOption1, TemplateSnapshotCriteriaItemCheckOption2, TemplateSnapshotCriteriaItemCheckOption3, TemplateSnapshotCriteriaItemCheckOption4, TemplateSnapshotCriteriaItemCheckOption5, TemplateSnapshotCriteriaItemCheckOption6, TemplateSnapshotCriteriaItemCheckOption7, TemplateSnapshotCriteriaItemCheckOption8, TemplateSnapshotCriteriaItemCheckOption9, TemplateSnapshotCriteriaItemCheckOption10, TemplateSnapshotCriteriaItemCheckOption11, TemplateSnapshotCriteriaItemCheckOption12, TemplateSnapshotCriteriaItemCheckOption13, TemplateSnapshotCriteriaItemCheckOption14, TemplateSnapshotCriteriaItemCheckOption15, TemplateSnapshotCriteriaItemCheckOption16]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -5462,6 +5699,16 @@ class TemplateSnapshotCriteriaItemCheckOption15(TypedDict):
     unit: "str"
 
 
+class TemplateSnapshotCriteriaItemCheckOption16(TypedDict):
+    input: "TemplateSnapshotCriteriaItemCheckOption16Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
 class TemplateSnapshotProvenanceCreditsItem(TypedDict):
     author: "str"
     digest: "str"
@@ -5542,6 +5789,13 @@ class TemplateSnapshotCriteriaItemCheckOption14Input(TypedDict):
 class TemplateSnapshotCriteriaItemCheckOption15Input(TypedDict):
     filePattern: "str"
     minFiles: "int"
+    pointer: "str"
+
+
+class TemplateSnapshotCriteriaItemCheckOption16Input(TypedDict):
+    datasetSlot: "str"
+    fileName: "str"
+    metric: "Literal[\"ACCURACY_PERCENT\", \"MEAN_USD\", \"MAX_SECONDS\", \"P95_SECONDS\", \"CASE_COUNT\"]"
     pointer: "str"
 
 
@@ -5684,7 +5938,7 @@ class _TemplateUseResultTemplateCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class TemplateUseResultTemplateCriteriaItem(_TemplateUseResultTemplateCriteriaItemRequired, total=False):
-    check: "Union[TemplateUseResultTemplateCriteriaItemCheckOption1, TemplateUseResultTemplateCriteriaItemCheckOption2, TemplateUseResultTemplateCriteriaItemCheckOption3, TemplateUseResultTemplateCriteriaItemCheckOption4, TemplateUseResultTemplateCriteriaItemCheckOption5, TemplateUseResultTemplateCriteriaItemCheckOption6, TemplateUseResultTemplateCriteriaItemCheckOption7, TemplateUseResultTemplateCriteriaItemCheckOption8, TemplateUseResultTemplateCriteriaItemCheckOption9, TemplateUseResultTemplateCriteriaItemCheckOption10, TemplateUseResultTemplateCriteriaItemCheckOption11, TemplateUseResultTemplateCriteriaItemCheckOption12, TemplateUseResultTemplateCriteriaItemCheckOption13, TemplateUseResultTemplateCriteriaItemCheckOption14, TemplateUseResultTemplateCriteriaItemCheckOption15]"
+    check: "Union[TemplateUseResultTemplateCriteriaItemCheckOption1, TemplateUseResultTemplateCriteriaItemCheckOption2, TemplateUseResultTemplateCriteriaItemCheckOption3, TemplateUseResultTemplateCriteriaItemCheckOption4, TemplateUseResultTemplateCriteriaItemCheckOption5, TemplateUseResultTemplateCriteriaItemCheckOption6, TemplateUseResultTemplateCriteriaItemCheckOption7, TemplateUseResultTemplateCriteriaItemCheckOption8, TemplateUseResultTemplateCriteriaItemCheckOption9, TemplateUseResultTemplateCriteriaItemCheckOption10, TemplateUseResultTemplateCriteriaItemCheckOption11, TemplateUseResultTemplateCriteriaItemCheckOption12, TemplateUseResultTemplateCriteriaItemCheckOption13, TemplateUseResultTemplateCriteriaItemCheckOption14, TemplateUseResultTemplateCriteriaItemCheckOption15, TemplateUseResultTemplateCriteriaItemCheckOption16]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -5714,7 +5968,7 @@ class _TemplateUseResultWorkCriteriaItemRequired(TypedDict):
     templateProvided: "Literal[True]"
 
 class TemplateUseResultWorkCriteriaItem(_TemplateUseResultWorkCriteriaItemRequired, total=False):
-    check: "Union[TemplateUseResultWorkCriteriaItemCheckOption1, TemplateUseResultWorkCriteriaItemCheckOption2, TemplateUseResultWorkCriteriaItemCheckOption3, TemplateUseResultWorkCriteriaItemCheckOption4, TemplateUseResultWorkCriteriaItemCheckOption5, TemplateUseResultWorkCriteriaItemCheckOption6, TemplateUseResultWorkCriteriaItemCheckOption7, TemplateUseResultWorkCriteriaItemCheckOption8, TemplateUseResultWorkCriteriaItemCheckOption9, TemplateUseResultWorkCriteriaItemCheckOption10, TemplateUseResultWorkCriteriaItemCheckOption11, TemplateUseResultWorkCriteriaItemCheckOption12, TemplateUseResultWorkCriteriaItemCheckOption13, TemplateUseResultWorkCriteriaItemCheckOption14, TemplateUseResultWorkCriteriaItemCheckOption15]"
+    check: "Union[TemplateUseResultWorkCriteriaItemCheckOption1, TemplateUseResultWorkCriteriaItemCheckOption2, TemplateUseResultWorkCriteriaItemCheckOption3, TemplateUseResultWorkCriteriaItemCheckOption4, TemplateUseResultWorkCriteriaItemCheckOption5, TemplateUseResultWorkCriteriaItemCheckOption6, TemplateUseResultWorkCriteriaItemCheckOption7, TemplateUseResultWorkCriteriaItemCheckOption8, TemplateUseResultWorkCriteriaItemCheckOption9, TemplateUseResultWorkCriteriaItemCheckOption10, TemplateUseResultWorkCriteriaItemCheckOption11, TemplateUseResultWorkCriteriaItemCheckOption12, TemplateUseResultWorkCriteriaItemCheckOption13, TemplateUseResultWorkCriteriaItemCheckOption14, TemplateUseResultWorkCriteriaItemCheckOption15, TemplateUseResultWorkCriteriaItemCheckOption16]"
     hint: "str"
     includeWhen: "str"
     optional: "bool"
@@ -5736,7 +5990,7 @@ class _TemplateUseResultBindingTemplateCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class TemplateUseResultBindingTemplateCriteriaItem(_TemplateUseResultBindingTemplateCriteriaItemRequired, total=False):
-    check: "Union[TemplateUseResultBindingTemplateCriteriaItemCheckOption1, TemplateUseResultBindingTemplateCriteriaItemCheckOption2, TemplateUseResultBindingTemplateCriteriaItemCheckOption3, TemplateUseResultBindingTemplateCriteriaItemCheckOption4, TemplateUseResultBindingTemplateCriteriaItemCheckOption5, TemplateUseResultBindingTemplateCriteriaItemCheckOption6, TemplateUseResultBindingTemplateCriteriaItemCheckOption7, TemplateUseResultBindingTemplateCriteriaItemCheckOption8, TemplateUseResultBindingTemplateCriteriaItemCheckOption9, TemplateUseResultBindingTemplateCriteriaItemCheckOption10, TemplateUseResultBindingTemplateCriteriaItemCheckOption11, TemplateUseResultBindingTemplateCriteriaItemCheckOption12, TemplateUseResultBindingTemplateCriteriaItemCheckOption13, TemplateUseResultBindingTemplateCriteriaItemCheckOption14, TemplateUseResultBindingTemplateCriteriaItemCheckOption15]"
+    check: "Union[TemplateUseResultBindingTemplateCriteriaItemCheckOption1, TemplateUseResultBindingTemplateCriteriaItemCheckOption2, TemplateUseResultBindingTemplateCriteriaItemCheckOption3, TemplateUseResultBindingTemplateCriteriaItemCheckOption4, TemplateUseResultBindingTemplateCriteriaItemCheckOption5, TemplateUseResultBindingTemplateCriteriaItemCheckOption6, TemplateUseResultBindingTemplateCriteriaItemCheckOption7, TemplateUseResultBindingTemplateCriteriaItemCheckOption8, TemplateUseResultBindingTemplateCriteriaItemCheckOption9, TemplateUseResultBindingTemplateCriteriaItemCheckOption10, TemplateUseResultBindingTemplateCriteriaItemCheckOption11, TemplateUseResultBindingTemplateCriteriaItemCheckOption12, TemplateUseResultBindingTemplateCriteriaItemCheckOption13, TemplateUseResultBindingTemplateCriteriaItemCheckOption14, TemplateUseResultBindingTemplateCriteriaItemCheckOption15, TemplateUseResultBindingTemplateCriteriaItemCheckOption16]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -5765,7 +6019,7 @@ class _TemplateUseResultBindingTranslationCriteriaItemRequired(TypedDict):
     requirement: "str"
 
 class TemplateUseResultBindingTranslationCriteriaItem(_TemplateUseResultBindingTranslationCriteriaItemRequired, total=False):
-    check: "Union[TemplateUseResultBindingTranslationCriteriaItemCheckOption1, TemplateUseResultBindingTranslationCriteriaItemCheckOption2, TemplateUseResultBindingTranslationCriteriaItemCheckOption3, TemplateUseResultBindingTranslationCriteriaItemCheckOption4, TemplateUseResultBindingTranslationCriteriaItemCheckOption5, TemplateUseResultBindingTranslationCriteriaItemCheckOption6, TemplateUseResultBindingTranslationCriteriaItemCheckOption7, TemplateUseResultBindingTranslationCriteriaItemCheckOption8, TemplateUseResultBindingTranslationCriteriaItemCheckOption9, TemplateUseResultBindingTranslationCriteriaItemCheckOption10, TemplateUseResultBindingTranslationCriteriaItemCheckOption11, TemplateUseResultBindingTranslationCriteriaItemCheckOption12, TemplateUseResultBindingTranslationCriteriaItemCheckOption13, TemplateUseResultBindingTranslationCriteriaItemCheckOption14, TemplateUseResultBindingTranslationCriteriaItemCheckOption15]"
+    check: "Union[TemplateUseResultBindingTranslationCriteriaItemCheckOption1, TemplateUseResultBindingTranslationCriteriaItemCheckOption2, TemplateUseResultBindingTranslationCriteriaItemCheckOption3, TemplateUseResultBindingTranslationCriteriaItemCheckOption4, TemplateUseResultBindingTranslationCriteriaItemCheckOption5, TemplateUseResultBindingTranslationCriteriaItemCheckOption6, TemplateUseResultBindingTranslationCriteriaItemCheckOption7, TemplateUseResultBindingTranslationCriteriaItemCheckOption8, TemplateUseResultBindingTranslationCriteriaItemCheckOption9, TemplateUseResultBindingTranslationCriteriaItemCheckOption10, TemplateUseResultBindingTranslationCriteriaItemCheckOption11, TemplateUseResultBindingTranslationCriteriaItemCheckOption12, TemplateUseResultBindingTranslationCriteriaItemCheckOption13, TemplateUseResultBindingTranslationCriteriaItemCheckOption14, TemplateUseResultBindingTranslationCriteriaItemCheckOption15, TemplateUseResultBindingTranslationCriteriaItemCheckOption16]"
     includeWhen: "str"
     judgedAgainst: "List[str]"
     optional: "Literal[True]"
@@ -5938,6 +6192,16 @@ class TemplateUseResultTemplateCriteriaItemCheckOption15(TypedDict):
     unit: "str"
 
 
+class TemplateUseResultTemplateCriteriaItemCheckOption16(TypedDict):
+    input: "TemplateUseResultTemplateCriteriaItemCheckOption16Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
 class TemplateUseResultTemplateProvenanceCreditsItem(TypedDict):
     author: "str"
     digest: "str"
@@ -6082,6 +6346,16 @@ class TemplateUseResultWorkCriteriaItemCheckOption15(TypedDict):
     unit: "str"
 
 
+class TemplateUseResultWorkCriteriaItemCheckOption16(TypedDict):
+    input: "TemplateUseResultWorkCriteriaItemCheckOption16Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
 class TemplateUseResultBindingTemplateCriteriaItemCheckOption1(TypedDict):
     input: "TemplateUseResultBindingTemplateCriteriaItemCheckOption1Input"
     kind: "Literal[\"NUMBER\"]"
@@ -6217,6 +6491,16 @@ class TemplateUseResultBindingTemplateCriteriaItemCheckOption15(TypedDict):
     schema: "Literal[\"prooftask.check-rule/v1\"]"
     source: "Literal[\"CSV_ROWS_WITH_EMPTY\", \"CSV_DUPLICATE_ROWS\"]"
     threshold: "int"
+    unit: "str"
+
+
+class TemplateUseResultBindingTemplateCriteriaItemCheckOption16(TypedDict):
+    input: "TemplateUseResultBindingTemplateCriteriaItemCheckOption16Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
     unit: "str"
 
 
@@ -6364,6 +6648,16 @@ class TemplateUseResultBindingTranslationCriteriaItemCheckOption15(TypedDict):
     unit: "str"
 
 
+class TemplateUseResultBindingTranslationCriteriaItemCheckOption16(TypedDict):
+    input: "TemplateUseResultBindingTranslationCriteriaItemCheckOption16Input"
+    kind: "Literal[\"NUMBER\"]"
+    onMissing: "Literal[\"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\"]"
+    operator: "Literal[\"GT\", \"GTE\", \"EQ\", \"LTE\", \"LT\"]"
+    schema: "Literal[\"prooftask.check-rule/v1\"]"
+    threshold: "float"
+    unit: "str"
+
+
 class TemplateUseResultTemplateCriteriaItemCheckOption1Input(TypedDict):
     fileName: "str"
     pointer: "str"
@@ -6438,6 +6732,13 @@ class TemplateUseResultTemplateCriteriaItemCheckOption14Input(TypedDict):
 class TemplateUseResultTemplateCriteriaItemCheckOption15Input(TypedDict):
     filePattern: "str"
     minFiles: "int"
+    pointer: "str"
+
+
+class TemplateUseResultTemplateCriteriaItemCheckOption16Input(TypedDict):
+    datasetSlot: "str"
+    fileName: "str"
+    metric: "Literal[\"ACCURACY_PERCENT\", \"MEAN_USD\", \"MAX_SECONDS\", \"P95_SECONDS\", \"CASE_COUNT\"]"
     pointer: "str"
 
 
@@ -6518,6 +6819,13 @@ class TemplateUseResultWorkCriteriaItemCheckOption15Input(TypedDict):
     pointer: "str"
 
 
+class TemplateUseResultWorkCriteriaItemCheckOption16Input(TypedDict):
+    datasetSlot: "str"
+    fileName: "str"
+    metric: "Literal[\"ACCURACY_PERCENT\", \"MEAN_USD\", \"MAX_SECONDS\", \"P95_SECONDS\", \"CASE_COUNT\"]"
+    pointer: "str"
+
+
 class TemplateUseResultBindingTemplateCriteriaItemCheckOption1Input(TypedDict):
     fileName: "str"
     pointer: "str"
@@ -6595,6 +6903,13 @@ class TemplateUseResultBindingTemplateCriteriaItemCheckOption15Input(TypedDict):
     pointer: "str"
 
 
+class TemplateUseResultBindingTemplateCriteriaItemCheckOption16Input(TypedDict):
+    datasetSlot: "str"
+    fileName: "str"
+    metric: "Literal[\"ACCURACY_PERCENT\", \"MEAN_USD\", \"MAX_SECONDS\", \"P95_SECONDS\", \"CASE_COUNT\"]"
+    pointer: "str"
+
+
 class TemplateUseResultBindingTranslationCriteriaItemCheckOption1Input(TypedDict):
     fileName: "str"
     pointer: "str"
@@ -6669,6 +6984,13 @@ class TemplateUseResultBindingTranslationCriteriaItemCheckOption14Input(TypedDic
 class TemplateUseResultBindingTranslationCriteriaItemCheckOption15Input(TypedDict):
     filePattern: "str"
     minFiles: "int"
+    pointer: "str"
+
+
+class TemplateUseResultBindingTranslationCriteriaItemCheckOption16Input(TypedDict):
+    datasetSlot: "str"
+    fileName: "str"
+    metric: "Literal[\"ACCURACY_PERCENT\", \"MEAN_USD\", \"MAX_SECONDS\", \"P95_SECONDS\", \"CASE_COUNT\"]"
     pointer: "str"
 
 
@@ -6814,7 +7136,7 @@ WebhookCreate = "WebhookCreate2"
 
 class _WebhookCreate2Required(TypedDict):
     confirmed: "Literal[True]"
-    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\"]]"
+    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\"]]"
     expiresAt: "str"
     requestId: "str"
 
@@ -6881,7 +7203,7 @@ class WebhookPendingEvents(TypedDict):
 
 class WebhookPreview(TypedDict):
     body: "Union[WebhookPreviewEnvelope, None]"
-    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\"]"
+    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\"]"
     projectId: "str"
     target: "str"
 
@@ -6899,7 +7221,7 @@ class _WebhookPreviewEnvelopeRequired(TypedDict):
     sequence: "int"
     state: "ProjectState"
     submissionId: "Union[str, None]"
-    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\"]"
+    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\"]"
 
 class WebhookPreviewEnvelope(_WebhookPreviewEnvelopeRequired, total=False):
     automation: "WebhookPreviewEnvelopeAutomation"
@@ -6962,7 +7284,7 @@ class WebhookPreviewEnvelopeResult(_WebhookPreviewEnvelopeResultRequired, total=
 
 
 class WebhookPreviewRequest(TypedDict):
-    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\"]"
+    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\"]"
     projectId: "str"
     target: "str"
 
@@ -6995,7 +7317,7 @@ class WebhookResult(_WebhookResultRequired, total=False):
 
 class _WebhookSubscriptionRequired(TypedDict):
     createdAt: "str"
-    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\"]]"
+    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\"]]"
     expiresAt: "str"
     id: "str"
     projectIds: "List[str]"
