@@ -12,7 +12,7 @@ A client for the [Agent API](https://prooftask.com/api/agents/v1/openapi.json), 
 webhook signature verification, idempotent request IDs, pagination and typed errors.
 Standard library only, Python 3.9 or later.
 
-**Offline record verification: `prooftask.conformity`.** An independent verifier for Conformity 1.0, 1.1 and 1.2
+**Offline record verification: `prooftask.conformity`.** An independent verifier for Conformity
 records, written from the [published specification](https://github.com/cognitive-emergence/tsto-spec/tree/main/conformity)
 and [the implementer's guide](https://prooftask.com/developers/conformity-verifier.md), not ported from the JavaScript
 verifier. It passes the whole
@@ -33,6 +33,13 @@ You supply the trusted issuer keys. Package verification checks RFC 3161 tokens 
 against the bundled Sectigo root and Bitcoin checkpoint. You can supply your own `anchor_trust` (CLI option
 `anchorTrust`) with `timeStampRoots`, `bitcoin` and optional `timeStampPolicyOids`. ECDSA timestamp signatures
 use the system `openssl dgst` command. RSA timestamps and Bitcoin proofs use Python's standard library.
+
+For a partitioned record, pin both the record key (`record-launch-…`) and the independent status key
+(`status-launch-…`) under the same issuer. Pass `status_log` or `status_list` and a trusted UTC `checked_at`
+such as `2026-12-18T10:00:00.000Z` (CLI options `statusLog`, `statusList` and `checkedAt`). Read
+`report["standing"]["status"]` separately from the signature verdict. Without a source the member is omitted.
+A missing clock, expired source or mismatched partition gives `NOT_CHECKED`. A legacy source without a clock
+describes only its signed observation time.
 
 Typed event evidence identifies each signed event and checks its chain prefix. Each event reports its recorder time
 separately from the independent upper bound, which includes the token's accuracy and requires revocation coverage.

@@ -3996,13 +3996,13 @@
       "category": "INVALID",
       "verdictEffect": "INVALID",
       "meaning": {
-        "en": "This record names the same earlier record more than once among the records it supersedes, so it is invalid.",
-        "zh-CN": "此记录在其取代的记录中多次列出同一份较早的记录，因此无效。",
-        "ja": "この記録は、置き換える記録の中で同じ以前の記録を複数回挙げているため、無効です。",
-        "ko": "이 기록은 대체하는 기록 목록에 같은 이전 기록을 두 번 이상 올렸으므로 유효하지 않습니다.",
-        "ar": "يذكر هذا السجل السجلَّ السابق نفسه أكثر من مرة بين السجلات التي يحلّ محلها، لذا فهو غير صالح.",
-        "es": "Este registro nombra más de una vez el mismo registro anterior entre los registros que reemplaza, por lo que no es válido.",
-        "pt-BR": "Este registro cita mais de uma vez o mesmo registro anterior entre os registros que substitui, por isso é inválido."
+        "en": "This record is invalid because its references to earlier records are duplicated, incomplete or inconsistent.",
+        "zh-CN": "这份记录对较早记录的引用有重复、缺失或不一致，因此无效。",
+        "ja": "以前の記録への参照に重複、欠落、または不一致があるため、この記録は無効です。",
+        "ko": "이전 기록에 대한 참조가 중복되거나 누락되었거나 서로 일치하지 않아 이 기록은 유효하지 않습니다.",
+        "ar": "هذا السجل غير صالح لأن إحالاته إلى السجلات السابقة مكررة أو ناقصة أو غير متسقة.",
+        "es": "Este registro no es válido porque las referencias a registros anteriores están duplicadas, incompletas o son incoherentes.",
+        "pt-BR": "Este registro é inválido porque as referências a registros anteriores estão duplicadas, incompletas ou inconsistentes."
       },
       "since": "1.3"
     },

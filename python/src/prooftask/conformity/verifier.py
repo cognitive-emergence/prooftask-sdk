@@ -209,7 +209,8 @@ class KeyPolicy:
         # S11: what was done with each issuer signature of a JSON-serialized record (Report 1.3 `issuerSignatures`).
         self.issuer_signatures = None
 
-    def key(self, origin, kid, at, alg="EdDSA"):
+    def key(self, origin, kid, at, alg="EdDSA", checkpoint=False):
+        demand(isinstance(kid, str) and kid.startswith(_standing.STATUS_KEY_PREFIX) == checkpoint, "UNTRUSTED_ISSUER_KEY")
         issuer_did(origin)
         require_time(at)
         matching = [k for k in self.issuers.get(origin, []) if isinstance(k, dict) and k.get("id") == kid]
@@ -291,9 +292,11 @@ def verify_compact_jwt(token, keys, agile=False):
         if len(matching) == 1:
             demand(matching[0].get("alg", "EdDSA") == header["alg"], "UNTRUSTED_ISSUER_KEY")
             demand(header["alg"] in IMPLEMENTED_ALGORITHMS, "SIGNATURE_ALGORITHM_UNSUPPORTED")
+    standing = header.get("typ") in (_standing.HEAD_TYP, _standing.LIST_TYP)
+    demand(not (standing and header["kid"].startswith(_standing.RECORD_KEY_PREFIX)), "UNTRUSTED_ISSUER_KEY")
     signature = b64url_decode(parts[2])
     demand(len(signature) == 64, "INVALID_SIGNATURE")
-    public_key = keys.key(payload["iss"], header["kid"], at, header["alg"])
+    public_key = keys.key(payload["iss"], header["kid"], at, header["alg"], standing and "checkpoint" in payload)
     demand(verify_jws_signature(header["alg"], public_key, (parts[0] + "." + parts[1]).encode("ascii"), signature), "INVALID_SIGNATURE")
     return header, payload
 
@@ -316,6 +319,7 @@ def verify_general_jws(jws, keys):
         header = parse_bytes(header_bytes)
         demand(isinstance(header, dict) and header.get("alg") in SIGNATURE_ALGORITHMS and isinstance(header.get("kid"), str)
                and set(header) <= {"alg", "kid", "typ", "sigs"}, "UNSUPPORTED_JWT_HEADER")
+        demand(not header["kid"].startswith(_standing.STATUS_KEY_PREFIX), "UNTRUSTED_ISSUER_KEY")
         headers.append(header)
     listed = _signature_set(headers[0].get("sigs"), len(headers))
     for i, h in enumerate(headers):
@@ -730,6 +734,8 @@ def check_issues(c, parties=None, rule=None):
 def record_statement_members(record):
     """The report members noDecision and knownIssues (TypeScript: recordStatementMembers), present only when the record carries them."""
     out = {}
+    if "standingProof" in record:
+        out["standingProof"] = record["standingProof"]
     supersedes = record.get("supersedes")
     if supersedes is not None:
         # S45: what the record states it supersedes.
@@ -1169,6 +1175,14 @@ def verify_record_jwt(presentation, keys, full, handlers):
            and (typ == RECORD_TYP or (typ == VC_RECORD_TYP and isinstance(payload, dict) and payload.get("schema") == RECORD_13)), "UNSUPPORTED_SD_JWT_TYPE")
     demand(payload.get("_sd_alg") == "sha-256", "UNSUPPORTED_SD_ALGORITHM")
     value, disclosed, total, missing = resolve_disclosures(payload, disclosures)
+    if payload.get("schema") == RECORD_13:
+        scoped = any(h["kid"].startswith(_standing.RECORD_KEY_PREFIX) for h in headers)
+        if scoped and ("status" in payload or "supersedes" in payload):
+            demand("standingProof" in payload, "INVALID_SUPERSEDES")
+        if scoped or "standingProof" in payload or "standingProof" in value:
+            # The same facts must be visible before and after resolving any subset of disclosures.
+            demand("_sd" not in payload and all(same(value.get(k), payload.get(k)) for k in ("standingProof", "status", "supersedes")),
+                   "INVALID_SUPERSEDES")
     demand(not (full and missing), "INCOMPLETE_DISCLOSURE_SET")
     identity = value.get("identity") if isinstance(value.get("identity"), dict) else {}
     demand(value.get("iss") == identity.get("issuer"), "ISSUER_IDENTIFIER_MISMATCH")
@@ -2075,7 +2089,8 @@ def verify_artifact(artifact, trust, checked_at=None, expected_status=None, hand
     `handlers` names the critical extensions the caller supports (none by default).
     `anchor_trust` optionally replaces the bundled TSA roots and Bitcoin checkpoints with caller-held trust.
     `status_log` (the issuer's status log, or a list of mirror copies) or `status_list` (a Token Status List JWT) adds the
-    record's standing after issuance (`standing`); a superseded record keeps its verdict.
+    record's standing after issuance (`standing`). A superseded record keeps its verdict.
+    Supply `checked_at` for freshness checks. A partitioned record requires a matching signed checkpoint and clock.
     `referenced` (a list of referenced records: Packages or presentations) reports each typed reference of the record
     (`references`): verified, not supplied or mismatched. A reference never changes the verdict.
     """
@@ -2107,9 +2122,13 @@ def verify_artifact(artifact, trust, checked_at=None, expected_status=None, hand
     if sources and report.get("status") != "INVALID" and report.get("schema") == REPORT_13:
         facts = _standing_facts(artifact)
         if facts is not None:
+            digest, payload, scoped = facts
+            # Unknown modules or unsupported signatures may have bypassed shape and semantic validation.
+            if report.get("status") == "INDETERMINATE" and (scoped or "standingProof" in payload):
+                return report
             keys = KeyPolicy(trust)
-            member, reasons, undetermined = _standing.standing(facts[0], facts[1], sources, lambda token: verify_compact_jwt(token, keys),
-                                                             canonical_time, epoch_ms, b64url_decode, time_of_ms)
+            member, reasons, undetermined = _standing.standing(digest, payload, sources, lambda token: verify_compact_jwt(token, keys),
+                                                             canonical_time, epoch_ms, b64url_decode, time_of_ms, checked_at, scoped)
             report = dict(report, standing=member, reasons=report["reasons"] + [r for r in reasons if r not in report["reasons"]])
             if undetermined:
                 report["status"] = "INDETERMINATE"
@@ -2150,7 +2169,7 @@ def _artifact_references(artifact):
 
 
 def _standing_facts(artifact):
-    """(digest, payload) of the verified record in a Package or presentation, or None."""
+    """Digest, payload and key role of the verified record in a Package or presentation, or None."""
     try:
         if isinstance(artifact, (bytes, bytearray)):
             artifact = decode_utf8(bytes(artifact))

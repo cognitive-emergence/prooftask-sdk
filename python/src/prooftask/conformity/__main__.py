@@ -7,7 +7,8 @@ Use --sessions on a downloaded result record or full native Package for its priv
 Use --result-file to also verify public registration and optional private field openings. A separate --openings file overrides embedded openings.
 OPTIONS.json may supply independent "anchorTrust" for a Package, and the issuer's "statusLog" or a "statusList" (Token Status
 List JWT) to report whether the record is still current, and "referenced" (a list of referenced records: Packages or
-presentations) to report each typed reference of the record. A Status statement requires
+presentations) to report each typed reference of the record. Supply "checkedAt" to check freshness. Partitioned records
+require a matching signed checkpoint and "checkedAt" to establish current standing. A Status statement requires
 "checkedAt" (canonical UTC) and "expectedStatus" {issuer, resultId, headDigest}. This is the verifier command contract of conformance/conformity-1.
 --statement prints the evidence statement (printable HTML) of a result record in LOCALE (en, zh-CN, ja, ko, ar, es, pt-BR);
 it is the same text the browser and command-line verifiers produce. OPTIONS.json may give "checkedAt" (default now).

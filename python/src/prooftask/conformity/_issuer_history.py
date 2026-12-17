@@ -7,6 +7,7 @@ import re
 
 from . import _ed25519, _p256
 from ._json import canonical_bytes
+from ._standing import STATUS_KEY_PREFIX
 
 SCHEMA = "https://humanjudgment.org/ns/conformity-issuer-history/1.3"
 SIGNATURE_ALGORITHMS = ("EdDSA", "ES256", "ML-DSA-44", "ML-DSA-65")
@@ -59,6 +60,9 @@ def _replay(log, fail, canonical_time, b64url_decode):
                     and isinstance(key["id"], str) and _KEY_ID.match(key["id"]) and key["id"] not in keys and key["alg"] in SIGNATURE_ALGORITHMS
                     and isinstance(key["publicKeyPem"], str) and _spki(key["publicKeyPem"])
                     and isinstance(key["validFrom"], str) and _TIME.match(key["validFrom"]) and canonical_time(key["validFrom"])):
+                fail("ISSUER_HISTORY_INVALID")
+            # A checkpoint signer cannot anchor issuer history or authorize a record-key rotation.
+            if key["id"].startswith(STATUS_KEY_PREFIX):
                 fail("ISSUER_HISTORY_INVALID")
             subject, added = key["id"], key
         elif entry.get("op") in ("RETIRE_KEY", "REVOKE_KEY"):

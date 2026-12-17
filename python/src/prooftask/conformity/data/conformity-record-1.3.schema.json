@@ -1729,6 +1729,85 @@
         }
       }
     },
+    "standingProof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "partition",
+        "predecessorCount",
+        "predecessorRoot",
+        "predecessorManifest"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "partition": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999999
+        },
+        "predecessorCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1024
+        },
+        "predecessorRoot": {
+          "type": "string",
+          "minLength": 71,
+          "maxLength": 71,
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "predecessorManifest": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "digest",
+              "reason"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z][a-z0-9+.-]*:"
+              },
+              "digest": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "alg",
+                  "value"
+                ],
+                "properties": {
+                  "alg": {
+                    "const": "sha-256"
+                  },
+                  "value": {
+                    "type": "string",
+                    "minLength": 64,
+                    "maxLength": 64,
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                }
+              },
+              "reason": {
+                "enum": [
+                  "LATER_DECISION",
+                  "ISSUER_CORRECTION",
+                  "AGREEMENT_REVISED",
+                  "WITHDRAWN_CONFIRMATION"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "supersedes": {
       "type": "array",
       "minItems": 1,

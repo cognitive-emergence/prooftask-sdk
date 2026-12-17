@@ -3,7 +3,9 @@
   "operator": "ProofTask",
   "channels": [
     "https://github.com/cognitive-emergence/prooftask-sdk/blob/main/verifiers/operator-issuers.json",
-    "https://prooftask.com/.well-known/prooftask-trust-bundle.json"
+    "https://prooftask.com/.well-known/prooftask-trust-bundle.json",
+    "https://issuer.prooftask.com/.well-known/prooftask-trust-bundle.json",
+    "https://issuer.prooftask.com/.well-known/prooftask-status-keys.json"
   ],
   "keys": [
     {
@@ -18,6 +20,18 @@
       "fingerprintSha256": "1aaa7fbc51ed7f37c042a9376dad211e6f8434f7daca8ca07c962a6dfa604864",
       "status": "ACTIVE",
       "validFrom": "2026-11-22T10:30:00.000Z"
+    },
+    {
+      "issuer": "https://issuer.prooftask.com",
+      "keyId": "record-launch-e367233a8ea8064e",
+      "fingerprintSha256": "e367233a8ea8064e8d1e6a39bfab5e92987354039242c5a4e2156a849b4bedfb",
+      "status": "ACTIVE"
+    },
+    {
+      "issuer": "https://issuer.prooftask.com",
+      "keyId": "status-launch-562bed59788977d9",
+      "fingerprintSha256": "562bed59788977d9f5a9cacf20d1688395f1b2d415ada5186d6fef8abb51fa8c",
+      "status": "ACTIVE"
     }
   ]
 }
