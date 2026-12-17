@@ -4322,6 +4322,7 @@ class _RecordIssuanceRequired(TypedDict):
 class RecordIssuance(_RecordIssuanceRequired, total=False):
     confirmationId: "Union[str, None]"
     creditRequired: "CreditRequired"
+    creditStep: "Literal[\"SET_UP_FREE_CREDITS\", \"REVIEW_CREDIT\", \"CONTACT_PAYER\"]"
     outcome: "Union[Literal[\"ACCEPTED\", \"REJECTED\", \"TERMINATED\"], None]"
     terminationBasis: "Literal[\"MUTUAL\", \"UNANSWERED\"]"
 

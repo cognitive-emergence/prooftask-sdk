@@ -3315,6 +3315,7 @@ export type RecordIssuance = {
   continuation: "NONE" | "WAITING_COVERAGE" | "ISSUED" | "NEEDS_REVIEW";
   coverageReady: boolean;
   creditRequired?: CreditRequired;
+  creditStep?: "SET_UP_FREE_CREDITS" | "REVIEW_CREDIT" | "CONTACT_PAYER";
   humanUrl: string;
   maxCredits: 1;
   outcome?: ("ACCEPTED" | "REJECTED" | "TERMINATED" | null);
