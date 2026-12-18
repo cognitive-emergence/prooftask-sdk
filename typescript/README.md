@@ -114,12 +114,40 @@ On a development machine without a public HTTPS endpoint, create the subscriptio
 `target`, then read and acknowledge its events:
 
 ```ts
+import { pullWebhookEvents } from '@prooftask/sdk';
+
 const { handled, rejected } = await pullWebhookEvents(client, { subscriptionId, secret,
   handle: hook => { console.log(hook.eventId, hook.event.type); } }); // deduplicate by eventId
 ```
 
 Each pending row carries the body, `timestamp` and `signature` a push would carry; `constructPulledWebhookEvent({ secret, item })`
 verifies one row exactly as a pushed request. Rows that fail verification are not acknowledged and stay pending.
+
+Resolve the handler only after saving the event durably. If processing throws, earlier successful deliveries on
+that page are still acknowledged. A lost acknowledgment can cause redelivery. Use the event ID for deduplication.
+
+### Reconcile corrected records
+
+Include `record.corrected` in the events you subscribe to. Existing subscriptions keep their selections.
+The event links `correction.previousDigest` to `correction.digest`. A later correction or withdrawal can
+supersede that event. At startup, or if events arrive out of order or with gaps, request a snapshot.
+Supply an HTTPS target even for pull subscriptions. Preview sends no notification.
+
+```ts
+const preview = await client.previewProjectWebhook({ body: {
+  projectId: project.taskId, eventType: 'record.corrected', target: 'https://example.com/hooks/prooftask'
+} });
+const version = preview.recordVersion;
+if (!version?.current || version.current.contested) {
+  throw new Error('Pause synchronization and review the project');
+}
+const record = await client.getRecord({ id: project.taskId });
+```
+
+The preview body describes a past event and can be null. Verify the downloaded record, its current status
+and its match to `version.current.digest` before saving the digest and `version.asOfSequence` together.
+Keep the newer cursor on a late response. Pause on unavailable status or verification errors.
+If the download and preview disagree, request a fresh snapshot.
 
 ## Offline record verification
 
@@ -144,6 +172,7 @@ Report problems through [ProofTask support](https://prooftask.com/support).
 
 ## Changelog
 
+- **0.1.5** Pull pending webhook events with `pullWebhookEvents` and validate retrieved events with `constructPulledWebhookEvent`. Subscribe to `record.corrected` and reconcile replacements through `previewProjectWebhook` and `recordVersion`. Includes the current generated types and offline verifier.
 - **0.1.4** Offline verification reports the public rules fixed by each agreement and the identity evidence recorded for each action. A selective presentation identifies the original events it withholds.
 - **0.1.3** The bundled offline verifier checks signed session observations and public registration attached to downloaded result records. Use `previewProjectWebhook` to see what an authorized project callback would disclose.
 - **0.1.2**: agreement creation supports the optional `bitcoinTimeProof` field (default `false`). The offline verifier checks RFC 3161 evidence for individual agreement events and issued records.
