@@ -2588,6 +2588,12 @@ export type ProjectEvent = {
     id: string;
     outcomes: Array<"PASS" | "FAIL" | "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN" | "EXECUTION_FAILED">;
   };
+  correction?: {
+    digest: string;
+    previousDigest: string;
+    previousRecordId: string;
+    recordId: string;
+  };
   evidence?: {
     change: "TIME_STAMP_COLLECTED" | "TIME_STAMP_RENEWED" | "BITCOIN_ATTESTED" | "BITCOIN_HEADERS_LINKED";
     recordDigest: string;
@@ -2619,7 +2625,7 @@ export type ProjectEvent = {
   sequence: number;
   state: ProjectState;
   submissionId: (string | null);
-  type: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed";
+  type: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed" | "record.corrected";
 };
 
 export type ProjectExperience = {
@@ -5391,7 +5397,7 @@ export type WebhookCreate = ({
   confirmed: true;
   coversFutureProjects?: true;
   delivery?: "PUSH" | "PULL";
-  eventTypes: Array<"agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed">;
+  eventTypes: Array<"agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed" | "record.corrected">;
   expiresAt: string;
   projectIds?: Array<string>;
   requestId: string;
@@ -5445,8 +5451,16 @@ export type WebhookPendingEvents = {
 
 export type WebhookPreview = {
   body: (WebhookPreviewEnvelope | null);
-  eventType: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed";
+  eventType: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed" | "record.corrected";
   projectId: string;
+  recordVersion?: {
+    asOfSequence: number;
+    current: ({
+      contested: boolean;
+      digest: string;
+      recordId: string;
+    } | null);
+  };
   target: string;
 };
 
@@ -5464,6 +5478,12 @@ export type WebhookPreviewEnvelope = {
     digest: string;
     id: string;
     outcomes: Array<"PASS" | "FAIL" | "INSUFFICIENT_EVIDENCE" | "PENDING_HUMAN" | "EXECUTION_FAILED">;
+  };
+  correction?: {
+    digest: string;
+    previousDigest: string;
+    previousRecordId: string;
+    recordId: string;
   };
   currentNextAction: NextAction;
   currentPartyLevels?: {
@@ -5504,11 +5524,11 @@ export type WebhookPreviewEnvelope = {
   sequence: number;
   state: ProjectState;
   submissionId: (string | null);
-  type: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed";
+  type: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed" | "record.corrected";
 };
 
 export type WebhookPreviewRequest = {
-  eventType: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed";
+  eventType: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed" | "record.corrected";
   projectId: string;
   target: string;
 };
@@ -5541,7 +5561,7 @@ export type WebhookSubscription = {
   coversFutureProjects?: true;
   createdAt: string;
   delivery?: "PUSH" | "PULL";
-  eventTypes: Array<"agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed">;
+  eventTypes: Array<"agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed" | "record.corrected">;
   expiresAt: string;
   expiresSoon?: true;
   financeReference?: FinanceReference;

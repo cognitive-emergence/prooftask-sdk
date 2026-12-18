@@ -3335,11 +3335,12 @@ class _ProjectEventRequired(TypedDict):
     sequence: "int"
     state: "ProjectState"
     submissionId: "Union[str, None]"
-    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\"]"
+    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\"]"
 
 class ProjectEvent(_ProjectEventRequired, total=False):
     automation: "ProjectEventAutomation"
     check: "ProjectEventCheck"
+    correction: "ProjectEventCorrection"
     evidence: "ProjectEventEvidence"
     obligation: "Union[str, None]"
     record: "ProjectEventRecord"
@@ -3358,6 +3359,13 @@ class ProjectEventCheck(TypedDict):
     digest: "str"
     id: "str"
     outcomes: "List[Literal[\"PASS\", \"FAIL\", \"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\", \"EXECUTION_FAILED\"]]"
+
+
+class ProjectEventCorrection(TypedDict):
+    digest: "str"
+    previousDigest: "str"
+    previousRecordId: "str"
+    recordId: "str"
 
 
 class ProjectEventEvidence(TypedDict):
@@ -7137,7 +7145,7 @@ WebhookCreate = "WebhookCreate2"
 
 class _WebhookCreate2Required(TypedDict):
     confirmed: "Literal[True]"
-    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\"]]"
+    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\"]]"
     expiresAt: "str"
     requestId: "str"
 
@@ -7202,11 +7210,25 @@ class WebhookPendingEvents(TypedDict):
     rows: "List[WebhookPendingEvent]"
 
 
-class WebhookPreview(TypedDict):
+class _WebhookPreviewRequired(TypedDict):
     body: "Union[WebhookPreviewEnvelope, None]"
-    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\"]"
+    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\"]"
     projectId: "str"
     target: "str"
+
+class WebhookPreview(_WebhookPreviewRequired, total=False):
+    recordVersion: "WebhookPreviewRecordVersion"
+
+
+class WebhookPreviewRecordVersion(TypedDict):
+    asOfSequence: "int"
+    current: "Union[WebhookPreviewRecordVersionCurrentOption1, None]"
+
+
+class WebhookPreviewRecordVersionCurrentOption1(TypedDict):
+    contested: "bool"
+    digest: "str"
+    recordId: "str"
 
 
 class _WebhookPreviewEnvelopeRequired(TypedDict):
@@ -7222,11 +7244,12 @@ class _WebhookPreviewEnvelopeRequired(TypedDict):
     sequence: "int"
     state: "ProjectState"
     submissionId: "Union[str, None]"
-    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\"]"
+    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\"]"
 
 class WebhookPreviewEnvelope(_WebhookPreviewEnvelopeRequired, total=False):
     automation: "WebhookPreviewEnvelopeAutomation"
     check: "WebhookPreviewEnvelopeCheck"
+    correction: "WebhookPreviewEnvelopeCorrection"
     currentPartyLevels: "WebhookPreviewEnvelopeCurrentPartyLevels"
     evidence: "WebhookPreviewEnvelopeEvidence"
     financeReference: "PartyFinanceReference"
@@ -7249,6 +7272,13 @@ class WebhookPreviewEnvelopeCheck(TypedDict):
     digest: "str"
     id: "str"
     outcomes: "List[Literal[\"PASS\", \"FAIL\", \"INSUFFICIENT_EVIDENCE\", \"PENDING_HUMAN\", \"EXECUTION_FAILED\"]]"
+
+
+class WebhookPreviewEnvelopeCorrection(TypedDict):
+    digest: "str"
+    previousDigest: "str"
+    previousRecordId: "str"
+    recordId: "str"
 
 
 class WebhookPreviewEnvelopeCurrentPartyLevels(TypedDict):
@@ -7285,7 +7315,7 @@ class WebhookPreviewEnvelopeResult(_WebhookPreviewEnvelopeResultRequired, total=
 
 
 class WebhookPreviewRequest(TypedDict):
-    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\"]"
+    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\"]"
     projectId: "str"
     target: "str"
 
@@ -7318,7 +7348,7 @@ class WebhookResult(_WebhookResultRequired, total=False):
 
 class _WebhookSubscriptionRequired(TypedDict):
     createdAt: "str"
-    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\"]]"
+    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\"]]"
     expiresAt: "str"
     id: "str"
     projectIds: "List[str]"
