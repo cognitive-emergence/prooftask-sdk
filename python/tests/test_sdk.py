@@ -82,6 +82,27 @@ class WebhookTests(unittest.TestCase):
 
 
 class ClientTests(unittest.TestCase):
+    def test_issuer_discovery_is_json_only_and_never_moves_the_agent(self):
+        paths = {"did": "/.well-known/did.json", "issuerDiscovery": "/.well-known/conformity-issuer.json"}
+        urls = {key: "https://issuer.prooftask.com" + path for key, path in paths.items()}
+        targets = {key + "Url": url for key, url in urls.items()}
+        with mock.patch.object(ProofTaskClient, "get_agent_capabilities") as get:
+            client = ProofTaskClient()
+            sandbox = ProofTaskClient(origin="https://sandbox.prooftask.com")
+            get.return_value = {"conformity": paths, "connection": {}}
+            self.assertEqual(sandbox.issuer_urls()["did"], sandbox.origin + paths["did"])
+            self.assertEqual(client.issuer_urls()["did"], client.origin + paths["did"])
+            get.return_value["connection"] = targets
+            self.assertEqual(client.issuer_urls(), urls)
+            self.assertEqual(client.origin, "https://prooftask.com")
+            with self.assertRaises(ValueError):
+                sandbox.issuer_urls()
+            for bad in ({"didUrl": targets["didUrl"]}, dict(targets, didUrl="https://example.org"),
+                        dict(targets, issuerDiscoveryUrl=urls["issuerDiscovery"] + "?token=test")):
+                get.return_value["connection"] = bad
+                with self.assertRaises(ValueError):
+                    client.issuer_urls()
+
     def test_request_ids_and_pagination(self):
         saved = with_request_id({"target": "x"})
         self.assertIs(with_request_id(saved), saved)

@@ -142,7 +142,16 @@ a read-only copy synced from ProofTask's main repository. `src/prooftask/_genera
 API contract; never edit them. `python3 -I tests/test_sdk.py` and `python3 -I tests/test_conformity.py` run the unit
 tests. Report problems through [ProofTask support](https://prooftask.com/support).
 
+## Issuer discovery
+
+Call `ProofTaskClient().issuer_urls()` for the public `did` and `issuerDiscovery` URLs of the current service.
+Read those documents without credentials. The API client keeps using its original business origin. Discovery does
+not establish trust or replace the signed issuer on a historical record. Invalid or incomplete overrides raise
+`ValueError`. The method makes a public capabilities request and never follows a link to another server.
+
 ## Changelog
+
+- **0.1.5** Discover independent issuer URLs, pull signed project events and reconcile corrections. Includes offline verification support for independent issuer status evidence.
 
 - **0.1.4** Offline verification reports the public rules fixed by each agreement and the identity evidence recorded for each action. A selective presentation identifies the original events it withholds.
 - **0.1.3** Use `--result-file` to verify the public registration attached to a downloaded result record and inspect its signed session observations. Use `preview_project_webhook` to see what an authorized project callback would disclose.

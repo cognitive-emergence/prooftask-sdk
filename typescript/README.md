@@ -172,6 +172,7 @@ Report problems through [ProofTask support](https://prooftask.com/support).
 
 ## Changelog
 
+- **0.1.6** Call `await client.issuerUrls()` to resolve public `did` and `issuerDiscovery` URLs from capabilities. Fetch those without credentials. Partial or unexpected overrides fail closed. Discovery leaves the API origin unchanged and does not establish trust or change the issuer of a historical record.
 - **0.1.5** Pull pending webhook events with `pullWebhookEvents` and validate retrieved events with `constructPulledWebhookEvent`. Subscribe to `record.corrected` and reconcile replacements through `previewProjectWebhook` and `recordVersion`. Includes the current generated types and offline verifier.
 - **0.1.4** Offline verification reports the public rules fixed by each agreement and the identity evidence recorded for each action. A selective presentation identifies the original events it withholds.
 - **0.1.3** The bundled offline verifier checks signed session observations and public registration attached to downloaded result records. Use `previewProjectWebhook` to see what an authorized project callback would disclose.

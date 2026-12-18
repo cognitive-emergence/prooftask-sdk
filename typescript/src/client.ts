@@ -5,7 +5,7 @@ import { apiError, ProofTaskTransportError, type ApiErrorBody } from './errors.t
 import { requestIdOf } from './request-id.ts';
 import { paginate } from './pagination.ts';
 
-export const SDK_VERSION = '0.1.5';
+export const SDK_VERSION = '0.1.6';
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
 export interface ClientOptions {
@@ -51,6 +51,24 @@ export class ProofTaskClient extends GeneratedOperations {
     this.#maxRetries = options.maxRetries ?? 2;
     this.#fetch = options.fetch ?? globalThis.fetch;
     this.#userAgent = `prooftask-sdk-typescript/${SDK_VERSION}${options.userAgent ? ' ' + options.userAgent : ''}`;
+  }
+
+  /** Public metadata only. Never move the authenticated API base or replace the issuer of a historical record. */
+  async issuerUrls(options?: RequestOptions): Promise<{ did: string; issuerDiscovery: string }> {
+    const { conformity, connection, environment } = await this.getAgentCapabilities({}, options);
+    if (!connection || typeof connection !== 'object' || Array.isArray(connection)
+      || conformity?.did !== '/.well-known/did.json' || conformity.issuerDiscovery !== '/.well-known/conformity-issuer.json') {
+      throw new Error('INVALID_ISSUER_DISCOVERY');
+    }
+    let issuer = this.origin;
+    if ('didUrl' in connection || 'issuerDiscoveryUrl' in connection) {
+      issuer = 'https://issuer.prooftask.com';
+      if (this.origin !== 'https://prooftask.com' || environment !== undefined
+        || connection.didUrl !== issuer + conformity.did || connection.issuerDiscoveryUrl !== issuer + conformity.issuerDiscovery) {
+        throw new Error('INVALID_ISSUER_DISCOVERY');
+      }
+    }
+    return { did: issuer + conformity.did, issuerDiscovery: issuer + conformity.issuerDiscovery };
   }
 
   /** The Agent API base URL, for example https://prooftask.com/api/agents/v1. */

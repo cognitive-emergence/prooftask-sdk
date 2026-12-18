@@ -12,7 +12,7 @@ from typing import Any, Callable, Dict, Iterator, Optional
 from ._generated_operations import API_BASE_PATH, OPERATIONS, GeneratedOperations
 from .errors import ProofTaskTransportError, api_error
 
-SDK_VERSION = "0.1.4"
+SDK_VERSION = "0.1.5"
 _LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 _UUID_V4 = re.compile(r"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$")
 
@@ -99,6 +99,24 @@ class ProofTaskClient(GeneratedOperations):
         self._max_retries = max_retries
         self._user_agent = "prooftask-sdk-python/%s%s" % (SDK_VERSION, " " + user_agent if user_agent else "")
         self._opener = urllib.request.build_opener(_NoRedirect)
+
+    def issuer_urls(self) -> Dict[str, str]:
+        """Discover public verification URLs without moving API calls or credentials."""
+        capabilities = self.get_agent_capabilities()
+        connection = capabilities.get("connection")
+        conformity = capabilities.get("conformity")
+        paths = {"did": "/.well-known/did.json", "issuerDiscovery": "/.well-known/conformity-issuer.json"}
+        if (not isinstance(connection, dict) or not isinstance(conformity, dict)
+                or any(conformity.get(key) != path for key, path in paths.items())):
+            raise ValueError("INVALID_ISSUER_DISCOVERY")
+        if any(key + "Url" in connection for key in paths):
+            issuer = "https://issuer.prooftask.com"
+            if (self.origin != "https://prooftask.com" or "environment" in capabilities
+                    or any(connection.get(key + "Url") != issuer + path for key, path in paths.items())):
+                raise ValueError("INVALID_ISSUER_DISCOVERY")
+        else:
+            issuer = self.origin
+        return {key: issuer + path for key, path in paths.items()}
 
     @property
     def api_base_url(self) -> str:
