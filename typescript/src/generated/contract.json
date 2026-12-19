@@ -1,5 +1,5 @@
 {
- "apiVersion": "0.4.0",
- "contractSha256": "9178c18ddae84167a632f1e3b7f2e5d30b9cf2d03c51a25d9aafe3f3ea6540e0",
- "operations": 77
+ "apiVersion": "0.5.0",
+ "contractSha256": "8c9b91dd9f8123243d567132ab8f83f678299d6fc35ab88722ccff07f63a1dad",
+ "operations": 78
 }

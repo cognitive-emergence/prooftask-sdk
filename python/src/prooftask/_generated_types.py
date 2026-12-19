@@ -2,7 +2,7 @@
 # flake8: noqa
 from typing import Any, Dict, List, Literal, NoReturn, TypedDict, Union
 
-API_VERSION = "0.4.0"
+API_VERSION = "0.5.0"
 
 
 class _AgentBillingRequired(TypedDict):
@@ -2805,8 +2805,16 @@ class Grant(_GrantRequired, total=False):
     lastUsedAt: "str"
     linkedProjectIds: "List[str]"
     proposalIds: "List[str]"
+    readScope: "GrantReadScope"
     subjectRequirements: "GrantSubjectRequirements"
     workspaceSigningPolicy: "Union[GrantWorkspaceSigningPolicyOption1, None]"
+
+
+class _GrantReadScopeRequired(TypedDict):
+    kind: "Literal[\"WORKFLOW\", \"RECORDS\", \"DECISION\"]"
+
+class GrantReadScope(_GrantReadScopeRequired, total=False):
+    reviewId: "str"
 
 
 class _GrantSubjectRequirementsRequired(TypedDict):
@@ -3243,6 +3251,7 @@ class OrganizerSubscription(TypedDict):
     createdAt: "str"
     id: "str"
     secret: "str"
+    state: "Literal[\"PENDING_APPROVAL\"]"
     target: "str"
 
 
@@ -3254,6 +3263,7 @@ class OrganizerSubscriptionListSubscriptionsItem(TypedDict):
     createdAt: "str"
     deliveries: "List[OrganizerSubscriptionListSubscriptionsItemDeliveriesItem]"
     id: "str"
+    state: "Literal[\"PENDING_APPROVAL\", \"ACTIVE\", \"REVIEW_REQUIRED\"]"
     target: "str"
 
 
@@ -3261,7 +3271,7 @@ class OrganizerSubscriptionListSubscriptionsItemDeliveriesItem(TypedDict):
     attempts: "int"
     eventId: "str"
     id: "str"
-    state: "Literal[\"PENDING\", \"DELIVERED\", \"FAILED\"]"
+    state: "Literal[\"PENDING\", \"DELIVERED\", \"FAILED\", \"CANCELLED\"]"
 
 
 class OrganizerSubscriptionRequest(TypedDict):
@@ -4616,6 +4626,21 @@ class ReviewCommand(TypedDict):
 
 class RotateSecretRequest(TypedDict, total=False):
     graceDays: "int"
+
+
+class _ScopedDecisionRequired(TypedDict):
+    action: "Literal[\"ACCEPT\", \"REJECT\", \"REQUEST_CHANGES\", \"REQUEST_EVIDENCE\"]"
+    agreementDigest: "str"
+    agreementVersion: "int"
+    headEventHash: "str"
+    historicalOnly: "Literal[True]"
+    occurredAt: "str"
+    projectId: "str"
+    reviewId: "str"
+    submissionId: "str"
+
+class ScopedDecision(_ScopedDecisionRequired, total=False):
+    obligation: "str"
 
 
 class SealedEnvelope(TypedDict):
