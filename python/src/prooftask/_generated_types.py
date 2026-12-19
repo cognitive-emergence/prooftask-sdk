@@ -971,14 +971,20 @@ class CreateDraftLegalContextTransactionContext(_CreateDraftLegalContextTransact
     disputeResolution: "CreateDraftLegalContextTransactionContextDisputeResolution"
 
 
-class CreateDraftSubjectRequirementsBuyer(TypedDict):
+class _CreateDraftSubjectRequirementsBuyerRequired(TypedDict):
     checks: "List[Literal[\"REGISTRATION\", \"PERSON_IDENTITY\", \"DOMAIN_CONTROL\", \"REPRESENTATION\"]]"
     humanRequired: "bool"
 
+class CreateDraftSubjectRequirementsBuyer(_CreateDraftSubjectRequirementsBuyerRequired, total=False):
+    evidencePolicy: "CreateDraftSubjectRequirementsBuyerEvidencePolicy"
 
-class CreateDraftSubjectRequirementsProvider(TypedDict):
+
+class _CreateDraftSubjectRequirementsProviderRequired(TypedDict):
     checks: "List[Literal[\"REGISTRATION\", \"PERSON_IDENTITY\", \"DOMAIN_CONTROL\", \"REPRESENTATION\"]]"
     humanRequired: "bool"
+
+class CreateDraftSubjectRequirementsProvider(_CreateDraftSubjectRequirementsProviderRequired, total=False):
+    evidencePolicy: "CreateDraftSubjectRequirementsProviderEvidencePolicy"
 
 
 class _CreateDraftTemplateBindingTemplateRequired(TypedDict):
@@ -1117,6 +1123,20 @@ class _CreateDraftLegalContextTransactionContextGoverningLawRequired(TypedDict):
 
 class CreateDraftLegalContextTransactionContextGoverningLaw(_CreateDraftLegalContextTransactionContextGoverningLawRequired, total=False):
     detail: "str"
+
+
+class CreateDraftSubjectRequirementsBuyerEvidencePolicy(TypedDict, total=False):
+    personIdentity: "Literal[\"WORKSPACE\", \"PLATFORM\", \"WALLET\", \"SIGNING_PROVIDER\", \"MANUAL_REVIEW\"]"
+    registration: "Literal[\"INDEPENDENT\", \"ACTIVE_MATCH\"]"
+    representation: "Literal[\"INDEPENDENT\"]"
+    verifyRejection: "Literal[True]"
+
+
+class CreateDraftSubjectRequirementsProviderEvidencePolicy(TypedDict, total=False):
+    personIdentity: "Literal[\"WORKSPACE\", \"PLATFORM\", \"WALLET\", \"SIGNING_PROVIDER\", \"MANUAL_REVIEW\"]"
+    registration: "Literal[\"INDEPENDENT\", \"ACTIVE_MATCH\"]"
+    representation: "Literal[\"INDEPENDENT\"]"
+    verifyRejection: "Literal[True]"
 
 
 class _CreateDraftTemplateBindingTemplateCriteriaItemRequired(TypedDict):
@@ -2690,6 +2710,13 @@ class Error(_ErrorRequired, total=False):
     whoCanPay: "Literal[\"WORKSPACE_OWNER_OR_BILLING_MANAGER\"]"
 
 
+class EvidencePolicy(TypedDict, total=False):
+    personIdentity: "Literal[\"WORKSPACE\", \"PLATFORM\", \"WALLET\", \"SIGNING_PROVIDER\", \"MANUAL_REVIEW\"]"
+    registration: "Literal[\"INDEPENDENT\", \"ACTIVE_MATCH\"]"
+    representation: "Literal[\"INDEPENDENT\"]"
+    verifyRejection: "Literal[True]"
+
+
 class ExplicitJobSubmit(TypedDict):
     confirmed: "Literal[True]"
 
@@ -3224,9 +3251,12 @@ class PartyIdentitySummaryLevelsItemEvidenceItem(TypedDict):
     validUntil: "Union[str, None]"
 
 
-class PartyRequirements(TypedDict):
+class _PartyRequirementsRequired(TypedDict):
     checks: "List[Literal[\"REGISTRATION\", \"PERSON_IDENTITY\", \"DOMAIN_CONTROL\", \"REPRESENTATION\"]]"
     humanRequired: "bool"
+
+class PartyRequirements(_PartyRequirementsRequired, total=False):
+    evidencePolicy: "EvidencePolicy"
 
 
 class _PartySigningRequired(TypedDict):

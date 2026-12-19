@@ -835,10 +835,22 @@ export type CreateDraft = {
   subjectRequirements?: {
     buyer: {
       checks: Array<"REGISTRATION" | "PERSON_IDENTITY" | "DOMAIN_CONTROL" | "REPRESENTATION">;
+      evidencePolicy?: {
+        personIdentity?: "WORKSPACE" | "PLATFORM" | "WALLET" | "SIGNING_PROVIDER" | "MANUAL_REVIEW";
+        registration?: "INDEPENDENT" | "ACTIVE_MATCH";
+        representation?: "INDEPENDENT";
+        verifyRejection?: true;
+      };
       humanRequired: boolean;
     };
     provider: {
       checks: Array<"REGISTRATION" | "PERSON_IDENTITY" | "DOMAIN_CONTROL" | "REPRESENTATION">;
+      evidencePolicy?: {
+        personIdentity?: "WORKSPACE" | "PLATFORM" | "WALLET" | "SIGNING_PROVIDER" | "MANUAL_REVIEW";
+        registration?: "INDEPENDENT" | "ACTIVE_MATCH";
+        representation?: "INDEPENDENT";
+        verifyRejection?: true;
+      };
       humanRequired: boolean;
     };
     schema: "prooftask.subject-requirements/v1";
@@ -2057,6 +2069,13 @@ export type Error = {
   whoCanPay?: "WORKSPACE_OWNER_OR_BILLING_MANAGER";
 };
 
+export type EvidencePolicy = {
+  personIdentity?: "WORKSPACE" | "PLATFORM" | "WALLET" | "SIGNING_PROVIDER" | "MANUAL_REVIEW";
+  registration?: "INDEPENDENT" | "ACTIVE_MATCH";
+  representation?: "INDEPENDENT";
+  verifyRejection?: true;
+};
+
 export type ExplicitJobSubmit = {
   confirmed: true;
 };
@@ -2484,6 +2503,7 @@ export type PartyIdentitySummary = {
 
 export type PartyRequirements = {
   checks: Array<"REGISTRATION" | "PERSON_IDENTITY" | "DOMAIN_CONTROL" | "REPRESENTATION">;
+  evidencePolicy?: EvidencePolicy;
   humanRequired: boolean;
 };
 
