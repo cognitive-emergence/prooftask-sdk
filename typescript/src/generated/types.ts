@@ -839,6 +839,13 @@ export type CreateDraft = {
         personIdentity?: "WORKSPACE" | "PLATFORM" | "WALLET" | "SIGNING_PROVIDER" | "MANUAL_REVIEW";
         registration?: "INDEPENDENT" | "ACTIVE_MATCH";
         representation?: "INDEPENDENT";
+        sources?: Array<{
+          anyOf: Array<string>;
+          check: "REGISTRATION" | "PERSON_IDENTITY" | "REPRESENTATION";
+          jurisdiction?: string;
+          matchName?: true;
+          maxAgeSeconds: number;
+        }>;
         verifyRejection?: true;
       };
       humanRequired: boolean;
@@ -849,6 +856,13 @@ export type CreateDraft = {
         personIdentity?: "WORKSPACE" | "PLATFORM" | "WALLET" | "SIGNING_PROVIDER" | "MANUAL_REVIEW";
         registration?: "INDEPENDENT" | "ACTIVE_MATCH";
         representation?: "INDEPENDENT";
+        sources?: Array<{
+          anyOf: Array<string>;
+          check: "REGISTRATION" | "PERSON_IDENTITY" | "REPRESENTATION";
+          jurisdiction?: string;
+          matchName?: true;
+          maxAgeSeconds: number;
+        }>;
         verifyRejection?: true;
       };
       humanRequired: boolean;
@@ -2073,7 +2087,23 @@ export type EvidencePolicy = {
   personIdentity?: "WORKSPACE" | "PLATFORM" | "WALLET" | "SIGNING_PROVIDER" | "MANUAL_REVIEW";
   registration?: "INDEPENDENT" | "ACTIVE_MATCH";
   representation?: "INDEPENDENT";
+  sources?: Array<{
+    anyOf: Array<string>;
+    check: "REGISTRATION" | "PERSON_IDENTITY" | "REPRESENTATION";
+    jurisdiction?: string;
+    matchName?: true;
+    maxAgeSeconds: number;
+  }>;
   verifyRejection?: true;
+};
+
+export type EvidenceSourceOption = {
+  check: "REGISTRATION" | "PERSON_IDENTITY" | "REPRESENTATION";
+  jurisdictions: Array<string>;
+  kind: "INDEPENDENT" | "ENTERPRISE" | "PARTNER" | "REGISTER" | "WALLET";
+  matchName: boolean;
+  name: string;
+  source: string;
 };
 
 export type ExplicitJobSubmit = {
@@ -2121,6 +2151,7 @@ export type Grant = {
   subjectRequirements?: {
     requirements: SubjectRequirements;
     revision: number;
+    sources?: Array<EvidenceSourceOption>;
     unavailableChecks?: Array<"REGISTRATION" | "PERSON_IDENTITY" | "DOMAIN_CONTROL" | "REPRESENTATION">;
   };
   tenantId: string;

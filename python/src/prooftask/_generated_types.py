@@ -1129,6 +1129,7 @@ class CreateDraftSubjectRequirementsBuyerEvidencePolicy(TypedDict, total=False):
     personIdentity: "Literal[\"WORKSPACE\", \"PLATFORM\", \"WALLET\", \"SIGNING_PROVIDER\", \"MANUAL_REVIEW\"]"
     registration: "Literal[\"INDEPENDENT\", \"ACTIVE_MATCH\"]"
     representation: "Literal[\"INDEPENDENT\"]"
+    sources: "List[CreateDraftSubjectRequirementsBuyerEvidencePolicySourcesItem]"
     verifyRejection: "Literal[True]"
 
 
@@ -1136,6 +1137,7 @@ class CreateDraftSubjectRequirementsProviderEvidencePolicy(TypedDict, total=Fals
     personIdentity: "Literal[\"WORKSPACE\", \"PLATFORM\", \"WALLET\", \"SIGNING_PROVIDER\", \"MANUAL_REVIEW\"]"
     registration: "Literal[\"INDEPENDENT\", \"ACTIVE_MATCH\"]"
     representation: "Literal[\"INDEPENDENT\"]"
+    sources: "List[CreateDraftSubjectRequirementsProviderEvidencePolicySourcesItem]"
     verifyRejection: "Literal[True]"
 
 
@@ -1187,6 +1189,26 @@ class _CreateDraftTemplateBindingTranslationReferenceSlotsItemRequired(TypedDict
 class CreateDraftTemplateBindingTranslationReferenceSlotsItem(_CreateDraftTemplateBindingTranslationReferenceSlotsItemRequired, total=False):
     purpose: "str"
     versionHint: "str"
+
+
+class _CreateDraftSubjectRequirementsBuyerEvidencePolicySourcesItemRequired(TypedDict):
+    anyOf: "List[str]"
+    check: "Literal[\"REGISTRATION\", \"PERSON_IDENTITY\", \"REPRESENTATION\"]"
+    maxAgeSeconds: "int"
+
+class CreateDraftSubjectRequirementsBuyerEvidencePolicySourcesItem(_CreateDraftSubjectRequirementsBuyerEvidencePolicySourcesItemRequired, total=False):
+    jurisdiction: "str"
+    matchName: "Literal[True]"
+
+
+class _CreateDraftSubjectRequirementsProviderEvidencePolicySourcesItemRequired(TypedDict):
+    anyOf: "List[str]"
+    check: "Literal[\"REGISTRATION\", \"PERSON_IDENTITY\", \"REPRESENTATION\"]"
+    maxAgeSeconds: "int"
+
+class CreateDraftSubjectRequirementsProviderEvidencePolicySourcesItem(_CreateDraftSubjectRequirementsProviderEvidencePolicySourcesItemRequired, total=False):
+    jurisdiction: "str"
+    matchName: "Literal[True]"
 
 
 class CreateDraftTemplateBindingTemplateCriteriaItemCheckOption1(TypedDict):
@@ -2714,7 +2736,27 @@ class EvidencePolicy(TypedDict, total=False):
     personIdentity: "Literal[\"WORKSPACE\", \"PLATFORM\", \"WALLET\", \"SIGNING_PROVIDER\", \"MANUAL_REVIEW\"]"
     registration: "Literal[\"INDEPENDENT\", \"ACTIVE_MATCH\"]"
     representation: "Literal[\"INDEPENDENT\"]"
+    sources: "List[EvidencePolicySourcesItem]"
     verifyRejection: "Literal[True]"
+
+
+class _EvidencePolicySourcesItemRequired(TypedDict):
+    anyOf: "List[str]"
+    check: "Literal[\"REGISTRATION\", \"PERSON_IDENTITY\", \"REPRESENTATION\"]"
+    maxAgeSeconds: "int"
+
+class EvidencePolicySourcesItem(_EvidencePolicySourcesItemRequired, total=False):
+    jurisdiction: "str"
+    matchName: "Literal[True]"
+
+
+class EvidenceSourceOption(TypedDict):
+    check: "Literal[\"REGISTRATION\", \"PERSON_IDENTITY\", \"REPRESENTATION\"]"
+    jurisdictions: "List[str]"
+    kind: "Literal[\"INDEPENDENT\", \"ENTERPRISE\", \"PARTNER\", \"REGISTER\", \"WALLET\"]"
+    matchName: "bool"
+    name: "str"
+    source: "str"
 
 
 class ExplicitJobSubmit(TypedDict):
@@ -2772,6 +2814,7 @@ class _GrantSubjectRequirementsRequired(TypedDict):
     revision: "int"
 
 class GrantSubjectRequirements(_GrantSubjectRequirementsRequired, total=False):
+    sources: "List[EvidenceSourceOption]"
     unavailableChecks: "List[Literal[\"REGISTRATION\", \"PERSON_IDENTITY\", \"DOMAIN_CONTROL\", \"REPRESENTATION\"]]"
 
 

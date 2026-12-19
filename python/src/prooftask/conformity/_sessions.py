@@ -48,19 +48,61 @@ def _validate_party_policy(party, buyer):
     if "evidencePolicy" not in party:
         return
     rule = party["evidencePolicy"]
-    if (not isinstance(rule, dict) or not rule or set(rule) - {*_RESTRICTED, "verifyRejection"}
+    if (not isinstance(rule, dict) or not rule or set(rule) - {*_RESTRICTED, "verifyRejection", "sources"}
             or ("verifyRejection" in rule and (not buyer or not party["checks"] or rule["verifyRejection"] is not True))
             or any(key in rule and (check not in party["checks"] or rule[key] not in values)
                    for key, (check, values) in _RESTRICTED.items())):
         raise ValueError("SUBJECT_REQUIREMENTS_INVALID")
+    if "sources" in rule:
+        groups = rule["sources"]
+        if not isinstance(groups, list) or not 1 <= len(groups) <= 3:
+            raise ValueError("SUBJECT_REQUIREMENTS_INVALID")
+        last = -1
+        for group in groups:
+            if (not isinstance(group, dict) or set(group) - {"check", "anyOf", "maxAgeSeconds", "jurisdiction", "matchName"}
+                    or group.get("check") not in party["checks"] or group["check"] == "DOMAIN_CONTROL"
+                    or _CHECKS.index(group["check"]) <= last
+                    or any(key in rule and group["check"] == check for key, (check, _) in _RESTRICTED.items())
+                    or not is_integer(group.get("maxAgeSeconds"), 60, 86400)
+                    or ("matchName" in group and (group["matchName"] is not True or group["check"] != "PERSON_IDENTITY"))
+                    or ("jurisdiction" in group and (not isinstance(group["jurisdiction"], str)
+                                                     or not re.fullmatch("[A-Z]{2}", group["jurisdiction"])))):
+                raise ValueError("SUBJECT_REQUIREMENTS_INVALID")
+            last = _CHECKS.index(group["check"])
+            choices = group.get("anyOf")
+            if (not isinstance(choices, list) or not 1 <= len(choices) <= 8
+                    or any(not isinstance(item, str) or not re.fullmatch("[a-z][a-z0-9.-]{2,63}", item) for item in choices)
+                    or sorted(set(choices)) != choices):
+                raise ValueError("SUBJECT_REQUIREMENTS_INVALID")
 
 
-def _check_subject_decision(actor, party):
+def _source_proofs(decision, party, groups, at):
+    proofs = decision["sourceProofs"]
+    if not canonical_time(at) or not isinstance(proofs, list) or len(proofs) != len(groups):
+        raise ValueError("SUBJECT_DECISION_BINDING_INVALID")
+    for group, proof in zip(groups, proofs):
+        claim = decision["evidenceIds"][party["checks"].index(group["check"])]
+        if (not isinstance(proof, dict) or set(proof) != {"check", "source", "claimId", "checkedAt", "validUntil", "digest"}
+                or proof["check"] != group["check"] or proof["source"] not in group["anyOf"]
+                or not claim.startswith("claim_") or proof["claimId"] != claim
+                or not isinstance(proof["digest"], str) or not re.fullmatch("[a-f0-9]{64}", proof["digest"])
+                or not canonical_time(proof["checkedAt"]) or not canonical_time(proof["validUntil"])
+                or not proof["checkedAt"] <= at < proof["validUntil"]
+                or epoch_ms(at) - epoch_ms(proof["checkedAt"]) >= group["maxAgeSeconds"] * 1000):
+            raise ValueError("SUBJECT_DECISION_BINDING_INVALID")
+
+
+def _check_subject_decision(actor, party, at):
     decision = actor.get("subjectDecision")
     rule = party.get("evidencePolicy")
-    bound = {"purpose": "AGREEMENT_EVIDENCE_POLICY_V1", "requirements": party} if rule else party
+    groups = (rule or {}).get("sources")
+    purpose = "AGREEMENT_NAMED_SOURCES_V1" if groups else "AGREEMENT_EVIDENCE_POLICY_V1"
+    bound = {"purpose": purpose, "requirements": party} if rule else party
+    keys = {"schema", "basis", "policyDigest", "evidenceIds"}
+    if groups:
+        keys.add("sourceProofs")
     direct = {check for key, (check, _) in _RESTRICTED.items() if rule and key in rule}
-    if (not isinstance(decision, dict) or set(decision) != {"schema", "basis", "policyDigest", "evidenceIds"}
+    if (not isinstance(decision, dict) or set(decision) != keys
             or decision["schema"] != "prooftask.recorded-subject-decision/v1" or decision["basis"] != "RECORDER_CHECKED"
             or decision["policyDigest"] != _request_digest(bound) or (party["humanRequired"] and "execution" in actor)):
         raise ValueError("SUBJECT_DECISION_BINDING_INVALID")
@@ -70,13 +112,27 @@ def _check_subject_decision(actor, party):
                    or (check in direct and not i.startswith("claim_")) for i, check in zip(ids, party["checks"]))
             or len(ids) != len(set(ids))):
         raise ValueError("SUBJECT_DECISION_BINDING_INVALID")
+    if groups:
+        _source_proofs(decision, party, groups, at)
 
 
 def _subject_decisions(agreement, workflows):
     """Authenticate the recorder's evidence references. This does not re-check private identity documents."""
     policy = agreement.get("subjectRequirements")
     copy = agreement.get("policyResource", {}).get("subjectRequirements")
+
+    def has_proofs(workflow):
+        decision = workflow["actor"].get("subjectDecision")
+        return isinstance(decision, dict) and "sourceProofs" in decision
+
+    opening = workflows[0] if workflows else {}
+    origin = opening.get("payload", {}).get("supplierProposal")
+    publisher = origin.get("publishedBy") if isinstance(origin, dict) else None
+    published_decision = publisher.get("subjectDecision") if isinstance(publisher, dict) else None
+    named_publication = isinstance(published_decision, dict) and "sourceProofs" in published_decision
     if not (_enhanced(policy) or _enhanced(copy)):
+        if named_publication or any(has_proofs(w) for w in workflows):
+            raise ValueError("SUBJECT_DECISION_BINDING_INVALID")
         return  # Earlier agreements retain their original session inspection.
     if (not isinstance(policy, dict) or not same(policy, copy) or policy.get("schema") != "prooftask.subject-requirements/v1"
             or set(policy) - {"schema", "buyer", "provider", "parties"}):
@@ -91,6 +147,20 @@ def _subject_decisions(agreement, workflows):
     _validate_party_policy(policy.get("provider"), False)
     for party in participants.values():
         _validate_party_policy(party, False)
+    if origin is not None and policy["provider"].get("evidencePolicy", {}).get("sources"):
+        if (not isinstance(origin, dict) or not isinstance(publisher, dict) or "preAcceptance" in origin
+                or origin.get("schema") != "prooftask.supplier-proposal/v1"
+                or origin.get("digest") != _request_digest({k: v for k, v in origin.items() if k != "digest"})
+                or not same(origin.get("terms", {}).get("subjectRequirements"), policy)
+                or publisher.get("organizationId") != agreement["provider"]["id"]
+                or publisher.get("organizationId") != origin.get("providerOrganizationId")
+                or publisher.get("tenantId") != origin.get("providerTenantId")
+                or publisher.get("scope") != "RESULT_AGREEMENT_SEND"
+                or not canonical_time(origin.get("publishedAt")) or origin["publishedAt"] > opening["recorded_at"]):
+            raise ValueError("SUBJECT_DECISION_BINDING_INVALID")
+        _check_subject_decision(publisher, policy["provider"], origin["publishedAt"])
+    elif named_publication:
+        raise ValueError("SUBJECT_DECISION_BINDING_INVALID")
     for workflow in workflows:
         actor, kind, action = workflow["actor"], workflow["workflow_kind"], workflow["payload"].get("action")
         organization = actor["organizationId"]
@@ -98,17 +168,21 @@ def _subject_decisions(agreement, workflows):
         if not (kind in {"BUYER_COMMIT", "SUBMIT"} or (kind in {"SUPPLIER_RESPONSE", "REVIEW"} and action == "ACCEPT")
                 or (not extra and kind == "REVIEW" and action == "REJECT"
                     and policy["buyer"].get("evidencePolicy", {}).get("verifyRejection"))):
+            if has_proofs(workflow):
+                raise ValueError("SUBJECT_DECISION_BINDING_INVALID")
             continue
         if extra:
             party = participants.get(organization[6:])
             if not party:
+                if has_proofs(workflow):
+                    raise ValueError("SUBJECT_DECISION_BINDING_INVALID")
                 continue
         else:
             role = "provider" if kind in {"SUPPLIER_RESPONSE", "SUBMIT"} else "buyer"
             if organization != agreement[role]["id"]:
                 raise ValueError("SUBJECT_DECISION_BINDING_INVALID")
             party = policy[role]
-        _check_subject_decision(actor, party)
+        _check_subject_decision(actor, party, workflow.get("recorded_at"))
 
 
 def _supplier_authorized_at(workflows, index):
