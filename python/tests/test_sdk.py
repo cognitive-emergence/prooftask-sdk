@@ -20,6 +20,27 @@ TS = str(NOW)
 SIGNATURE = "v1=" + hmac.new(SECRET.encode(), TS.encode() + b"." + BODY, hashlib.sha256).hexdigest()
 
 
+class ReferenceTests(unittest.TestCase):
+    def test_requires_one_selector_and_limits_inputs_before_launch(self):
+        with mock.patch("subprocess.run") as launch:
+            for options in ({}, {"address": "record", "expected_reference": {}}, {"address": ""},
+                            {"address": "record", "predecessors": [{}] * 21}, {"address": "record", "checked_at": "now"}):
+                with self.subTest(options=options), self.assertRaises(ValueError):
+                    prooftask.verify_result_reference({}, {}, verifier_path=__file__, **options)
+            launch.assert_not_called()
+
+    def test_verdict_without_selection_is_rejected_and_temporary_files_removed(self):
+        with mock.patch("shutil.which", return_value=sys.executable), mock.patch("subprocess.run") as launch:
+            launch.return_value = mock.Mock(returncode=0, stdout=b'{"outcome":"VERIFIED_WITH_LIMITATIONS"}')
+            with self.assertRaises(prooftask.ProofTaskError):
+                prooftask.verify_result_reference({}, {}, verifier_path=__file__, expected_reference={"address": "example"})
+            args, options = launch.call_args
+            self.assertEqual(options["env"], {})
+            self.assertIn("--permission", args[0])
+            self.assertTrue(any(arg.startswith("--expect-reference=") for arg in args[0]))
+            self.assertFalse(os.path.exists(options["cwd"]))
+
+
 class WebhookTests(unittest.TestCase):
     def test_signature_matches_documented_construction(self):
         self.assertEqual(sign_webhook_payload(SECRET, TS, BODY), SIGNATURE)

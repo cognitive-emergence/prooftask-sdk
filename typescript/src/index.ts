@@ -8,4 +8,5 @@ export { newRequestId, withRequestId, isRequestId, requestIdOf } from './request
 export { paginate, rows } from './pagination.ts';
 export { verifyWebhookSignature, constructWebhookEvent, constructPulledWebhookEvent, pullWebhookEvents, signWebhookPayload, SIGNATURE_HEADER, NEXT_SIGNATURE_HEADER, TIMESTAMP_HEADER, EVENT_ID_HEADER, DELIVERY_ID_HEADER,
   DEFAULT_TOLERANCE_SECONDS, type VerifyWebhookInput, type VerifiedWebhook, type HeaderSource, type PulledWebhookEvent, type PullClient } from './webhooks.ts';
-export { verifyRecordOffline, defaultVerifierPath, type OfflineVerificationInput, type OfflineVerificationResult } from './verify.ts';
+export { verifyRecordOffline, verifyResultReference, defaultVerifierPath, type OfflineVerificationInput, type OfflineVerificationResult,
+  type ResultCitation, type ResultReferenceInput, type ResultReferenceReport } from './verify.ts';

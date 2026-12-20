@@ -163,6 +163,37 @@ did not prove.
 
 For a downloaded result record, `outcome` and the exit code describe the signed delivery history. If your workflow requires public registration, also require `report.registration?.status === 'VERIFIED'` and inspect its binding and timestamp status. A pending or failed registration can accompany a verified delivery history.
 
+## Cite a delivery, decision or criterion offline
+
+Use Node.js 24 and the bundled verifier with a complete, authorized result and an independently trusted ProofTask trust bundle.
+
+```ts
+import { verifyResultReference } from '@prooftask/sdk';
+import { readFileSync } from 'node:fs';
+
+const input = { record: readFileSync('record.json'), trust: readFileSync('trust.json') };
+const root = await verifyResultReference({ ...input, address: 'record' });
+if (root.selection !== 'RESOLVED') throw Error(root.error);
+console.log(root.targets); // Choose the exact delivery, decision or criterion after review.
+const address = process.argv[2];
+if (!address || !root.targets?.includes(address)) throw Error('Supply one listed address');
+const selected = await verifyResultReference({ ...input, address });
+if (selected.selection !== 'RESOLVED') throw Error(selected.error);
+
+// Save selected.citation with the order. In a later check, supply the saved citation.
+const checked = await verifyResultReference({ ...input, expectedReference: selected.citation });
+if (checked.selection !== 'MATCH') throw Error(checked.error);
+console.log(checked.fact, checked.currentStatus, checked.reasonCodes);
+```
+
+Pass `predecessors` for revised agreements and `status` for an independent signed status observation. `verifierPath`
+can override the executable script. Only supply a path you trust.
+
+`RESOLVED` locates a historical fact. `MATCH` confirms a previously saved citation against the same snapshot.
+`MISMATCH` and `UNAVAILABLE` give no fact. Stop on either result or an exception. Review the separate current
+status and verification limits before relying on the fact. A citation grants no access. A single decision
+establishes neither project acceptance nor permission to pay. See [result addressing](https://prooftask.com/developers/result-addressing-v1.md).
+
 ## Development
 
 Source: [cognitive-emergence/prooftask-sdk](https://github.com/cognitive-emergence/prooftask-sdk/tree/main/typescript),
@@ -184,3 +215,19 @@ Report problems through [ProofTask support](https://prooftask.com/support).
 ## License
 
 Apache License, Version 2.0. See [`LICENSE`](LICENSE). Only the SDKs and the offline verifier are open source; the ProofTask service is proprietary.
+
+### Run four local integrations
+
+From this SDK's source directory run the following with Node.js 24. Use an independently acquired verifier,
+a complete authorized record and the corresponding trust bundle. Choose IDs from the listed addresses.
+Use a decision about that delivery and a criterion recorded in that decision. For revisions, add the
+necessary predecessor paths at the end of both commands (use `--predecessor=PATH` for the verifier).
+
+```sh
+node ../verifiers/verify-conformity.mjs record.json trust.json --address=record
+node examples/result-references.mjs ../verifiers/verify-conformity.mjs record.json trust.json DELIVERY_ID DECISION_ID CRITERION_ID
+```
+
+The invoice cites the record, the ERP cites the delivery, the agent checks a criterion and the escrow
+reviewer checks one vote. The example stores the four pins temporarily to demonstrate round trips.
+It does not validate any invoice amount, grant access, contact a provider or move money.

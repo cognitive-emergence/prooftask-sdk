@@ -46,6 +46,43 @@ separately from the independent upper bound, which includes the token's accuracy
 The assurance label describes the service declared by the package supplier. Use the [Node.js verifier](https://prooftask.com/developers/verify-conformity.mjs)
 to check the product status statement in the ProofTask result record wrapper (`prooftask-result-record-*.json`, with the product trust bundle).
 
+## Cite a delivery, decision or criterion offline
+
+This optional helper calls the [local verifier](https://prooftask.com/developers/verify-conformity.mjs)
+using Node.js 24 on PATH. Obtain the executable script and a ProofTask trust bundle independently.
+Use only a script you trust. The Python Conformity verifier continues to work without Node.js.
+
+```python
+from pathlib import Path
+from prooftask import verify_result_reference
+
+inputs = dict(record=Path("record.json").read_bytes(), trust=Path("trust.json").read_bytes(),
+              verifier_path="verify-conformity.mjs")
+root = verify_result_reference(**inputs, address="record")
+if root["selection"] != "RESOLVED":
+    raise ValueError(root["error"])
+print(*root["targets"], sep="\n")
+address = input("Choose a listed delivery, decision or criterion address: ")
+if address not in root["targets"]:
+    raise ValueError("Unknown address")
+selected = verify_result_reference(**inputs, address=address)
+if selected["selection"] != "RESOLVED":
+    raise ValueError(selected["error"])
+
+# Save selected["citation"] with the order. In a later check, supply the saved citation.
+checked = verify_result_reference(**inputs, expected_reference=selected["citation"])
+if checked["selection"] != "MATCH":
+    raise ValueError(checked["error"])
+print(checked["fact"], checked["currentStatus"], checked["reasonCodes"])
+```
+
+Pass `predecessors` for revised agreements and `status` for an independent signed status observation.
+
+`RESOLVED` locates a historical fact. `MATCH` confirms a previously saved citation against the same snapshot.
+`MISMATCH` and `UNAVAILABLE` give no fact. Stop on either result or an exception. Review the separate current
+status and verification limits before relying on the fact. A citation grants no access. A single decision
+establishes neither project acceptance nor permission to pay. See [result addressing](https://prooftask.com/developers/result-addressing-v1.md).
+
 ## Quickstart
 
 ```python
