@@ -72,18 +72,28 @@ the connection flow) never receive the credential.
 
 Types for every request and response schema are exported (`ProjectView`, `WebhookCreate`, …).
 
+## Identity requirements
+
+Read `(await client.getAgent()).subjectRequirements` before drafting. Keep the full `requirements` object in the draft.
+Where the grant permits drafting, `discovery.own` describes the workspace's current options.
+`discovery.invitation` and the public `sources` describe requests you can propose. Confirm access with the other
+party. A check listed in `namedOnly` needs a named rule. A missing discovery field means availability is unknown.
+
+A person decides whether to verify, authorize reuse or pay. A named rule accepts evidence strictly younger than
+`maxAgeSeconds`, still valid at the action and still accepted by its source. Rechecking status alone does not
+renew the check date. Read the project's action list again after a handoff. Never relax the agreed rule when a
+source goes offline or a proof expires.
+
 ## Retries and request IDs
 
-The client retries network failures, timeouts, 429 and 503 (two retries by default, honoring `retry-after` up to 60 seconds).
+The client retries network failures, timeouts and transient 429 and 503 responses (two retries by default, honoring `retry-after` up to 60 seconds).
 It retries a write only when its body carries a `requestId` (or `input.requestId` for project commands), and it resends
 the exact same bytes. A write that still has no answer throws `ProofTaskTransportError` with `outcomeUnknown: true`:
 resend the saved body with the same request ID. `newRequestId()` and `withRequestId(body)` create IDs.
 
-The server says the same thing in every error body: `retryable: true` and `nextAction: "RETRY_AFTER"` (with
-`retryAfterSeconds`) appear exactly on rate limits and a busy service (429 and 503), the cases the client retries by
-itself. Every other refusal has `retryable: false`: retrying it unchanged only repeats it, so follow its `nextAction`
-(for example `CORRECT_REQUEST_AND_RETRY` on every 400, with `field`). The list of codes is
-https://prooftask.com/developers/agent-errors.md (JSON: https://prooftask.com/developers/agent-errors.json).
+An explicit `retryable: false` stops retries even for 429 and 503. Follow the error’s `nextAction`.
+For a temporary refusal the server returns `retryable: true`, `nextAction: "RETRY_AFTER"` and
+`retryAfterSeconds`. The list of codes is https://prooftask.com/developers/agent-errors.md (JSON: https://prooftask.com/developers/agent-errors.json).
 
 ## Pagination
 

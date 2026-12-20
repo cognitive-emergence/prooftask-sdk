@@ -143,6 +143,24 @@ class ClientTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ProofTaskClient(origin="http://prooftask.example")
 
+    def test_identity_handoff_ends_retries(self):
+        import io
+        import urllib.error
+        client = ProofTaskClient(token="ptag_test", origin="https://prooftask.example")
+
+        def unavailable(retry):
+            body = {"retryable": retry, "error": "TEMPORARY" if retry else "SUBJECT_REQUIREMENTS_UNAVAILABLE",
+                    "nextAction": "RETRY_AFTER" if retry else "WAIT_FOR_HUMAN"}
+            return urllib.error.HTTPError("https://prooftask.example/api/agents/v1/me", 503,
+                                          "Unavailable", {"retry-after": "0"}, io.BytesIO(json.dumps(body).encode()))
+
+        with mock.patch.object(client._opener, "open", side_effect=[unavailable(True), unavailable(False)]) as op:
+            with self.assertRaises(prooftask.ServiceUnavailableError) as raised:
+                client.get_agent()
+            self.assertEqual(op.call_count, 2)
+        self.assertEqual(raised.exception.code, "SUBJECT_REQUIREMENTS_UNAVAILABLE")
+        self.assertEqual(raised.exception.next_action, "WAIT_FOR_HUMAN")
+
     def test_typed_error(self):
         import io
         import urllib.error

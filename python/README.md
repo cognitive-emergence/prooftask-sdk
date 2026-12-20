@@ -134,13 +134,25 @@ Every operation is a method named after its `operationId` in snake_case, with ke
 parameters in snake_case (`subscription_id`, `project_id`) and the JSON request `body`. Request and response shapes are
 `TypedDict`s in `prooftask.types`.
 
+## Identity requirements
+
+Read `client.get_agent().get("subjectRequirements")` before drafting. Keep the full `requirements` object in the draft.
+Where the grant permits drafting, `discovery.own` describes the workspace's current options.
+`discovery.invitation` and the public `sources` describe requests you can propose. Confirm access with the other
+party. A check listed in `namedOnly` needs a named rule. A missing discovery field means availability is unknown.
+
+A person decides whether to verify, authorize reuse or pay. A named rule accepts evidence strictly younger than
+`maxAgeSeconds`, still valid at the action and still accepted by its source. Rechecking status alone does not
+renew the check date. Read the project's action list again after a handoff. Never relax the agreed rule when a
+source goes offline or a proof expires.
+
 ## Retries, pagination, errors
 
-- Network failures, timeouts, 429 and 503 are retried (two retries by default). A write is retried only when its body
+- Network failures, timeouts and transient 429 and 503 responses are retried (two retries by default). A write is retried only when its body
   carries a `requestId`, with the exact same bytes. `ProofTaskTransportError.outcome_unknown` means: resend the saved body.
-  These are exactly the refusals the server marks `retryable: true` with `nextAction: "RETRY_AFTER"` and
-  `retryAfterSeconds`; every other refusal is `retryable: false`, so follow its `next_action` instead of retrying. The
-  code list is https://prooftask.com/developers/agent-errors.md (JSON: https://prooftask.com/developers/agent-errors.json).
+  An explicit `retryable: false` stops retries even for 429 and 503. Follow the error’s `next_action`.
+  For a temporary refusal the server returns `retryable: true`, `nextAction: "RETRY_AFTER"` and
+  `retryAfterSeconds`. The list of codes is https://prooftask.com/developers/agent-errors.md (JSON: https://prooftask.com/developers/agent-errors.json).
 - `client.iterate_webhook_deliveries(subscription_id=...)` yields every page and follows `next`; `paginate()` is generic.
 - Non-success answers raise `BadRequestError`, `AuthenticationError`, `PermissionDeniedError`, `NotFoundError`,
   `ConflictError`, `RateLimitError` or `ServiceUnavailableError`, all `ProofTaskApiError` with `status`, `code`,

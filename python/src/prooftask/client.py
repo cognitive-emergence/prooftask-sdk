@@ -166,15 +166,16 @@ class ProofTaskClient(GeneratedOperations):
                 raw = error.read().decode("utf-8", "replace") if error.fp is not None else ""
                 header = error.headers.get("retry-after") if error.headers else None
                 retry_after = int(header) if header and header.isdigit() and len(header) <= 6 else None
-                if error.code in (429, 503) and attempt < retries and (retry_after or 0) <= 60:
-                    time.sleep(retry_after if retry_after is not None else 0.5 * 2 ** attempt)
-                    attempt += 1
-                    continue
                 parsed: Any = raw
                 try:
                     parsed = json.loads(raw) if raw else None
                 except ValueError:
                     pass
+                refused = isinstance(parsed, dict) and parsed.get("retryable") is False
+                if not refused and error.code in (429, 503) and attempt < retries and (retry_after or 0) <= 60:
+                    time.sleep(retry_after if retry_after is not None else 0.5 * 2 ** attempt)
+                    attempt += 1
+                    continue
                 raise api_error(operation, error.code, parsed, retry_after) from None
             except (urllib.error.URLError, socket.timeout, ConnectionError, OSError) as error:
                 if attempt < retries:

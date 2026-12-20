@@ -2822,12 +2822,44 @@ class _GrantSubjectRequirementsRequired(TypedDict):
     revision: "int"
 
 class GrantSubjectRequirements(_GrantSubjectRequirementsRequired, total=False):
+    discovery: "GrantSubjectRequirementsDiscovery"
     sources: "List[EvidenceSourceOption]"
     unavailableChecks: "List[Literal[\"REGISTRATION\", \"PERSON_IDENTITY\", \"DOMAIN_CONTROL\", \"REPRESENTATION\"]]"
 
 
 class GrantWorkspaceSigningPolicyOption1(TypedDict):
     level: "SigningLevel"
+
+
+class GrantSubjectRequirementsDiscovery(TypedDict):
+    canConsent: "Literal[False]"
+    canPurchase: "Literal[False]"
+    canVerify: "Literal[False]"
+    invitation: "GrantSubjectRequirementsDiscoveryInvitation"
+    own: "GrantSubjectRequirementsDiscoveryOwn"
+
+
+class GrantSubjectRequirementsDiscoveryInvitation(TypedDict):
+    checks: "List[Literal[\"REGISTRATION\", \"PERSON_IDENTITY\", \"DOMAIN_CONTROL\", \"REPRESENTATION\"]]"
+    namedOnly: "List[Literal[\"REGISTRATION\", \"PERSON_IDENTITY\", \"REPRESENTATION\"]]"
+    personIdentity: "List[Literal[\"WORKSPACE\", \"PLATFORM\", \"WALLET\", \"SIGNING_PROVIDER\", \"MANUAL_REVIEW\"]]"
+    registration: "List[Literal[\"INDEPENDENT\", \"ACTIVE_MATCH\"]]"
+    representation: "List[Literal[\"INDEPENDENT\"]]"
+
+
+class GrantSubjectRequirementsDiscoveryOwn(TypedDict):
+    checks: "List[Literal[\"REGISTRATION\", \"PERSON_IDENTITY\", \"DOMAIN_CONTROL\", \"REPRESENTATION\"]]"
+    namedOnly: "List[Literal[\"REGISTRATION\", \"PERSON_IDENTITY\", \"REPRESENTATION\"]]"
+    personIdentity: "List[Literal[\"WORKSPACE\", \"PLATFORM\", \"WALLET\", \"SIGNING_PROVIDER\", \"MANUAL_REVIEW\"]]"
+    registration: "List[Literal[\"INDEPENDENT\", \"ACTIVE_MATCH\"]]"
+    representation: "List[Literal[\"INDEPENDENT\"]]"
+    sources: "List[GrantSubjectRequirementsDiscoveryOwnSourcesItem]"
+
+
+class GrantSubjectRequirementsDiscoveryOwnSourcesItem(TypedDict):
+    check: "Literal[\"REGISTRATION\", \"PERSON_IDENTITY\", \"REPRESENTATION\"]"
+    matchName: "bool"
+    source: "str"
 
 
 class Handoff(TypedDict):

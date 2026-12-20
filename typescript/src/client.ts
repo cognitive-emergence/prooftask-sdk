@@ -118,11 +118,12 @@ export class ProofTaskClient extends GeneratedOperations {
         catch (error) { throw new ProofTaskTransportError(spec.operationId, spec.method !== 'GET', error); }
       }
       const retryAfterHeader = response.headers.get('retry-after'), retryAfter = retryAfterHeader && /^\d{1,6}$/.test(retryAfterHeader) ? Number(retryAfterHeader) : undefined;
-      if ((response.status === 429 || response.status === 503) && attempt < retries && (retryAfter ?? 0) <= 60) {
-        await sleep(retryAfter !== undefined ? retryAfter * 1000 : 500 * 2 ** attempt, options.signal); continue;
-      }
       let parsed: ApiErrorBody | string | undefined = text;
       try { if (text) parsed = JSON.parse(text) as ApiErrorBody; } catch { /* keep the text */ }
+      const refused = typeof parsed === 'object' && parsed !== null && parsed.retryable === false;
+      if (!refused && (response.status === 429 || response.status === 503) && attempt < retries && (retryAfter ?? 0) <= 60) {
+        await sleep(retryAfter !== undefined ? retryAfter * 1000 : 500 * 2 ** attempt, options.signal); continue;
+      }
       throw apiError(spec.operationId, response.status, parsed, retryAfter);
     }
   }

@@ -37,6 +37,10 @@ const receiver = createServer((req, res) => {
 });
 receiver.listen(Number(process.env.RECEIVER_PORT ?? 8787), '127.0.0.1');
 await once(receiver, 'listening');
+if (process.env.RECEIVER_PORT === '0') {
+  const address = receiver.address();
+  if (address && typeof address !== 'string') console.error('RECEIVER_PORT=' + address.port);
+}
 
 try {
   // Save this body (with its request ID) before sending; resend it unchanged after an uncertain result.

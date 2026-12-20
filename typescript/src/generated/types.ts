@@ -2153,6 +2153,30 @@ export type Grant = {
   role: "TECHNICAL_OWNER";
   status: "ACTIVE" | "REVOKED" | "EXPIRED" | "AUTHORITY_ENDED";
   subjectRequirements?: {
+    discovery?: {
+      canConsent: false;
+      canPurchase: false;
+      canVerify: false;
+      invitation: {
+        checks: Array<"REGISTRATION" | "PERSON_IDENTITY" | "DOMAIN_CONTROL" | "REPRESENTATION">;
+        namedOnly: Array<"REGISTRATION" | "PERSON_IDENTITY" | "REPRESENTATION">;
+        personIdentity: Array<"WORKSPACE" | "PLATFORM" | "WALLET" | "SIGNING_PROVIDER" | "MANUAL_REVIEW">;
+        registration: Array<"INDEPENDENT" | "ACTIVE_MATCH">;
+        representation: Array<"INDEPENDENT">;
+      };
+      own: {
+        checks: Array<"REGISTRATION" | "PERSON_IDENTITY" | "DOMAIN_CONTROL" | "REPRESENTATION">;
+        namedOnly: Array<"REGISTRATION" | "PERSON_IDENTITY" | "REPRESENTATION">;
+        personIdentity: Array<"WORKSPACE" | "PLATFORM" | "WALLET" | "SIGNING_PROVIDER" | "MANUAL_REVIEW">;
+        registration: Array<"INDEPENDENT" | "ACTIVE_MATCH">;
+        representation: Array<"INDEPENDENT">;
+        sources: Array<{
+          check: "REGISTRATION" | "PERSON_IDENTITY" | "REPRESENTATION";
+          matchName: boolean;
+          source: string;
+        }>;
+      };
+    };
     requirements: SubjectRequirements;
     revision: number;
     sources?: Array<EvidenceSourceOption>;

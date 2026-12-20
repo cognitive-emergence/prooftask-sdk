@@ -47,6 +47,8 @@ class Receiver(BaseHTTPRequestHandler):
 
 
 server = HTTPServer(("127.0.0.1", int(os.environ.get("RECEIVER_PORT", "8787"))), Receiver)
+if os.environ.get("RECEIVER_PORT") == "0":
+    print(f"RECEIVER_PORT={server.server_port}", file=sys.stderr, flush=True)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 try:
     # Save this body (with its request ID) before sending; resend it unchanged after an uncertain result.
