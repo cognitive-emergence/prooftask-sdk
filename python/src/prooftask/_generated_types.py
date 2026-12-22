@@ -411,10 +411,13 @@ class CheckEvidenceRequestRunsItemMaterialsOption1Item(TypedDict):
     reference: "str"
 
 
-class CheckExecution(TypedDict):
+class _CheckExecutionRequired(TypedDict):
     reference: "CheckExecutionReference"
     replayed: "bool"
     run: "CheckRun"
+
+class CheckExecution(_CheckExecutionRequired, total=False):
+    applicableCriterionIds: "List[str]"
 
 
 class CheckExecutionReference(TypedDict):

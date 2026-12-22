@@ -336,6 +336,7 @@ export type CheckEvidenceRequest = {
 };
 
 export type CheckExecution = {
+  applicableCriterionIds?: Array<string>;
   reference: {
     digest: string;
     id: string;
