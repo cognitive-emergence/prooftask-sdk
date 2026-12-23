@@ -1,5 +1,9 @@
 export { ProofTaskClient, SDK_VERSION, type ClientOptions } from './client.ts';
 export { OPERATIONS, API_BASE_PATH, type OperationArgs, type OperationResults } from './generated/operations.ts';
+/** New delivery windows may span 180 days. For a longer reporting period,
+ * arrange a separate report delivery after the reporting period ends. */
+export const DELIVERY_PERIODS = ['P1W', 'P2W', 'P1M', 'P3M'] as const;
+export type DeliveryPeriod = typeof DELIVERY_PERIODS[number];
 export { API_VERSION } from './generated/types.ts';
 export type * from './generated/types.ts';
 export type { OperationSpec, RequestOptions, Page } from './core.ts';

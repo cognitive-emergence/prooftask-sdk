@@ -13,7 +13,12 @@ from .webhooks import (DEFAULT_TOLERANCE_SECONDS, DELIVERY_ID_HEADER, EVENT_ID_H
                        construct_pulled_webhook_event, construct_webhook_event, pull_webhook_events, sign_webhook_payload,
                        verify_webhook_signature)
 
+# A single delivery window is limited to 180 days. Arrange a separate
+# report delivery after longer reporting periods end.
+DELIVERY_PERIODS = ("P1W", "P2W", "P1M", "P3M")
+
 __all__ = [
+    "DELIVERY_PERIODS",
     "API_BASE_PATH", "API_VERSION", "OPERATIONS", "SDK_VERSION", "ProofTaskClient", "types",
     "new_request_id", "with_request_id", "is_request_id", "request_id_of", "paginate",
     "ProofTaskError", "ProofTaskApiError", "BadRequestError", "AuthenticationError", "PermissionDeniedError", "NotFoundError",
