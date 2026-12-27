@@ -53,6 +53,10 @@ def statement(argv):
 
 
 def main(argv):
+    if argv == ["--version"]:
+        from ._modules import VERIFIER_ID, VERIFIER_RULES
+        print(VERIFIER_ID + " rules " + VERIFIER_RULES)
+        return 0
     if argv and argv[0] == "--statement":
         return statement(argv[1:])
     readers = {"--sessions": inspect_record_sessions, "--result-file": inspect_result_file}

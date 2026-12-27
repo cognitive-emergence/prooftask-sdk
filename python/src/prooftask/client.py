@@ -10,7 +10,8 @@ import uuid
 from typing import Any, Callable, Dict, Iterator, Optional
 
 from ._generated_operations import API_BASE_PATH, OPERATIONS, GeneratedOperations
-from .errors import ProofTaskTransportError, api_error
+from .errors import ProofTaskApiError, ProofTaskTransportError, api_error
+from .signing import Review, Sign, sign_request
 
 SDK_VERSION = "0.1.5"
 _LOOPBACK = {"127.0.0.1", "localhost", "::1"}
@@ -82,21 +83,66 @@ def _checked_origin(value: str) -> str:
     return "%s://%s" % (url.scheme, url.netloc)
 
 
+def _exchange(opener: Any, operation: str, method: str, url: str, headers: Dict[str, str], payload: Optional[bytes], write: bool,
+              retries: int, timeout: float) -> Any:
+    """Send one request under the retry rules every client of this package shares: a network failure or timeout is
+    retried with a growing wait; 429 and 503 wait for ``retry-after`` (when it is at most 60 seconds) and are then sent
+    again. A retry resends exactly the same bytes."""
+    attempt = 0
+    while True:
+        request = urllib.request.Request(url, data=payload, headers=headers, method=method)
+        try:
+            with opener.open(request, timeout=timeout) as response:
+                text = response.read().decode("utf-8")
+            try:
+                return json.loads(text) if text else None
+            except ValueError as error:
+                raise ProofTaskTransportError(operation, write, error) from error
+        except urllib.error.HTTPError as error:
+            raw = error.read().decode("utf-8", "replace") if error.fp is not None else ""
+            header = error.headers.get("retry-after") if error.headers else None
+            retry_after = int(header) if header and header.isdigit() and len(header) <= 6 else None
+            parsed: Any = raw
+            try:
+                parsed = json.loads(raw) if raw else None
+            except ValueError:
+                pass
+            refused = isinstance(parsed, dict) and parsed.get("retryable") is False
+            if not refused and error.code in (429, 503) and attempt < retries and (retry_after or 0) <= 60:
+                time.sleep(retry_after if retry_after is not None else 0.5 * 2 ** attempt)
+                attempt += 1
+                continue
+            raise api_error(operation, error.code, parsed, retry_after) from None
+        except (urllib.error.URLError, socket.timeout, ConnectionError, OSError) as error:
+            if attempt < retries:
+                time.sleep(0.5 * 2 ** attempt)
+                attempt += 1
+                continue
+            raise ProofTaskTransportError(operation, write, error) from error
+
+
 class ProofTaskClient(GeneratedOperations):
     """Agent API client. Methods are generated from the OpenAPI contract and take keyword arguments:
     path and query parameters by name (snake_case) and the JSON request ``body``.
 
     ``max_retries`` retries network failures, timeouts, 429 and 503; a write is retried only when its body carries a
-    requestId, so a retry is always the same idempotent request."""
+    requestId, so a retry is always the same idempotent request.
+
+    ``sign`` signs the acts that enter a record, for a credential whose grant names the agent's own key: the client asks for
+    the statement, checks it against the request, signs it and sends the request again. ``review(statement, request)`` is
+    your own check before that."""
 
     def __init__(self, token: Optional[str] = None, origin: str = "https://prooftask.com", timeout: float = 30.0,
-                 max_retries: int = 2, user_agent: Optional[str] = None) -> None:
+                 max_retries: int = 2, user_agent: Optional[str] = None, sign: Optional[Sign] = None,
+                 review: Optional[Review] = None) -> None:
         self.origin = _checked_origin(origin)
         if token is not None and (not token or any(c.isspace() for c in token)):
             raise ValueError("token must be a non-empty string without spaces")
         self._token = token
         self._timeout = timeout
         self._max_retries = max_retries
+        self._sign = sign
+        self._review = review
         self._user_agent = "prooftask-sdk-python/%s%s" % (SDK_VERSION, " " + user_agent if user_agent else "")
         self._opener = urllib.request.build_opener(_NoRedirect)
 
@@ -136,6 +182,17 @@ class ProofTaskClient(GeneratedOperations):
         return self.origin + spec["basePath"] + path + ("?" + urllib.parse.urlencode(query) if query else "")
 
     def _call(self, operation: str, args: Dict[str, Any], options: Optional[Dict[str, Any]]) -> Any:
+        body = args.get("body")
+        try:
+            return self._send(operation, args, options)
+        except ProofTaskApiError as error:
+            if self._sign is None or error.code != "AGENT_SIGNATURE_REQUIRED" or not isinstance(body, dict) or "signature" in body:
+                raise
+        asked = self._send(operation, {**args, "body": {**body, "signature": "REHEARSAL"}}, options)
+        signed = sign_request(self._sign, asked, body, args.get("id"), self._review)
+        return self._send(operation, {**args, "body": signed}, options)
+
+    def _send(self, operation: str, args: Dict[str, Any], options: Optional[Dict[str, Any]]) -> Any:
         spec, options = OPERATIONS[operation], options or {}
         url, body = self.url(operation, args), args.get("body")
         if spec["body"] == "required" and body is None:
@@ -151,38 +208,8 @@ class ProofTaskClient(GeneratedOperations):
             headers["authorization"] = "Bearer " + self._token
         replayable = spec["method"] == "GET" or request_id_of(body) is not None
         retries = options.get("max_retries", self._max_retries) if replayable else 0
-        timeout = options.get("timeout", self._timeout)
-        attempt = 0
-        while True:
-            request = urllib.request.Request(url, data=payload, headers=headers, method=spec["method"])
-            try:
-                with self._opener.open(request, timeout=timeout) as response:
-                    text = response.read().decode("utf-8")
-                try:
-                    return json.loads(text) if text else None
-                except ValueError as error:
-                    raise ProofTaskTransportError(operation, spec["method"] != "GET", error) from error
-            except urllib.error.HTTPError as error:
-                raw = error.read().decode("utf-8", "replace") if error.fp is not None else ""
-                header = error.headers.get("retry-after") if error.headers else None
-                retry_after = int(header) if header and header.isdigit() and len(header) <= 6 else None
-                parsed: Any = raw
-                try:
-                    parsed = json.loads(raw) if raw else None
-                except ValueError:
-                    pass
-                refused = isinstance(parsed, dict) and parsed.get("retryable") is False
-                if not refused and error.code in (429, 503) and attempt < retries and (retry_after or 0) <= 60:
-                    time.sleep(retry_after if retry_after is not None else 0.5 * 2 ** attempt)
-                    attempt += 1
-                    continue
-                raise api_error(operation, error.code, parsed, retry_after) from None
-            except (urllib.error.URLError, socket.timeout, ConnectionError, OSError) as error:
-                if attempt < retries:
-                    time.sleep(0.5 * 2 ** attempt)
-                    attempt += 1
-                    continue
-                raise ProofTaskTransportError(operation, spec["method"] != "GET", error) from error
+        return _exchange(self._opener, operation, spec["method"], url, headers, payload, spec["method"] != "GET", retries,
+                         options.get("timeout", self._timeout))
 
     def _pages(self, operation: str, args: Dict[str, Any], options: Optional[Dict[str, Any]]) -> Iterator[Any]:
         first = args.get("after")

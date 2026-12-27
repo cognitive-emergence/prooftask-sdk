@@ -39,14 +39,47 @@ def _add(p1, p2):
     return x3, (slope * (x1 - x3) - y1) % P
 
 
-def _multiply(k, point):
-    result = None
-    while k:
-        if k & 1:
-            result = _add(result, point)
-        point = _add(point, point)
-        k >>= 1
-    return result
+def _double(p):
+    """Jacobian doubling for a = -3 (x = X/Z^2, y = Y/Z^3); no inversion."""
+    x, y, z = p
+    if not y or not z:
+        return 1, 1, 0
+    delta, gamma = z * z % P, y * y % P
+    beta, alpha = x * gamma % P, 3 * (x - delta) * (x + delta) % P
+    x3 = (alpha * alpha - 8 * beta) % P
+    return x3, (alpha * (4 * beta - x3) - 8 * gamma * gamma) % P, 2 * y * z % P
+
+
+def _add_affine(p, q):
+    """A Jacobian point plus an affine one."""
+    x1, y1, z1 = p
+    if not z1:
+        return q[0], q[1], 1
+    zz = z1 * z1 % P
+    h, r = (q[0] * zz - x1) % P, (q[1] * zz * z1 - y1) % P
+    if not h:
+        return _double(p) if not r else (1, 1, 0)
+    hh = h * h % P
+    hhh, v = h * hh % P, x1 * hh % P
+    x3 = (r * r - hhh - 2 * v) % P
+    return x3, (r * (v - x3) - y1 * hhh) % P, z1 * h % P
+
+
+def _combine(u, p, v, q):
+    """u*p + v*q for affine points, with one inversion at the end; None for the point at infinity."""
+    both, total = _add(p, q), (1, 1, 0)
+    for bit in range(max(u.bit_length(), v.bit_length()) - 1, -1, -1):
+        total = _double(total)
+        a, b = u >> bit & 1, v >> bit & 1
+        term = both if a and b else p if a else q if b else None
+        if term is not None:
+            total = _add_affine(total, term)
+    x, y, z = total
+    if not z:
+        return None
+    inverse = pow(z, -1, P)
+    square = inverse * inverse % P
+    return x * square % P, y * square * inverse % P
 
 
 def public_key_from_pem(pem):
@@ -75,5 +108,5 @@ def verify(public_key, message, signature):
         return False
     e = int.from_bytes(hashlib.sha256(message).digest(), "big")
     w = pow(s, -1, N)
-    point = _add(_multiply(e * w % N, G), _multiply(r * w % N, public_key))
+    point = _combine(e * w % N, G, r * w % N, public_key)
     return point is not None and point[0] % N == r

@@ -1,9 +1,10 @@
 /** The Agent API client: generated operation methods over a small hand-written transport. */
 import { GeneratedOperations, OPERATIONS, API_BASE_PATH, type OperationArgs, type OperationResults } from './generated/operations.ts';
 import type { OperationSpec, Page, RequestOptions } from './core.ts';
-import { apiError, ProofTaskTransportError, type ApiErrorBody } from './errors.ts';
+import { apiError, ProofTaskApiError, ProofTaskTransportError, type ApiErrorBody } from './errors.ts';
 import { requestIdOf } from './request-id.ts';
 import { paginate } from './pagination.ts';
+import { signRequest, type AgentSigner } from './signing.ts';
 
 export const SDK_VERSION = '0.1.6';
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]']);
@@ -19,11 +20,14 @@ export interface ClientOptions {
   maxRetries?: number;
   /** Replaces the global fetch, for example to add a proxy. */
   fetch?: typeof fetch;
+  /** Signs the acts that enter a record, for a credential whose grant names the agent's own key (`ed25519Signer`). The client
+   * asks for the statement, checks it against the request, signs it and sends the request again. */
+  signer?: AgentSigner;
   /** Appended to the user-agent header. */
   userAgent?: string;
 }
 
-function checkedOrigin(value: string): string {
+export function checkedOrigin(value: string): string {
   const url = new URL(value);
   if (url.pathname !== '/' || url.search || url.hash || url.username || url.password) throw new TypeError('origin must be a bare origin such as https://prooftask.com');
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && LOOPBACK.has(url.hostname))) throw new TypeError('origin must use https (http is accepted only for a loopback test server)');
@@ -34,6 +38,45 @@ const sleep = (ms: number, signal?: AbortSignal) => new Promise<void>((resolve, 
   signal?.addEventListener('abort', () => { clearTimeout(timer); reject(signal.reason); }, { once: true });
 });
 
+/** One request of this package: what is sent, and how often it may be sent again. */
+export interface Exchange {
+  fetch: typeof fetch; operationId: string; method: string; url: string; headers: Record<string, string>;
+  /** The serialized body. A retry resends exactly these bytes. */
+  payload: string | undefined;
+  /** A write: without a usable answer its outcome is unknown. */
+  write: boolean;
+  retries: number; timeoutMs: number; signal: AbortSignal | undefined;
+}
+/** Sends one request under the retry rules every client of this package shares: a network failure or timeout is retried
+ * with a growing wait; 429 and 503 wait for `retry-after` (when it is at most 60 seconds) and are then sent again. */
+export async function exchange<T>(x: Exchange): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    let response: Response;
+    try {
+      const signals = [AbortSignal.timeout(x.timeoutMs), ...(x.signal ? [x.signal] : [])];
+      response = await x.fetch(x.url, { method: x.method, headers: x.headers, ...(x.payload !== undefined ? { body: x.payload } : {}), redirect: 'error', signal: AbortSignal.any(signals) });
+    } catch (error) {
+      if (x.signal?.aborted) throw error;
+      if (attempt < x.retries) { await sleep(500 * 2 ** attempt, x.signal); continue; }
+      throw new ProofTaskTransportError(x.operationId, x.write, error);
+    }
+    const text = await response.text().catch(() => undefined);
+    if (response.ok) {
+      if (text === undefined) throw new ProofTaskTransportError(x.operationId, x.write, new Error('UNREADABLE_BODY'));
+      try { return (text === '' ? undefined : JSON.parse(text)) as T; }
+      catch (error) { throw new ProofTaskTransportError(x.operationId, x.write, error); }
+    }
+    const retryAfterHeader = response.headers.get('retry-after'), retryAfter = retryAfterHeader && /^\d{1,6}$/.test(retryAfterHeader) ? Number(retryAfterHeader) : undefined;
+    let parsed: ApiErrorBody | string | undefined = text;
+    try { if (text) parsed = JSON.parse(text) as ApiErrorBody; } catch { /* keep the text */ }
+    const refused = typeof parsed === 'object' && parsed !== null && parsed.retryable === false;
+    if (!refused && (response.status === 429 || response.status === 503) && attempt < x.retries && (retryAfter ?? 0) <= 60) {
+      await sleep(retryAfter !== undefined ? retryAfter * 1000 : 500 * 2 ** attempt, x.signal); continue;
+    }
+    throw apiError(x.operationId, response.status, parsed, retryAfter);
+  }
+}
+
 export class ProofTaskClient extends GeneratedOperations {
   readonly origin: string;
   readonly #token: string | undefined;
@@ -41,6 +84,7 @@ export class ProofTaskClient extends GeneratedOperations {
   readonly #maxRetries: number;
   readonly #fetch: typeof fetch;
   readonly #userAgent: string;
+  readonly #signer: AgentSigner | undefined;
 
   constructor(options: ClientOptions = {}) {
     super();
@@ -49,6 +93,7 @@ export class ProofTaskClient extends GeneratedOperations {
     this.#token = options.token;
     this.#timeoutMs = options.timeoutMs ?? 30000;
     this.#maxRetries = options.maxRetries ?? 2;
+    this.#signer = options.signer;
     this.#fetch = options.fetch ?? globalThis.fetch;
     this.#userAgent = `prooftask-sdk-typescript/${SDK_VERSION}${options.userAgent ? ' ' + options.userAgent : ''}`;
   }
@@ -88,6 +133,15 @@ export class ProofTaskClient extends GeneratedOperations {
   }
 
   protected async call<K extends keyof OperationArgs>(operation: K, args: OperationArgs[K], options: RequestOptions = {}): Promise<OperationResults[K]> {
+    const { body, id } = args as { body?: Record<string, unknown>; id?: string };
+    try { return await this.#send(operation, args, options); }
+    catch (error) {
+      if (!this.#signer || !(error instanceof ProofTaskApiError) || error.code !== 'AGENT_SIGNATURE_REQUIRED' || !body || body.signature !== undefined) throw error;
+      const send = (value: Record<string, unknown>) => this.#send(operation, { ...args, body: value } as OperationArgs[K], options);
+      return send(await signRequest(this.#signer, await send({ ...body, signature: 'REHEARSAL' }), body, id));
+    }
+  }
+  async #send<K extends keyof OperationArgs>(operation: K, args: OperationArgs[K], options: RequestOptions): Promise<OperationResults[K]> {
     const spec: OperationSpec = OPERATIONS[operation], url = this.url(operation, args);
     const body = (args as { body?: unknown }).body;
     if (spec.body === 'required' && body === undefined) throw new TypeError(`${spec.operationId}: body is required`);
@@ -101,31 +155,8 @@ export class ProofTaskClient extends GeneratedOperations {
     }
     const replayable = spec.method === 'GET' || requestIdOf(body) !== undefined;
     const retries = replayable ? options.maxRetries ?? this.#maxRetries : 0;
-    for (let attempt = 0; ; attempt++) {
-      let response: Response;
-      try {
-        const signals = [AbortSignal.timeout(options.timeoutMs ?? this.#timeoutMs), ...(options.signal ? [options.signal] : [])];
-        response = await this.#fetch(url, { method: spec.method, headers, ...(payload !== undefined ? { body: payload } : {}), redirect: 'error', signal: AbortSignal.any(signals) });
-      } catch (error) {
-        if (options.signal?.aborted) throw error;
-        if (attempt < retries) { await sleep(500 * 2 ** attempt, options.signal); continue; }
-        throw new ProofTaskTransportError(spec.operationId, spec.method !== 'GET', error);
-      }
-      const text = await response.text().catch(() => undefined);
-      if (response.ok) {
-        if (text === undefined) throw new ProofTaskTransportError(spec.operationId, spec.method !== 'GET', new Error('UNREADABLE_BODY'));
-        try { return (text === '' ? undefined : JSON.parse(text)) as OperationResults[K]; }
-        catch (error) { throw new ProofTaskTransportError(spec.operationId, spec.method !== 'GET', error); }
-      }
-      const retryAfterHeader = response.headers.get('retry-after'), retryAfter = retryAfterHeader && /^\d{1,6}$/.test(retryAfterHeader) ? Number(retryAfterHeader) : undefined;
-      let parsed: ApiErrorBody | string | undefined = text;
-      try { if (text) parsed = JSON.parse(text) as ApiErrorBody; } catch { /* keep the text */ }
-      const refused = typeof parsed === 'object' && parsed !== null && parsed.retryable === false;
-      if (!refused && (response.status === 429 || response.status === 503) && attempt < retries && (retryAfter ?? 0) <= 60) {
-        await sleep(retryAfter !== undefined ? retryAfter * 1000 : 500 * 2 ** attempt, options.signal); continue;
-      }
-      throw apiError(spec.operationId, response.status, parsed, retryAfter);
-    }
+    return exchange<OperationResults[K]>({ fetch: this.#fetch, operationId: spec.operationId, method: spec.method, url, headers, payload, write: spec.method !== 'GET',
+      retries, timeoutMs: options.timeoutMs ?? this.#timeoutMs, signal: options.signal });
   }
 
   protected pages<K extends keyof OperationArgs, R>(operation: K, args: OperationArgs[K], options?: RequestOptions): AsyncGenerator<Page<R>> {

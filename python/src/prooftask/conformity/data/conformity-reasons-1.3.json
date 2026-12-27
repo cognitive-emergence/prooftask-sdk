@@ -152,6 +152,21 @@
       "since": "1.0"
     },
     {
+      "code": "AGENT_GRANT_CURRENT_STATUS_NOT_IN_RECORD",
+      "category": "LIMITATION",
+      "verdictEffect": "LIMITATION",
+      "meaning": {
+        "en": "An act was signed with an agent's own key. This record does not say whether the permission given to the agent was withdrawn later.",
+        "zh-CN": "某项行为使用 Agent 自己的密钥签名。本记录不说明给予该 Agent 的授权后来是否被撤回。",
+        "ja": "ある行為が、エージェント自身の鍵で署名されました。エージェントに与えられた権限が後に取り消されたかどうかは、この記録からは分かりません。",
+        "ko": "어떤 행위가 에이전트 자신의 키로 서명되었습니다. 에이전트에게 부여된 권한이 이후 철회되었는지는 이 기록에 나타나지 않습니다.",
+        "ar": "وُقّع إجراء بمفتاح الوكيل نفسه. لا يبيّن هذا السجل ما إذا كان الإذن الممنوح للوكيل قد سُحب لاحقًا.",
+        "es": "Un acto se firmó con la clave propia de un agente. Este registro no indica si el permiso concedido al agente se retiró después.",
+        "pt-BR": "Um ato foi assinado com a chave do próprio agente. Este registro não informa se a permissão dada ao agente foi retirada depois."
+      },
+      "since": "1.3"
+    },
+    {
       "code": "AGREEMENT_BINDING_INVALID",
       "category": "INVALID",
       "verdictEffect": "INVALID",
@@ -1997,6 +2012,21 @@
       "since": "1.3"
     },
     {
+      "code": "DELIVERY_AFTER_DELIVERY_DEADLINE",
+      "category": "LIMITATION",
+      "verdictEffect": "LIMITATION",
+      "meaning": {
+        "en": "A delivery was recorded after its agreed deadline. The record states both times and judges neither.",
+        "zh-CN": "交付方的某次交付在约定的截止时间之后记录。记录列明两个时间，不对其作任何评判。",
+        "ja": "納品が、合意した期限の後に記録されました。記録は両方の時刻を示すだけで、どちらも評価しません。",
+        "ko": "납품이 합의된 기한 이후에 기록되었습니다. 기록은 두 시각을 모두 밝힐 뿐 어느 쪽도 판단하지 않습니다.",
+        "ar": "سُجّل تسليم بعد موعده المتفق عليه. يذكر السجل الوقتين ولا يحكم على أيّ منهما.",
+        "es": "Una entrega se registró después de su plazo acordado. El registro indica ambas horas y no valora ninguna.",
+        "pt-BR": "Uma entrega foi registrada depois do prazo combinado. O registro informa os dois horários e não avalia nenhum deles."
+      },
+      "since": "1.3"
+    },
+    {
       "code": "DELIVERY_BINDING_INVALID",
       "category": "INVALID",
       "verdictEffect": "INVALID",
@@ -2175,6 +2205,21 @@
         "pt-BR": "O arquivo está danificado ou não está em um formato compatível. Peça o arquivo original ao remetente."
       },
       "since": "1.0"
+    },
+    {
+      "code": "DEVICE_SIGNATURE_CONTENT_SHOWN_BY_ORIGIN",
+      "category": "LIMITATION",
+      "verdictEffect": "LIMITATION",
+      "meaning": {
+        "en": "An act was signed with a key on the person's own device. The device does not show the text being signed: the page of the named site did.",
+        "zh-CN": "某项行为使用本人设备上的密钥签名。设备本身不显示所签的文字，文字由所列网站的页面显示。",
+        "ja": "ある行為が、本人の端末にある鍵で署名されました。署名される文面を表示したのは端末ではなく、記載されたサイトのページです。",
+        "ko": "어떤 행위가 본인 기기의 키로 서명되었습니다. 서명 대상 문구를 보여 준 것은 기기가 아니라 명시된 사이트의 페이지입니다.",
+        "ar": "وُقّع إجراء بمفتاح على جهاز الشخص نفسه. لا يعرض الجهاز النص الموقَّع، بل عرضته صفحة الموقع المذكور.",
+        "es": "Un acto se firmó con una clave del propio dispositivo de la persona. El dispositivo no muestra el texto que se firma: lo mostró la página del sitio indicado.",
+        "pt-BR": "Um ato foi assinado com uma chave do próprio dispositivo da pessoa. O dispositivo não mostra o texto assinado: quem o mostrou foi a página do site indicado."
+      },
+      "since": "1.3"
     },
     {
       "code": "DISCLOSURE_APPROVAL_RECORDER_ASSERTION",
@@ -3002,6 +3047,36 @@
       "since": "1.3"
     },
     {
+      "code": "INVALID_AGENT_DECISION",
+      "category": "INVALID",
+      "verdictEffect": "INVALID",
+      "meaning": {
+        "en": "The recorded history breaks a rule of this record format: the file was changed or produced incorrectly. Do not rely on it.",
+        "zh-CN": "记录的历史违反了此记录格式的规则：文件被更改或生成有误。请勿依赖它。",
+        "ja": "記録された履歴がこの記録形式の規則に違反しています。ファイルが変更されたか、正しく作成されていません。信頼しないでください。",
+        "ko": "기록된 이력이 이 기록 형식의 규칙을 위반합니다. 파일이 변경되었거나 잘못 생성되었습니다. 이 파일을 신뢰하지 마세요.",
+        "ar": "يخالف السجل التاريخي المسجَّل قاعدةً من قواعد تنسيق هذا السجل: إما أن الملف عُدّل أو أُنشئ بشكل غير صحيح. لا تعتمد عليه.",
+        "es": "El historial registrado infringe una regla de este formato de registro: el archivo se modificó o se generó incorrectamente. No confíe en él.",
+        "pt-BR": "O histórico registrado viola uma regra deste formato de registro: o arquivo foi alterado ou gerado incorretamente. Não confie nele."
+      },
+      "since": "1.3"
+    },
+    {
+      "code": "INVALID_AGENT_SIGNATURE",
+      "category": "INVALID",
+      "verdictEffect": "INVALID",
+      "meaning": {
+        "en": "Signed content does not match its signature, fingerprint or reference: the file was changed after it was issued, or it was not signed with the issuer keys used for this check.",
+        "zh-CN": "签名内容与其签名、指纹或引用不一致：文件在签发后被更改，或未使用此次检查所用的签发方密钥签名。",
+        "ja": "署名された内容が、その署名、フィンガープリント、または参照と一致しません。ファイルが発行後に変更されたか、この確認に使った発行者の鍵で署名されていません。",
+        "ko": "서명된 내용이 서명, 지문 또는 참조와 일치하지 않습니다. 파일이 발급된 후 변경되었거나 이번 확인에 사용한 발급자 키로 서명되지 않았습니다.",
+        "ar": "لا يطابق المحتوى الموقّع توقيعه أو بصمته أو مرجعه: إما أن الملف عُدّل بعد إصداره، أو لم يُوقَّع بمفاتيح المُصدر المستخدمة في هذا الفحص.",
+        "es": "El contenido firmado no coincide con su firma, su huella (hash) o su referencia: el archivo se modificó después de su emisión o no se firmó con las claves de emisor usadas para esta comprobación.",
+        "pt-BR": "O conteúdo assinado não corresponde à sua assinatura, soma de verificação (hash) ou referência: o arquivo foi alterado depois de emitido ou não foi assinado com as chaves de emissor usadas nesta verificação."
+      },
+      "since": "1.3"
+    },
+    {
       "code": "INVALID_ARRAY_DISCLOSURE",
       "category": "INVALID",
       "verdictEffect": "INVALID",
@@ -3180,6 +3255,21 @@
         "pt-BR": "O histórico registrado viola uma regra deste formato de registro: o arquivo foi alterado ou gerado incorretamente. Não confie nele."
       },
       "since": "1.0"
+    },
+    {
+      "code": "INVALID_DEVICE_SIGNATURE",
+      "category": "INVALID",
+      "verdictEffect": "INVALID",
+      "meaning": {
+        "en": "Signed content does not match its signature, fingerprint or reference: the file was changed after it was issued, or it was not signed with the issuer keys used for this check.",
+        "zh-CN": "签名内容与其签名、指纹或引用不一致：文件在签发后被更改，或未使用此次检查所用的签发方密钥签名。",
+        "ja": "署名された内容が、その署名、フィンガープリント、または参照と一致しません。ファイルが発行後に変更されたか、この確認に使った発行者の鍵で署名されていません。",
+        "ko": "서명된 내용이 서명, 지문 또는 참조와 일치하지 않습니다. 파일이 발급된 후 변경되었거나 이번 확인에 사용한 발급자 키로 서명되지 않았습니다.",
+        "ar": "لا يطابق المحتوى الموقّع توقيعه أو بصمته أو مرجعه: إما أن الملف عُدّل بعد إصداره، أو لم يُوقَّع بمفاتيح المُصدر المستخدمة في هذا الفحص.",
+        "es": "El contenido firmado no coincide con su firma, su huella (hash) o su referencia: el archivo se modificó después de su emisión o no se firmó con las claves de emisor usadas para esta comprobación.",
+        "pt-BR": "O conteúdo assinado não corresponde à sua assinatura, soma de verificação (hash) ou referência: o arquivo foi alterado depois de emitido ou não foi assinado com as chaves de emissor usadas nesta verificação."
+      },
+      "since": "1.3"
     },
     {
       "code": "INVALID_DISCLOSURE",
@@ -3453,6 +3543,21 @@
     },
     {
       "code": "INVALID_LATE_DECISION",
+      "category": "INVALID",
+      "verdictEffect": "INVALID",
+      "meaning": {
+        "en": "The recorded history breaks a rule of this record format: the file was changed or produced incorrectly. Do not rely on it.",
+        "zh-CN": "记录的历史违反了此记录格式的规则：文件被更改或生成有误。请勿依赖它。",
+        "ja": "記録された履歴がこの記録形式の規則に違反しています。ファイルが変更されたか、正しく作成されていません。信頼しないでください。",
+        "ko": "기록된 이력이 이 기록 형식의 규칙을 위반합니다. 파일이 변경되었거나 잘못 생성되었습니다. 이 파일을 신뢰하지 마세요.",
+        "ar": "يخالف السجل التاريخي المسجَّل قاعدةً من قواعد تنسيق هذا السجل: إما أن الملف عُدّل أو أُنشئ بشكل غير صحيح. لا تعتمد عليه.",
+        "es": "El historial registrado infringe una regla de este formato de registro: el archivo se modificó o se generó incorrectamente. No confíe en él.",
+        "pt-BR": "O histórico registrado viola uma regra deste formato de registro: o arquivo foi alterado ou gerado incorretamente. Não confie nele."
+      },
+      "since": "1.3"
+    },
+    {
+      "code": "INVALID_LATE_DELIVERY",
       "category": "INVALID",
       "verdictEffect": "INVALID",
       "meaning": {
@@ -5550,6 +5655,51 @@
         "pt-BR": "O histórico registrado viola uma regra deste formato de registro: o arquivo foi alterado ou gerado incorretamente. Não confie nele."
       },
       "since": "1.0"
+    },
+    {
+      "code": "REPRESENTATIVE_CHANGE_CONCLUSION_NOT_ALLOWED",
+      "category": "INVALID",
+      "verdictEffect": "INVALID",
+      "meaning": {
+        "en": "The recorded history breaks a rule of this record format: the file was changed or produced incorrectly. Do not rely on it.",
+        "zh-CN": "记录的历史违反了此记录格式的规则：文件被更改或生成有误。请勿依赖它。",
+        "ja": "記録された履歴がこの記録形式の規則に違反しています。ファイルが変更されたか、正しく作成されていません。信頼しないでください。",
+        "ko": "기록된 이력이 이 기록 형식의 규칙을 위반합니다. 파일이 변경되었거나 잘못 생성되었습니다. 이 파일을 신뢰하지 마세요.",
+        "ar": "يخالف السجل التاريخي المسجَّل قاعدةً من قواعد تنسيق هذا السجل: إما أن الملف عُدّل أو أُنشئ بشكل غير صحيح. لا تعتمد عليه.",
+        "es": "El historial registrado infringe una regla de este formato de registro: el archivo se modificó o se generó incorrectamente. No confíe en él.",
+        "pt-BR": "O histórico registrado viola uma regra deste formato de registro: o arquivo foi alterado ou gerado incorretamente. Não confie nele."
+      },
+      "since": "1.3"
+    },
+    {
+      "code": "REPRESENTATIVE_CHANGE_NOT_ALLOWED",
+      "category": "INVALID",
+      "verdictEffect": "INVALID",
+      "meaning": {
+        "en": "The recorded history breaks a rule of this record format: the file was changed or produced incorrectly. Do not rely on it.",
+        "zh-CN": "记录的历史违反了此记录格式的规则：文件被更改或生成有误。请勿依赖它。",
+        "ja": "記録された履歴がこの記録形式の規則に違反しています。ファイルが変更されたか、正しく作成されていません。信頼しないでください。",
+        "ko": "기록된 이력이 이 기록 형식의 규칙을 위반합니다. 파일이 변경되었거나 잘못 생성되었습니다. 이 파일을 신뢰하지 마세요.",
+        "ar": "يخالف السجل التاريخي المسجَّل قاعدةً من قواعد تنسيق هذا السجل: إما أن الملف عُدّل أو أُنشئ بشكل غير صحيح. لا تعتمد عليه.",
+        "es": "El historial registrado infringe una regla de este formato de registro: el archivo se modificó o se generó incorrectamente. No confíe en él.",
+        "pt-BR": "O histórico registrado viola uma regra deste formato de registro: o arquivo foi alterado ou gerado incorretamente. Não confie nele."
+      },
+      "since": "1.3"
+    },
+    {
+      "code": "REPRESENTATIVE_CHANGE_RESPONSE_NOT_ALLOWED",
+      "category": "INVALID",
+      "verdictEffect": "INVALID",
+      "meaning": {
+        "en": "The recorded history breaks a rule of this record format: the file was changed or produced incorrectly. Do not rely on it.",
+        "zh-CN": "记录的历史违反了此记录格式的规则：文件被更改或生成有误。请勿依赖它。",
+        "ja": "記録された履歴がこの記録形式の規則に違反しています。ファイルが変更されたか、正しく作成されていません。信頼しないでください。",
+        "ko": "기록된 이력이 이 기록 형식의 규칙을 위반합니다. 파일이 변경되었거나 잘못 생성되었습니다. 이 파일을 신뢰하지 마세요.",
+        "ar": "يخالف السجل التاريخي المسجَّل قاعدةً من قواعد تنسيق هذا السجل: إما أن الملف عُدّل أو أُنشئ بشكل غير صحيح. لا تعتمد عليه.",
+        "es": "El historial registrado infringe una regla de este formato de registro: el archivo se modificó o se generó incorrectamente. No confíe en él.",
+        "pt-BR": "O histórico registrado viola uma regra deste formato de registro: o arquivo foi alterado ou gerado incorretamente. Não confie nele."
+      },
+      "since": "1.3"
     },
     {
       "code": "REQUEST_DIGEST_INVALID",

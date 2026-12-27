@@ -17,7 +17,7 @@ import os
 import re
 from datetime import date as _calendar_date, datetime, timedelta, timezone
 
-from . import _anchors, _ed25519, _translations, _issuer_history, _modules, _p256, _participation, _party_signing, _references, _standing
+from . import _agent_decision, _agent_signature, _device_signature, _anchors, _ed25519, _translations, _issuer_history, _modules, _p256, _participation, _party_signing, _references, _standing
 from ._json import InputError, canonical, canonical_bytes, decode_utf8, is_integer, parse_bytes, parse_text, same
 
 RECORD_10 = "https://humanjudgment.org/ns/conformity-record/1.0"
@@ -700,6 +700,7 @@ NO_DECISION_LIMITATION = "NO_DECISION_NOT_ACCEPTANCE"
 NON_DELIVERY_LIMITATION = "NON_DELIVERY_NOT_FAULT"
 TERMINATION_NOTICE_LIMITATION = "TERMINATION_NOTICE_NOT_ADJUDICATED"
 LATE_DECISION_LIMITATION = "DECISION_AFTER_REVIEW_DEADLINE"
+LATE_DELIVERY_LIMITATION = "DELIVERY_AFTER_DELIVERY_DEADLINE"
 FILE_MATCH_LIMITATION = "ACCEPTED_WITHOUT_FILE_MATCH"
 DECISION_WITHDRAWN_LIMITATION = "DECISION_WITHDRAWN"
 DECISION_CONTESTED_LIMITATIONS = ("DECISION_CONTESTED_BY_FIRST_PARTY", "DECISION_CONTESTED_BY_SECOND_PARTY")
@@ -731,7 +732,7 @@ def check_issues(c, parties=None, rule=None):
         and _participation.issue_parties_ok(i, parties or {}, rule) and calendar_date(i.get("dueDate")) for i in issues), "INVALID_CRITERION_ISSUES")
 
 
-def record_statement_members(record):
+def record_statement_members(record, partial=False):
     """The report members noDecision and knownIssues (TypeScript: recordStatementMembers), present only when the record carries them."""
     out = {}
     if "standingProof" in record:
@@ -755,6 +756,14 @@ def record_statement_members(record):
     if late:
         out["lateDecisions"] = [{"decisionId": d["reference"]["id"], "reviewDeadline": d["afterReviewDeadline"]["reviewDeadline"],
                                  "decidedAt": d["recordedAt"]} for d in late]
+    late_deliveries = [d for d in record.get("deliveries", []) if isinstance(d, dict) and "afterDeliveryDeadline" in d]
+    if late_deliveries:
+        out["lateDeliveries"] = [{"deliveryId": d["reference"]["id"], "deliveryDeadline": d["afterDeliveryDeadline"]["deliveryDeadline"],
+                                  "deliveredAt": d["recordedAt"]} for d in late_deliveries]
+    if any(isinstance(r, dict) and "deviceSignature" in r for k in ("agreements", "deliveries", "decisions") for r in record.get(k, [])):
+        out["deviceSignatures"] = device_signatures(record, partial)
+    if record.get("specification", {}).get("agentDecisions") and not partial:
+        out["agentDecisions"] = agent_decisions(record)
     withdrawals = record.get("withdrawals")
     if withdrawals is not None:
         out["withdrawals"] = [{"decisionId": w["decisionId"], "recordedAt": w["recordedAt"]} for w in withdrawals]
@@ -822,6 +831,63 @@ def check_file_match(record):
     demand((FILE_MATCH_LIMITATION in record.get("limitations", [])) == bool(marked)
            and all(d["action"] == "ACCEPT" and record["specification"].get("fileMatchBeforeAcceptance") == "NOT_REQUIRED" for d in marked),
            "INVALID_FILE_MATCH_STATEMENT")
+
+
+def device_signatures(record, partial=False):
+    """The device-signature module (TypeScript: checkDeviceSignatures)."""
+    try:
+        return _device_signature.check(record, partial)
+    except _device_signature.DeviceSignatureError as error:
+        demand(False, str(error))
+
+
+def agent_signatures(record, grants=None, partial=False):
+    """The agent-signature module (TypeScript: checkAgentSignatures)."""
+    try:
+        return _agent_signature.check(record, canonical_time, grants, partial)
+    except (_agent_signature.AgentSignatureError, _device_signature.DeviceSignatureError):
+        demand(False, "INVALID_AGENT_SIGNATURE")
+
+
+def agent_decisions(record):
+    """The agent-decision module (TypeScript: checkAgentDecisions)."""
+    try:
+        return _agent_decision.check(record)
+    except _agent_decision.AgentDecisionError as error:
+        demand(False, str(error))
+
+
+def agent_grant_files(record, files):
+    """The grant files a signed act names by digest (TypeScript: agentGrantFiles)."""
+    found = {}
+    named = [o["agentSignature"]["grant"] for k in ("agreements", "deliveries", "decisions") for o in record[k] if "agentSignature" in o]
+    for name in named:
+        try:
+            entry = files[_agent_signature.GRANTS_PREFIX + name[7:] + ".json"]
+            data = _file_bytes(entry)
+            value = parse_bytes(data)
+            if entry.get("mediaType") == "application/json" and "sha256:" + sha256_hex(data) == entry.get("sha256") and len(data) <= 256 * 1024 \
+                    and isinstance(value, dict) and _agent_signature.digest(value.get("grant")) == name:
+                found[name] = value
+        except (Fail, InputError, ValueError, KeyError, TypeError):
+            continue
+    return found
+
+
+def check_late_deliveries(record, obligations=None):
+    """The timing module (TypeScript: checkLateDeliveries): deliveries marked as recorded after their agreed deadline; with
+    obligations, each against its own obligation's due date, or its review date for a requested correction."""
+    marked = [d for d in record["deliveries"] if "afterDeliveryDeadline" in d]
+    demand((LATE_DELIVERY_LIMITATION in record.get("limitations", [])) == bool(marked), "INVALID_LATE_DELIVERY")
+    for d in marked:
+        require_time(d["afterDeliveryDeadline"]["deliveryDeadline"])
+        demand(d["recordedAt"] > d["afterDeliveryDeadline"]["deliveryDeadline"], "INVALID_LATE_DELIVERY")
+    if obligations is None:
+        return
+    for d in record["deliveries"]:
+        window = obligations[d["obligation"]]["window"]
+        due = window["dueAt"] if d["respondsToDecisionId"] is None else window["reviewBy"]
+        demand(d["recordedAt"] <= due if "afterDeliveryDeadline" not in d else d["afterDeliveryDeadline"]["deliveryDeadline"] == due, "INVALID_LATE_DELIVERY")
 
 
 def check_late_decisions(record, obligations=None):
@@ -1094,6 +1160,10 @@ def validate_record(record, handlers):
     demand((NON_DELIVERY_LIMITATION in record.get("limitations", [])) == (missing is not None), "INVALID_NON_DELIVERY_STATEMENT")
     check_termination_notices(record, issued_at)
     check_late_decisions(record, obligations)
+    check_late_deliveries(record, obligations)
+    device_signatures(record)
+    agent_signatures(record)
+    agent_decisions(record)
     check_file_match(record)
     actor_requirement_status(record)
     # Decision standing (RECORD_13 limitations): stated only where a decision is followed by an issuer-namespaced step, and at most
@@ -1720,7 +1790,10 @@ def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessi
     statements = reporter_statements(record, files)
     accepted.update(s["path"] for s in statements)
     grant_paths, granted = grant_statements(record, files, trust)
+    agent_signed = agent_signatures(record, agent_grant_files(record, files)) if _agent_signature.uses(record) else None
     accepted.update(grant_paths)
+    # A person-signed grant is a committed file when it covers an act of this record.
+    accepted.update(_agent_signature.GRANTS_PREFIX + x["grant"][7:] + ".json" for x in agent_signed or [] if x["authorization"] == "VERIFIED")
     material = party_validation(record, files)
     if material is not None:
         accepted.update(material[0])
@@ -1787,6 +1860,8 @@ def verify_package(package, trust, handlers, anchor_trust=None, *, inspect_sessi
     if statements:
         report["reporterStatements"] = [{k: s[k] for k in ("objectId", "reporter", "kid", "publicKey")} for s in statements]
     report.update(delegations_member(record, granted))
+    if agent_signed is not None:
+        report["agentSignatures"] = agent_signed
     if anchors:
         report["anchors"] = anchors
     report.update({"reasons": reasons + anchor_reasons + key_reasons, "ignoredFiles": ignored, "commitments": commitments})
@@ -1978,7 +2053,9 @@ def verify_presentation(presentation, trust, handlers):
     report.update(_party_signing.party_signing_report(record))
     report.update(_party_signing.credentials_report(record))
     report.update(_party_signing.regions_report(record, lambda ref: None))
-    report.update(record_statement_members(record))
+    report.update(record_statement_members(record, True))
+    if _agent_signature.uses(record):
+        report["agentSignatures"] = agent_signatures(record, partial=True)
     location, location_reasons = _references.data_location_report(record) if record["schema"] == RECORD_13 else ({}, [])
     report.update(location)
     report.update(operation_attributions(record, False))

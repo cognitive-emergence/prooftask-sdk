@@ -13,8 +13,10 @@ OPERATIONS: Dict[str, Dict[str, Any]] = {
     "getAgentCapabilities": {"operationId":"getAgentCapabilities","method":"GET","path":"/capabilities","basePath":"/api/agents/v1","auth":False,"pathParams":[],"queryParams":[],"body":"none","status":200},
     "startAgentConnection": {"operationId":"startAgentConnection","method":"POST","path":"/connections","basePath":"/api/agents/v1","auth":False,"pathParams":[],"queryParams":[],"body":"required","status":201},
     "pollAgentConnection": {"operationId":"pollAgentConnection","method":"POST","path":"/connections/poll","basePath":"/api/agents/v1","auth":False,"pathParams":[],"queryParams":[],"body":"required","status":200},
+    "prepareContinuousAgreement": {"operationId":"prepareContinuousAgreement","method":"POST","path":"/continuous-results/agreement","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":[],"body":"required","status":200},
     "prepareExternalDraft": {"operationId":"prepareExternalDraft","method":"POST","path":"/drafts","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":[],"body":"required","status":201},
     "getPreparedDraftStatus": {"operationId":"getPreparedDraftStatus","method":"GET","path":"/drafts/{id}","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+    "listEvents": {"operationId":"listEvents","method":"GET","path":"/events","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":["after","wait"],"body":"none","status":200},
     "listAutomationJobs": {"operationId":"listAutomationJobs","method":"GET","path":"/jobs","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":["projectId"],"body":"none","status":200},
     "prepareAutomationJob": {"operationId":"prepareAutomationJob","method":"POST","path":"/jobs","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":[],"body":"required","status":201},
     "getAutomationJob": {"operationId":"getAutomationJob","method":"GET","path":"/jobs/{jobId}","basePath":"/api/agents/v1","auth":True,"pathParams":["jobId"],"queryParams":[],"body":"none","status":200},
@@ -28,20 +30,33 @@ OPERATIONS: Dict[str, Dict[str, Any]] = {
     "createOrganizerSubscription": {"operationId":"createOrganizerSubscription","method":"POST","path":"/organizer/subscriptions","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":[],"body":"required","status":201},
     "createProject": {"operationId":"createProject","method":"POST","path":"/projects","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":[],"body":"required","status":201},
     "getProject": {"operationId":"getProject","method":"GET","path":"/projects/{id}","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+    "answerConcern": {"operationId":"answerConcern","method":"POST","path":"/projects/{id}/answer-concern","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+    "getBatch": {"operationId":"getBatch","method":"GET","path":"/projects/{id}/batches/{batch}","basePath":"/api/agents/v1","auth":True,"pathParams":["id","batch"],"queryParams":["show","offset"],"body":"none","status":200},
+    "actOnBatch": {"operationId":"actOnBatch","method":"POST","path":"/projects/{id}/batches/{batch}","basePath":"/api/agents/v1","auth":True,"pathParams":["id","batch"],"queryParams":[],"body":"required","status":200},
+    "getBatchResult": {"operationId":"getBatchResult","method":"GET","path":"/projects/{id}/batches/{batch}/result","basePath":"/api/agents/v1","auth":True,"pathParams":["id","batch"],"queryParams":["version"],"body":"none","status":200},
     "setBuyerReference": {"operationId":"setBuyerReference","method":"POST","path":"/projects/{id}/buyer-reference","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "getCheckUsage": {"operationId":"getCheckUsage","method":"GET","path":"/projects/{id}/check-usage","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "listChecks": {"operationId":"listChecks","method":"GET","path":"/projects/{id}/checks","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "runChecks": {"operationId":"runChecks","method":"POST","path":"/projects/{id}/checks","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "previewChecks": {"operationId":"previewChecks","method":"POST","path":"/projects/{id}/checks/preview","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "getCheck": {"operationId":"getCheck","method":"GET","path":"/projects/{id}/checks/{checkId}","basePath":"/api/agents/v1","auth":True,"pathParams":["id","checkId"],"queryParams":[],"body":"none","status":200},
+    "closeRequest": {"operationId":"closeRequest","method":"POST","path":"/projects/{id}/close-request","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "raiseConcern": {"operationId":"raiseConcern","method":"POST","path":"/projects/{id}/concern","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+    "getContinuousResults": {"operationId":"getContinuousResults","method":"GET","path":"/projects/{id}/continuous","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+    "runContinuousResults": {"operationId":"runContinuousResults","method":"POST","path":"/projects/{id}/continuous","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "requestDateRevision": {"operationId":"requestDateRevision","method":"POST","path":"/projects/{id}/date-revision","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "getScopedDecision": {"operationId":"getScopedDecision","method":"GET","path":"/projects/{id}/decision","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "reportDeployment": {"operationId":"reportDeployment","method":"POST","path":"/projects/{id}/deployments","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+    "endAgreement": {"operationId":"endAgreement","method":"POST","path":"/projects/{id}/end-agreement","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "exportCheckEvidence": {"operationId":"exportCheckEvidence","method":"POST","path":"/projects/{id}/exports/check-evidence","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "exportRecord": {"operationId":"exportRecord","method":"POST","path":"/projects/{id}/exports/record","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+    "getFinanceReference": {"operationId":"getFinanceReference","method":"GET","path":"/projects/{id}/finance-reference","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+    "setFinanceReference": {"operationId":"setFinanceReference","method":"POST","path":"/projects/{id}/finance-reference","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "handoffToHuman": {"operationId":"handoffToHuman","method":"POST","path":"/projects/{id}/handoff","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+    "getHandoverFiles": {"operationId":"getHandoverFiles","method":"GET","path":"/projects/{id}/handover-files","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+    "prepareSupplierInvitation": {"operationId":"prepareSupplierInvitation","method":"POST","path":"/projects/{id}/invitation-preparation","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "requestResultIssuance": {"operationId":"requestResultIssuance","method":"POST","path":"/projects/{id}/issue-record","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+    "getMilestoneReference": {"operationId":"getMilestoneReference","method":"GET","path":"/projects/{id}/milestone-reference","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":["obligation"],"body":"none","status":200},
     "listNoDecisionRecords": {"operationId":"listNoDecisionRecords","method":"GET","path":"/projects/{id}/no-decision-records","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "requestNoDecisionRecord": {"operationId":"requestNoDecisionRecord","method":"POST","path":"/projects/{id}/no-decision-records","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":201},
     "getNoDecisionRecord": {"operationId":"getNoDecisionRecord","method":"GET","path":"/projects/{id}/no-decision-records/{recordId}","basePath":"/api/agents/v1","auth":True,"pathParams":["id","recordId"],"queryParams":[],"body":"none","status":200},
@@ -50,9 +65,14 @@ OPERATIONS: Dict[str, Dict[str, Any]] = {
     "getNonDeliveryRecord": {"operationId":"getNonDeliveryRecord","method":"GET","path":"/projects/{id}/non-delivery-records/{recordId}","basePath":"/api/agents/v1","auth":True,"pathParams":["id","recordId"],"queryParams":[],"body":"none","status":200},
     "getPrivateContent": {"operationId":"getPrivateContent","method":"GET","path":"/projects/{id}/private-content","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "getRecord": {"operationId":"getRecord","method":"GET","path":"/projects/{id}/record","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+    "listRecordCorrections": {"operationId":"listRecordCorrections","method":"GET","path":"/projects/{id}/record-corrections","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+    "correctRecord": {"operationId":"correctRecord","method":"POST","path":"/projects/{id}/record-corrections","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+    "getProjectRecord": {"operationId":"getProjectRecord","method":"GET","path":"/projects/{id}/record-corrections/{recordId}","basePath":"/api/agents/v1","auth":True,"pathParams":["id","recordId"],"queryParams":[],"body":"none","status":200},
     "getRelatedAgreements": {"operationId":"getRelatedAgreements","method":"GET","path":"/projects/{id}/related","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "respondToTerms": {"operationId":"respondToTerms","method":"POST","path":"/projects/{id}/respond","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "reviewDelivery": {"operationId":"reviewDelivery","method":"POST","path":"/projects/{id}/review","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+    "getRevision": {"operationId":"getRevision","method":"GET","path":"/projects/{id}/revision","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+    "getSettlementReference": {"operationId":"getSettlementReference","method":"GET","path":"/projects/{id}/settlement-reference","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "getStatus": {"operationId":"getStatus","method":"POST","path":"/projects/{id}/status","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "submitMaterials": {"operationId":"submitMaterials","method":"POST","path":"/projects/{id}/submit","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "sendTerminationNotice": {"operationId":"sendTerminationNotice","method":"POST","path":"/projects/{id}/termination-notice","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
@@ -85,6 +105,7 @@ OPERATIONS: Dict[str, Dict[str, Any]] = {
     "verifyProjectWebhook": {"operationId":"verifyProjectWebhook","method":"POST","path":"/webhooks/{subscriptionId}/verify","basePath":"/api/agents/v1","auth":True,"pathParams":["subscriptionId"],"queryParams":[],"body":"required","status":200},
     "listWorkspaceAudit": {"operationId":"listWorkspaceAudit","method":"GET","path":"/workspace/audit-log","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":["action","actor","target","from","to","before","limit"],"body":"none","status":200},
     "verifyWorkspaceAudit": {"operationId":"verifyWorkspaceAudit","method":"GET","path":"/workspace/audit-log/verify","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":[],"body":"none","status":200},
+    "exportWorkspaceRecords": {"operationId":"exportWorkspaceRecords","method":"GET","path":"/workspace/records","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":["from","to","history","limit","cursor"],"body":"none","status":200},
 }
 
 
@@ -121,6 +142,10 @@ class GeneratedOperations:
         """POST /api/agents/v1/connections/poll (pollAgentConnection)"""
         return self._call("pollAgentConnection", {"body": body}, request_options)
 
+    def prepare_continuous_agreement(self, *, body: "T.ContinuousAgreementRequest", request_options: Optional[Dict[str, Any]] = None) -> "T.ContinuousAgreement":
+        """POST /api/agents/v1/continuous-results/agreement (prepareContinuousAgreement)"""
+        return self._call("prepareContinuousAgreement", {"body": body}, request_options)
+
     def prepare_external_draft(self, *, body: "T.CreateDraft", request_options: Optional[Dict[str, Any]] = None) -> "T.PreparedDraft":
         """POST /api/agents/v1/drafts (prepareExternalDraft)"""
         return self._call("prepareExternalDraft", {"body": body}, request_options)
@@ -128,6 +153,10 @@ class GeneratedOperations:
     def get_prepared_draft_status(self, *, id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.PreparedDraftStatus":
         """GET /api/agents/v1/drafts/{id} (getPreparedDraftStatus)"""
         return self._call("getPreparedDraftStatus", {"id": id}, request_options)
+
+    def list_events(self, *, after: Optional[str] = None, wait: Optional[str] = None, request_options: Optional[Dict[str, Any]] = None) -> "T.AgentEvents":
+        """GET /api/agents/v1/events (listEvents)"""
+        return self._call("listEvents", {"after": after, "wait": wait}, request_options)
 
     def list_automation_jobs(self, *, project_id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.AutomationJobList":
         """GET /api/agents/v1/jobs (listAutomationJobs)"""
@@ -181,6 +210,22 @@ class GeneratedOperations:
         """GET /api/agents/v1/projects/{id} (getProject)"""
         return self._call("getProject", {"id": id}, request_options)
 
+    def answer_concern(self, *, id: str, body: "T.ConcernAnswerCommand", request_options: Optional[Dict[str, Any]] = None) -> "T.ProjectView":
+        """POST /api/agents/v1/projects/{id}/answer-concern (answerConcern)"""
+        return self._call("answerConcern", {"id": id, "body": body}, request_options)
+
+    def get_batch(self, *, id: str, batch: str, show: Optional[str] = None, offset: Optional[str] = None, request_options: Optional[Dict[str, Any]] = None) -> "T.ContinuousBatch":
+        """GET /api/agents/v1/projects/{id}/batches/{batch} (getBatch)"""
+        return self._call("getBatch", {"id": id, "batch": batch, "show": show, "offset": offset}, request_options)
+
+    def act_on_batch(self, *, id: str, batch: str, body: "T.BatchCommand", request_options: Optional[Dict[str, Any]] = None) -> "T.ContinuousBatch":
+        """POST /api/agents/v1/projects/{id}/batches/{batch} (actOnBatch)"""
+        return self._call("actOnBatch", {"id": id, "batch": batch, "body": body}, request_options)
+
+    def get_batch_result(self, *, id: str, batch: str, version: Optional[str] = None, request_options: Optional[Dict[str, Any]] = None) -> "T.BatchResultFile":
+        """GET /api/agents/v1/projects/{id}/batches/{batch}/result (getBatchResult)"""
+        return self._call("getBatchResult", {"id": id, "batch": batch, "version": version}, request_options)
+
     def set_buyer_reference(self, *, id: str, body: "T.BuyerReferenceCommand", request_options: Optional[Dict[str, Any]] = None) -> "T.BuyerReferenceResult":
         """POST /api/agents/v1/projects/{id}/buyer-reference (setBuyerReference)"""
         return self._call("setBuyerReference", {"id": id, "body": body}, request_options)
@@ -205,9 +250,21 @@ class GeneratedOperations:
         """GET /api/agents/v1/projects/{id}/checks/{checkId} (getCheck)"""
         return self._call("getCheck", {"id": id, "checkId": check_id}, request_options)
 
+    def close_request(self, *, id: str, body: "T.RequestClosingCommand", request_options: Optional[Dict[str, Any]] = None) -> "T.ProjectView":
+        """POST /api/agents/v1/projects/{id}/close-request (closeRequest)"""
+        return self._call("closeRequest", {"id": id, "body": body}, request_options)
+
     def raise_concern(self, *, id: str, body: "T.ConcernCommand", request_options: Optional[Dict[str, Any]] = None) -> "T.ProjectView":
         """POST /api/agents/v1/projects/{id}/concern (raiseConcern)"""
         return self._call("raiseConcern", {"id": id, "body": body}, request_options)
+
+    def get_continuous_results(self, *, id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.ContinuousResults":
+        """GET /api/agents/v1/projects/{id}/continuous (getContinuousResults)"""
+        return self._call("getContinuousResults", {"id": id}, request_options)
+
+    def run_continuous_results(self, *, id: str, body: "T.ContinuousCommand", request_options: Optional[Dict[str, Any]] = None) -> "T.ContinuousAnswer":
+        """POST /api/agents/v1/projects/{id}/continuous (runContinuousResults)"""
+        return self._call("runContinuousResults", {"id": id, "body": body}, request_options)
 
     def request_date_revision(self, *, id: str, body: "T.DateRevisionCommand", request_options: Optional[Dict[str, Any]] = None) -> "T.ProjectView":
         """POST /api/agents/v1/projects/{id}/date-revision (requestDateRevision)"""
@@ -221,6 +278,10 @@ class GeneratedOperations:
         """POST /api/agents/v1/projects/{id}/deployments (reportDeployment)"""
         return self._call("reportDeployment", {"id": id, "body": body}, request_options)
 
+    def end_agreement(self, *, id: str, body: "T.AgreementEndingCommand", request_options: Optional[Dict[str, Any]] = None) -> "T.ProjectView":
+        """POST /api/agents/v1/projects/{id}/end-agreement (endAgreement)"""
+        return self._call("endAgreement", {"id": id, "body": body}, request_options)
+
     def export_check_evidence(self, *, id: str, body: "T.CheckEvidenceRequest", request_options: Optional[Dict[str, Any]] = None) -> "T.CheckEvidenceExport":
         """POST /api/agents/v1/projects/{id}/exports/check-evidence (exportCheckEvidence)"""
         return self._call("exportCheckEvidence", {"id": id, "body": body}, request_options)
@@ -229,13 +290,33 @@ class GeneratedOperations:
         """POST /api/agents/v1/projects/{id}/exports/record (exportRecord)"""
         return self._call("exportRecord", {"id": id, "body": body}, request_options)
 
+    def get_finance_reference(self, *, id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.FinanceReferenceView":
+        """GET /api/agents/v1/projects/{id}/finance-reference (getFinanceReference)"""
+        return self._call("getFinanceReference", {"id": id}, request_options)
+
+    def set_finance_reference(self, *, id: str, body: "T.FinanceReferenceChoice", request_options: Optional[Dict[str, Any]] = None) -> "T.FinanceReferenceView":
+        """POST /api/agents/v1/projects/{id}/finance-reference (setFinanceReference)"""
+        return self._call("setFinanceReference", {"id": id, "body": body}, request_options)
+
     def handoff_to_human(self, *, id: str, body: "T.HandoffCommand", request_options: Optional[Dict[str, Any]] = None) -> "T.ProjectView":
         """POST /api/agents/v1/projects/{id}/handoff (handoffToHuman)"""
         return self._call("handoffToHuman", {"id": id, "body": body}, request_options)
 
+    def get_handover_files(self, *, id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.HandoverFiles":
+        """GET /api/agents/v1/projects/{id}/handover-files (getHandoverFiles)"""
+        return self._call("getHandoverFiles", {"id": id}, request_options)
+
+    def prepare_supplier_invitation(self, *, id: str, body: "T.InvitationPreparation", request_options: Optional[Dict[str, Any]] = None) -> "T.InvitationPreparationResult":
+        """POST /api/agents/v1/projects/{id}/invitation-preparation (prepareSupplierInvitation)"""
+        return self._call("prepareSupplierInvitation", {"id": id, "body": body}, request_options)
+
     def request_result_issuance(self, *, id: str, body: "T.IssueRecordCommand", request_options: Optional[Dict[str, Any]] = None) -> "T.ProjectView":
         """POST /api/agents/v1/projects/{id}/issue-record (requestResultIssuance)"""
         return self._call("requestResultIssuance", {"id": id, "body": body}, request_options)
+
+    def get_milestone_reference(self, *, id: str, obligation: str, request_options: Optional[Dict[str, Any]] = None) -> "T.MilestoneReference":
+        """GET /api/agents/v1/projects/{id}/milestone-reference (getMilestoneReference)"""
+        return self._call("getMilestoneReference", {"id": id, "obligation": obligation}, request_options)
 
     def list_no_decision_records(self, *, id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.NoDecisionRecordList":
         """GET /api/agents/v1/projects/{id}/no-decision-records (listNoDecisionRecords)"""
@@ -269,6 +350,18 @@ class GeneratedOperations:
         """GET /api/agents/v1/projects/{id}/record (getRecord)"""
         return self._call("getRecord", {"id": id}, request_options)
 
+    def list_record_corrections(self, *, id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.RecordCorrections":
+        """GET /api/agents/v1/projects/{id}/record-corrections (listRecordCorrections)"""
+        return self._call("listRecordCorrections", {"id": id}, request_options)
+
+    def correct_record(self, *, id: str, body: "T.RecordCorrectionCommand", request_options: Optional[Dict[str, Any]] = None) -> "T.RecordCorrections":
+        """POST /api/agents/v1/projects/{id}/record-corrections (correctRecord)"""
+        return self._call("correctRecord", {"id": id, "body": body}, request_options)
+
+    def get_project_record(self, *, id: str, record_id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.ResultRecordFile":
+        """GET /api/agents/v1/projects/{id}/record-corrections/{recordId} (getProjectRecord)"""
+        return self._call("getProjectRecord", {"id": id, "recordId": record_id}, request_options)
+
     def get_related_agreements(self, *, id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.RelatedAgreements":
         """GET /api/agents/v1/projects/{id}/related (getRelatedAgreements)"""
         return self._call("getRelatedAgreements", {"id": id}, request_options)
@@ -280,6 +373,14 @@ class GeneratedOperations:
     def review_delivery(self, *, id: str, body: "T.ReviewCommand", request_options: Optional[Dict[str, Any]] = None) -> "T.ProjectView":
         """POST /api/agents/v1/projects/{id}/review (reviewDelivery)"""
         return self._call("reviewDelivery", {"id": id, "body": body}, request_options)
+
+    def get_revision(self, *, id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.Revision":
+        """GET /api/agents/v1/projects/{id}/revision (getRevision)"""
+        return self._call("getRevision", {"id": id}, request_options)
+
+    def get_settlement_reference(self, *, id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.SettlementReference":
+        """GET /api/agents/v1/projects/{id}/settlement-reference (getSettlementReference)"""
+        return self._call("getSettlementReference", {"id": id}, request_options)
 
     def get_status(self, *, id: str, body: "T.NonceRequest", request_options: Optional[Dict[str, Any]] = None) -> "T.AgentStatusExport":
         """POST /api/agents/v1/projects/{id}/status (getStatus)"""
@@ -416,3 +517,7 @@ class GeneratedOperations:
     def verify_workspace_audit(self, *, request_options: Optional[Dict[str, Any]] = None) -> "T.WorkspaceAuditVerification":
         """GET /api/agents/v1/workspace/audit-log/verify (verifyWorkspaceAudit)"""
         return self._call("verifyWorkspaceAudit", {}, request_options)
+
+    def export_workspace_records(self, *, from_: Optional[str] = None, to: Optional[str] = None, history: Optional[str] = None, limit: Optional[str] = None, cursor: Optional[str] = None, request_options: Optional[Dict[str, Any]] = None) -> "T.WorkspaceRecordPage":
+        """GET /api/agents/v1/workspace/records (exportWorkspaceRecords)"""
+        return self._call("exportWorkspaceRecords", {"from": from_, "to": to, "history": history, "limit": limit, "cursor": cursor}, request_options)

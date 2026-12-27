@@ -13,8 +13,10 @@ export const OPERATIONS = {
   getAgentCapabilities: {"operationId":"getAgentCapabilities","method":"GET","path":"/capabilities","basePath":"/api/agents/v1","auth":false,"pathParams":[],"queryParams":[],"body":"none","status":200},
   startAgentConnection: {"operationId":"startAgentConnection","method":"POST","path":"/connections","basePath":"/api/agents/v1","auth":false,"pathParams":[],"queryParams":[],"body":"required","status":201},
   pollAgentConnection: {"operationId":"pollAgentConnection","method":"POST","path":"/connections/poll","basePath":"/api/agents/v1","auth":false,"pathParams":[],"queryParams":[],"body":"required","status":200},
+  prepareContinuousAgreement: {"operationId":"prepareContinuousAgreement","method":"POST","path":"/continuous-results/agreement","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":[],"body":"required","status":200},
   prepareExternalDraft: {"operationId":"prepareExternalDraft","method":"POST","path":"/drafts","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":[],"body":"required","status":201},
   getPreparedDraftStatus: {"operationId":"getPreparedDraftStatus","method":"GET","path":"/drafts/{id}","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+  listEvents: {"operationId":"listEvents","method":"GET","path":"/events","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":["after","wait"],"body":"none","status":200},
   listAutomationJobs: {"operationId":"listAutomationJobs","method":"GET","path":"/jobs","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":["projectId"],"body":"none","status":200},
   prepareAutomationJob: {"operationId":"prepareAutomationJob","method":"POST","path":"/jobs","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":[],"body":"required","status":201},
   getAutomationJob: {"operationId":"getAutomationJob","method":"GET","path":"/jobs/{jobId}","basePath":"/api/agents/v1","auth":true,"pathParams":["jobId"],"queryParams":[],"body":"none","status":200},
@@ -28,20 +30,33 @@ export const OPERATIONS = {
   createOrganizerSubscription: {"operationId":"createOrganizerSubscription","method":"POST","path":"/organizer/subscriptions","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":[],"body":"required","status":201},
   createProject: {"operationId":"createProject","method":"POST","path":"/projects","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":[],"body":"required","status":201},
   getProject: {"operationId":"getProject","method":"GET","path":"/projects/{id}","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+  answerConcern: {"operationId":"answerConcern","method":"POST","path":"/projects/{id}/answer-concern","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+  getBatch: {"operationId":"getBatch","method":"GET","path":"/projects/{id}/batches/{batch}","basePath":"/api/agents/v1","auth":true,"pathParams":["id","batch"],"queryParams":["show","offset"],"body":"none","status":200},
+  actOnBatch: {"operationId":"actOnBatch","method":"POST","path":"/projects/{id}/batches/{batch}","basePath":"/api/agents/v1","auth":true,"pathParams":["id","batch"],"queryParams":[],"body":"required","status":200},
+  getBatchResult: {"operationId":"getBatchResult","method":"GET","path":"/projects/{id}/batches/{batch}/result","basePath":"/api/agents/v1","auth":true,"pathParams":["id","batch"],"queryParams":["version"],"body":"none","status":200},
   setBuyerReference: {"operationId":"setBuyerReference","method":"POST","path":"/projects/{id}/buyer-reference","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   getCheckUsage: {"operationId":"getCheckUsage","method":"GET","path":"/projects/{id}/check-usage","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   listChecks: {"operationId":"listChecks","method":"GET","path":"/projects/{id}/checks","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   runChecks: {"operationId":"runChecks","method":"POST","path":"/projects/{id}/checks","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   previewChecks: {"operationId":"previewChecks","method":"POST","path":"/projects/{id}/checks/preview","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   getCheck: {"operationId":"getCheck","method":"GET","path":"/projects/{id}/checks/{checkId}","basePath":"/api/agents/v1","auth":true,"pathParams":["id","checkId"],"queryParams":[],"body":"none","status":200},
+  closeRequest: {"operationId":"closeRequest","method":"POST","path":"/projects/{id}/close-request","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   raiseConcern: {"operationId":"raiseConcern","method":"POST","path":"/projects/{id}/concern","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+  getContinuousResults: {"operationId":"getContinuousResults","method":"GET","path":"/projects/{id}/continuous","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+  runContinuousResults: {"operationId":"runContinuousResults","method":"POST","path":"/projects/{id}/continuous","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   requestDateRevision: {"operationId":"requestDateRevision","method":"POST","path":"/projects/{id}/date-revision","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   getScopedDecision: {"operationId":"getScopedDecision","method":"GET","path":"/projects/{id}/decision","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   reportDeployment: {"operationId":"reportDeployment","method":"POST","path":"/projects/{id}/deployments","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+  endAgreement: {"operationId":"endAgreement","method":"POST","path":"/projects/{id}/end-agreement","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   exportCheckEvidence: {"operationId":"exportCheckEvidence","method":"POST","path":"/projects/{id}/exports/check-evidence","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   exportRecord: {"operationId":"exportRecord","method":"POST","path":"/projects/{id}/exports/record","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+  getFinanceReference: {"operationId":"getFinanceReference","method":"GET","path":"/projects/{id}/finance-reference","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+  setFinanceReference: {"operationId":"setFinanceReference","method":"POST","path":"/projects/{id}/finance-reference","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   handoffToHuman: {"operationId":"handoffToHuman","method":"POST","path":"/projects/{id}/handoff","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+  getHandoverFiles: {"operationId":"getHandoverFiles","method":"GET","path":"/projects/{id}/handover-files","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+  prepareSupplierInvitation: {"operationId":"prepareSupplierInvitation","method":"POST","path":"/projects/{id}/invitation-preparation","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   requestResultIssuance: {"operationId":"requestResultIssuance","method":"POST","path":"/projects/{id}/issue-record","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+  getMilestoneReference: {"operationId":"getMilestoneReference","method":"GET","path":"/projects/{id}/milestone-reference","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":["obligation"],"body":"none","status":200},
   listNoDecisionRecords: {"operationId":"listNoDecisionRecords","method":"GET","path":"/projects/{id}/no-decision-records","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   requestNoDecisionRecord: {"operationId":"requestNoDecisionRecord","method":"POST","path":"/projects/{id}/no-decision-records","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":201},
   getNoDecisionRecord: {"operationId":"getNoDecisionRecord","method":"GET","path":"/projects/{id}/no-decision-records/{recordId}","basePath":"/api/agents/v1","auth":true,"pathParams":["id","recordId"],"queryParams":[],"body":"none","status":200},
@@ -50,9 +65,14 @@ export const OPERATIONS = {
   getNonDeliveryRecord: {"operationId":"getNonDeliveryRecord","method":"GET","path":"/projects/{id}/non-delivery-records/{recordId}","basePath":"/api/agents/v1","auth":true,"pathParams":["id","recordId"],"queryParams":[],"body":"none","status":200},
   getPrivateContent: {"operationId":"getPrivateContent","method":"GET","path":"/projects/{id}/private-content","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   getRecord: {"operationId":"getRecord","method":"GET","path":"/projects/{id}/record","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+  listRecordCorrections: {"operationId":"listRecordCorrections","method":"GET","path":"/projects/{id}/record-corrections","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+  correctRecord: {"operationId":"correctRecord","method":"POST","path":"/projects/{id}/record-corrections","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+  getProjectRecord: {"operationId":"getProjectRecord","method":"GET","path":"/projects/{id}/record-corrections/{recordId}","basePath":"/api/agents/v1","auth":true,"pathParams":["id","recordId"],"queryParams":[],"body":"none","status":200},
   getRelatedAgreements: {"operationId":"getRelatedAgreements","method":"GET","path":"/projects/{id}/related","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   respondToTerms: {"operationId":"respondToTerms","method":"POST","path":"/projects/{id}/respond","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   reviewDelivery: {"operationId":"reviewDelivery","method":"POST","path":"/projects/{id}/review","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+  getRevision: {"operationId":"getRevision","method":"GET","path":"/projects/{id}/revision","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+  getSettlementReference: {"operationId":"getSettlementReference","method":"GET","path":"/projects/{id}/settlement-reference","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   getStatus: {"operationId":"getStatus","method":"POST","path":"/projects/{id}/status","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   submitMaterials: {"operationId":"submitMaterials","method":"POST","path":"/projects/{id}/submit","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   sendTerminationNotice: {"operationId":"sendTerminationNotice","method":"POST","path":"/projects/{id}/termination-notice","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
@@ -85,6 +105,7 @@ export const OPERATIONS = {
   verifyProjectWebhook: {"operationId":"verifyProjectWebhook","method":"POST","path":"/webhooks/{subscriptionId}/verify","basePath":"/api/agents/v1","auth":true,"pathParams":["subscriptionId"],"queryParams":[],"body":"required","status":200},
   listWorkspaceAudit: {"operationId":"listWorkspaceAudit","method":"GET","path":"/workspace/audit-log","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":["action","actor","target","from","to","before","limit"],"body":"none","status":200},
   verifyWorkspaceAudit: {"operationId":"verifyWorkspaceAudit","method":"GET","path":"/workspace/audit-log/verify","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":[],"body":"none","status":200},
+  exportWorkspaceRecords: {"operationId":"exportWorkspaceRecords","method":"GET","path":"/workspace/records","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":["from","to","history","limit","cursor"],"body":"none","status":200},
 } as const satisfies Record<string, OperationSpec>;
 
 /** Arguments of each operation: path and query parameters by name, and the JSON request body as `body`. */
@@ -95,8 +116,10 @@ export interface OperationArgs {
   getAgentCapabilities: {  };
   startAgentConnection: { body: T.ConnectionRequest; };
   pollAgentConnection: { body: T.ConnectionPollRequest; };
+  prepareContinuousAgreement: { body: T.ContinuousAgreementRequest; };
   prepareExternalDraft: { body: T.CreateDraft; };
   getPreparedDraftStatus: { id: string; };
+  listEvents: { after?: string; wait?: number; };
   listAutomationJobs: { projectId: string; };
   prepareAutomationJob: { body: T.AutomationJobInput; };
   getAutomationJob: { jobId: string; };
@@ -110,20 +133,33 @@ export interface OperationArgs {
   createOrganizerSubscription: { body: T.OrganizerSubscriptionRequest; };
   createProject: { body: T.CreateProject; };
   getProject: { id: string; };
+  answerConcern: { id: string; body: T.ConcernAnswerCommand; };
+  getBatch: { id: string; batch: string; show?: "ALL" | "ELIGIBLE" | "EXCLUDED" | "PENDING" | "REVIEW"; offset?: number; };
+  actOnBatch: { id: string; batch: string; body: T.BatchCommand; };
+  getBatchResult: { id: string; batch: string; version?: number; };
   setBuyerReference: { id: string; body: T.BuyerReferenceCommand; };
   getCheckUsage: { id: string; };
   listChecks: { id: string; };
   runChecks: { id: string; body: T.CheckRequest; };
   previewChecks: { id: string; body: T.CheckPreviewRequest; };
   getCheck: { id: string; checkId: string; };
+  closeRequest: { id: string; body: T.RequestClosingCommand; };
   raiseConcern: { id: string; body: T.ConcernCommand; };
+  getContinuousResults: { id: string; };
+  runContinuousResults: { id: string; body: T.ContinuousCommand; };
   requestDateRevision: { id: string; body: T.DateRevisionCommand; };
   getScopedDecision: { id: string; };
   reportDeployment: { id: string; body: T.DeploymentReport; };
+  endAgreement: { id: string; body: T.AgreementEndingCommand; };
   exportCheckEvidence: { id: string; body: T.CheckEvidenceRequest; };
   exportRecord: { id: string; body: T.ExportRequest; };
+  getFinanceReference: { id: string; };
+  setFinanceReference: { id: string; body: T.FinanceReferenceChoice; };
   handoffToHuman: { id: string; body: T.HandoffCommand; };
+  getHandoverFiles: { id: string; };
+  prepareSupplierInvitation: { id: string; body: T.InvitationPreparation; };
   requestResultIssuance: { id: string; body: T.IssueRecordCommand; };
+  getMilestoneReference: { id: string; obligation: string; };
   listNoDecisionRecords: { id: string; };
   requestNoDecisionRecord: { id: string; body: T.NoDecisionRecordRequest; };
   getNoDecisionRecord: { id: string; recordId: string; };
@@ -132,9 +168,14 @@ export interface OperationArgs {
   getNonDeliveryRecord: { id: string; recordId: string; };
   getPrivateContent: { id: string; };
   getRecord: { id: string; };
+  listRecordCorrections: { id: string; };
+  correctRecord: { id: string; body: T.RecordCorrectionCommand; };
+  getProjectRecord: { id: string; recordId: string; };
   getRelatedAgreements: { id: string; };
   respondToTerms: { id: string; body: T.RespondCommand; };
   reviewDelivery: { id: string; body: T.ReviewCommand; };
+  getRevision: { id: string; };
+  getSettlementReference: { id: string; };
   getStatus: { id: string; body: T.NonceRequest; };
   submitMaterials: { id: string; body: T.SubmitCommand; };
   sendTerminationNotice: { id: string; body: T.TerminationNoticeCommand; };
@@ -167,6 +208,7 @@ export interface OperationArgs {
   verifyProjectWebhook: { subscriptionId: string; body: T.WebhookVerify; };
   listWorkspaceAudit: { action?: string; actor?: string; target?: string; from?: string; to?: string; before?: number; limit?: number; };
   verifyWorkspaceAudit: {  };
+  exportWorkspaceRecords: { from?: string; to?: string; history?: "0" | "1"; limit?: number; cursor?: string; };
 }
 
 /** Successful response of each operation. */
@@ -177,8 +219,10 @@ export interface OperationResults {
   getAgentCapabilities: T.AgentCapabilities;
   startAgentConnection: T.Connection;
   pollAgentConnection: T.ConnectionPoll;
+  prepareContinuousAgreement: T.ContinuousAgreement;
   prepareExternalDraft: T.PreparedDraft;
   getPreparedDraftStatus: T.PreparedDraftStatus;
+  listEvents: T.AgentEvents;
   listAutomationJobs: T.AutomationJobList;
   prepareAutomationJob: T.AutomationJob;
   getAutomationJob: T.AutomationJobStatus;
@@ -192,20 +236,33 @@ export interface OperationResults {
   createOrganizerSubscription: T.OrganizerSubscription;
   createProject: T.ProjectView;
   getProject: T.ProjectView;
+  answerConcern: T.ProjectView;
+  getBatch: T.ContinuousBatch;
+  actOnBatch: T.ContinuousBatch;
+  getBatchResult: T.BatchResultFile;
   setBuyerReference: T.BuyerReferenceResult;
   getCheckUsage: T.CheckUsage;
   listChecks: T.CheckList;
   runChecks: T.CheckExecution;
   previewChecks: T.CheckPreview;
   getCheck: T.CheckRead;
+  closeRequest: T.ProjectView;
   raiseConcern: T.ProjectView;
+  getContinuousResults: T.ContinuousResults;
+  runContinuousResults: T.ContinuousAnswer;
   requestDateRevision: T.ProjectView;
   getScopedDecision: T.ScopedDecision;
   reportDeployment: T.DeploymentResponse;
+  endAgreement: T.ProjectView;
   exportCheckEvidence: T.CheckEvidenceExport;
   exportRecord: T.ResultRecordFile;
+  getFinanceReference: T.FinanceReferenceView;
+  setFinanceReference: T.FinanceReferenceView;
   handoffToHuman: T.ProjectView;
+  getHandoverFiles: T.HandoverFiles;
+  prepareSupplierInvitation: T.InvitationPreparationResult;
   requestResultIssuance: T.ProjectView;
+  getMilestoneReference: T.MilestoneReference;
   listNoDecisionRecords: T.NoDecisionRecordList;
   requestNoDecisionRecord: T.NoDecisionRecordSummary;
   getNoDecisionRecord: T.ResultRecordFile;
@@ -214,9 +271,14 @@ export interface OperationResults {
   getNonDeliveryRecord: T.ResultRecordFile;
   getPrivateContent: T.PrivateContent;
   getRecord: T.ResultRecordFile;
+  listRecordCorrections: T.RecordCorrections;
+  correctRecord: T.RecordCorrections;
+  getProjectRecord: T.ResultRecordFile;
   getRelatedAgreements: T.RelatedAgreements;
   respondToTerms: T.ProjectView;
   reviewDelivery: T.ProjectView;
+  getRevision: T.Revision;
+  getSettlementReference: T.SettlementReference;
   getStatus: T.AgentStatusExport;
   submitMaterials: T.ProjectView;
   sendTerminationNotice: T.ProjectView;
@@ -249,6 +311,7 @@ export interface OperationResults {
   verifyProjectWebhook: T.VerifiedProjectEvent;
   listWorkspaceAudit: T.WorkspaceAuditPage;
   verifyWorkspaceAudit: T.WorkspaceAuditVerification;
+  exportWorkspaceRecords: T.WorkspaceRecordPage;
 }
 
 /** One method per operation. The hand-written client (../client.ts) supplies transport, retries and errors. */
@@ -286,6 +349,11 @@ export abstract class GeneratedOperations {
     return this.call("pollAgentConnection", args, options);
   }
 
+  /** POST /api/agents/v1/continuous-results/agreement (prepareContinuousAgreement) */
+  prepareContinuousAgreement(args: OperationArgs["prepareContinuousAgreement"], options?: RequestOptions): Promise<OperationResults["prepareContinuousAgreement"]> {
+    return this.call("prepareContinuousAgreement", args, options);
+  }
+
   /** POST /api/agents/v1/drafts (prepareExternalDraft) */
   prepareExternalDraft(args: OperationArgs["prepareExternalDraft"], options?: RequestOptions): Promise<OperationResults["prepareExternalDraft"]> {
     return this.call("prepareExternalDraft", args, options);
@@ -294,6 +362,11 @@ export abstract class GeneratedOperations {
   /** GET /api/agents/v1/drafts/{id} (getPreparedDraftStatus) */
   getPreparedDraftStatus(args: OperationArgs["getPreparedDraftStatus"], options?: RequestOptions): Promise<OperationResults["getPreparedDraftStatus"]> {
     return this.call("getPreparedDraftStatus", args, options);
+  }
+
+  /** GET /api/agents/v1/events (listEvents) */
+  listEvents(args: OperationArgs["listEvents"] = {}, options?: RequestOptions): Promise<OperationResults["listEvents"]> {
+    return this.call("listEvents", args, options);
   }
 
   /** GET /api/agents/v1/jobs (listAutomationJobs) */
@@ -361,6 +434,26 @@ export abstract class GeneratedOperations {
     return this.call("getProject", args, options);
   }
 
+  /** POST /api/agents/v1/projects/{id}/answer-concern (answerConcern) */
+  answerConcern(args: OperationArgs["answerConcern"], options?: RequestOptions): Promise<OperationResults["answerConcern"]> {
+    return this.call("answerConcern", args, options);
+  }
+
+  /** GET /api/agents/v1/projects/{id}/batches/{batch} (getBatch) */
+  getBatch(args: OperationArgs["getBatch"], options?: RequestOptions): Promise<OperationResults["getBatch"]> {
+    return this.call("getBatch", args, options);
+  }
+
+  /** POST /api/agents/v1/projects/{id}/batches/{batch} (actOnBatch) */
+  actOnBatch(args: OperationArgs["actOnBatch"], options?: RequestOptions): Promise<OperationResults["actOnBatch"]> {
+    return this.call("actOnBatch", args, options);
+  }
+
+  /** GET /api/agents/v1/projects/{id}/batches/{batch}/result (getBatchResult) */
+  getBatchResult(args: OperationArgs["getBatchResult"], options?: RequestOptions): Promise<OperationResults["getBatchResult"]> {
+    return this.call("getBatchResult", args, options);
+  }
+
   /** POST /api/agents/v1/projects/{id}/buyer-reference (setBuyerReference) */
   setBuyerReference(args: OperationArgs["setBuyerReference"], options?: RequestOptions): Promise<OperationResults["setBuyerReference"]> {
     return this.call("setBuyerReference", args, options);
@@ -391,9 +484,24 @@ export abstract class GeneratedOperations {
     return this.call("getCheck", args, options);
   }
 
+  /** POST /api/agents/v1/projects/{id}/close-request (closeRequest) */
+  closeRequest(args: OperationArgs["closeRequest"], options?: RequestOptions): Promise<OperationResults["closeRequest"]> {
+    return this.call("closeRequest", args, options);
+  }
+
   /** POST /api/agents/v1/projects/{id}/concern (raiseConcern) */
   raiseConcern(args: OperationArgs["raiseConcern"], options?: RequestOptions): Promise<OperationResults["raiseConcern"]> {
     return this.call("raiseConcern", args, options);
+  }
+
+  /** GET /api/agents/v1/projects/{id}/continuous (getContinuousResults) */
+  getContinuousResults(args: OperationArgs["getContinuousResults"], options?: RequestOptions): Promise<OperationResults["getContinuousResults"]> {
+    return this.call("getContinuousResults", args, options);
+  }
+
+  /** POST /api/agents/v1/projects/{id}/continuous (runContinuousResults) */
+  runContinuousResults(args: OperationArgs["runContinuousResults"], options?: RequestOptions): Promise<OperationResults["runContinuousResults"]> {
+    return this.call("runContinuousResults", args, options);
   }
 
   /** POST /api/agents/v1/projects/{id}/date-revision (requestDateRevision) */
@@ -411,6 +519,11 @@ export abstract class GeneratedOperations {
     return this.call("reportDeployment", args, options);
   }
 
+  /** POST /api/agents/v1/projects/{id}/end-agreement (endAgreement) */
+  endAgreement(args: OperationArgs["endAgreement"], options?: RequestOptions): Promise<OperationResults["endAgreement"]> {
+    return this.call("endAgreement", args, options);
+  }
+
   /** POST /api/agents/v1/projects/{id}/exports/check-evidence (exportCheckEvidence) */
   exportCheckEvidence(args: OperationArgs["exportCheckEvidence"], options?: RequestOptions): Promise<OperationResults["exportCheckEvidence"]> {
     return this.call("exportCheckEvidence", args, options);
@@ -421,14 +534,39 @@ export abstract class GeneratedOperations {
     return this.call("exportRecord", args, options);
   }
 
+  /** GET /api/agents/v1/projects/{id}/finance-reference (getFinanceReference) */
+  getFinanceReference(args: OperationArgs["getFinanceReference"], options?: RequestOptions): Promise<OperationResults["getFinanceReference"]> {
+    return this.call("getFinanceReference", args, options);
+  }
+
+  /** POST /api/agents/v1/projects/{id}/finance-reference (setFinanceReference) */
+  setFinanceReference(args: OperationArgs["setFinanceReference"], options?: RequestOptions): Promise<OperationResults["setFinanceReference"]> {
+    return this.call("setFinanceReference", args, options);
+  }
+
   /** POST /api/agents/v1/projects/{id}/handoff (handoffToHuman) */
   handoffToHuman(args: OperationArgs["handoffToHuman"], options?: RequestOptions): Promise<OperationResults["handoffToHuman"]> {
     return this.call("handoffToHuman", args, options);
   }
 
+  /** GET /api/agents/v1/projects/{id}/handover-files (getHandoverFiles) */
+  getHandoverFiles(args: OperationArgs["getHandoverFiles"], options?: RequestOptions): Promise<OperationResults["getHandoverFiles"]> {
+    return this.call("getHandoverFiles", args, options);
+  }
+
+  /** POST /api/agents/v1/projects/{id}/invitation-preparation (prepareSupplierInvitation) */
+  prepareSupplierInvitation(args: OperationArgs["prepareSupplierInvitation"], options?: RequestOptions): Promise<OperationResults["prepareSupplierInvitation"]> {
+    return this.call("prepareSupplierInvitation", args, options);
+  }
+
   /** POST /api/agents/v1/projects/{id}/issue-record (requestResultIssuance) */
   requestResultIssuance(args: OperationArgs["requestResultIssuance"], options?: RequestOptions): Promise<OperationResults["requestResultIssuance"]> {
     return this.call("requestResultIssuance", args, options);
+  }
+
+  /** GET /api/agents/v1/projects/{id}/milestone-reference (getMilestoneReference) */
+  getMilestoneReference(args: OperationArgs["getMilestoneReference"], options?: RequestOptions): Promise<OperationResults["getMilestoneReference"]> {
+    return this.call("getMilestoneReference", args, options);
   }
 
   /** GET /api/agents/v1/projects/{id}/no-decision-records (listNoDecisionRecords) */
@@ -471,6 +609,21 @@ export abstract class GeneratedOperations {
     return this.call("getRecord", args, options);
   }
 
+  /** GET /api/agents/v1/projects/{id}/record-corrections (listRecordCorrections) */
+  listRecordCorrections(args: OperationArgs["listRecordCorrections"], options?: RequestOptions): Promise<OperationResults["listRecordCorrections"]> {
+    return this.call("listRecordCorrections", args, options);
+  }
+
+  /** POST /api/agents/v1/projects/{id}/record-corrections (correctRecord) */
+  correctRecord(args: OperationArgs["correctRecord"], options?: RequestOptions): Promise<OperationResults["correctRecord"]> {
+    return this.call("correctRecord", args, options);
+  }
+
+  /** GET /api/agents/v1/projects/{id}/record-corrections/{recordId} (getProjectRecord) */
+  getProjectRecord(args: OperationArgs["getProjectRecord"], options?: RequestOptions): Promise<OperationResults["getProjectRecord"]> {
+    return this.call("getProjectRecord", args, options);
+  }
+
   /** GET /api/agents/v1/projects/{id}/related (getRelatedAgreements) */
   getRelatedAgreements(args: OperationArgs["getRelatedAgreements"], options?: RequestOptions): Promise<OperationResults["getRelatedAgreements"]> {
     return this.call("getRelatedAgreements", args, options);
@@ -484,6 +637,16 @@ export abstract class GeneratedOperations {
   /** POST /api/agents/v1/projects/{id}/review (reviewDelivery) */
   reviewDelivery(args: OperationArgs["reviewDelivery"], options?: RequestOptions): Promise<OperationResults["reviewDelivery"]> {
     return this.call("reviewDelivery", args, options);
+  }
+
+  /** GET /api/agents/v1/projects/{id}/revision (getRevision) */
+  getRevision(args: OperationArgs["getRevision"], options?: RequestOptions): Promise<OperationResults["getRevision"]> {
+    return this.call("getRevision", args, options);
+  }
+
+  /** GET /api/agents/v1/projects/{id}/settlement-reference (getSettlementReference) */
+  getSettlementReference(args: OperationArgs["getSettlementReference"], options?: RequestOptions): Promise<OperationResults["getSettlementReference"]> {
+    return this.call("getSettlementReference", args, options);
   }
 
   /** POST /api/agents/v1/projects/{id}/status (getStatus) */
@@ -654,5 +817,10 @@ export abstract class GeneratedOperations {
   /** GET /api/agents/v1/workspace/audit-log/verify (verifyWorkspaceAudit) */
   verifyWorkspaceAudit(args: OperationArgs["verifyWorkspaceAudit"] = {}, options?: RequestOptions): Promise<OperationResults["verifyWorkspaceAudit"]> {
     return this.call("verifyWorkspaceAudit", args, options);
+  }
+
+  /** GET /api/agents/v1/workspace/records (exportWorkspaceRecords) */
+  exportWorkspaceRecords(args: OperationArgs["exportWorkspaceRecords"] = {}, options?: RequestOptions): Promise<OperationResults["exportWorkspaceRecords"]> {
+    return this.call("exportWorkspaceRecords", args, options);
   }
 }

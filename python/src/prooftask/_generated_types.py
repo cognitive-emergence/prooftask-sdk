@@ -2,7 +2,7 @@
 # flake8: noqa
 from typing import Any, Dict, List, Literal, NoReturn, TypedDict, Union
 
-API_VERSION = "0.5.0"
+API_VERSION = "0.6.0"
 
 
 class _AgentBillingRequired(TypedDict):
@@ -82,6 +82,7 @@ class AgentCapabilities(_AgentCapabilitiesRequired, total=False):
     agreementOptions: "AgreementOptions"
     checks: "AgentCapabilitiesChecks"
     conformity: "AgentCapabilitiesConformity"
+    continuousResults: "Dict[str, Any]"
     environment: "Literal[\"sandbox\"]"
     mcpTransport: "Dict[str, Any]"
     templates: "Dict[str, Any]"
@@ -105,6 +106,29 @@ class AgentCapabilitiesConformity(TypedDict):
     terms: "Literal[\"Accepterms 2027 BE\"]"
     verifier: "Literal[\"/developers/verify-conformity.mjs\"]"
     version: "Literal[\"1.0\"]"
+
+
+class AgentEvents(TypedDict):
+    cursor: "Union[str, None]"
+    events: "List[ProjectEvent]"
+    more: "bool"
+    proposals: "List[AgentEventsProposalsItem]"
+    schema: "Literal[\"prooftask.agent-events/v1\"]"
+
+
+class AgentEventsProposalsItem(TypedDict):
+    proposalId: "str"
+    state: "str"
+    updatedAt: "str"
+    version: "int"
+
+
+class AgentSignatureRequest(TypedDict):
+    canonical: "str"
+    digest: "str"
+    recorded: "Literal[False]"
+    schema: "Literal[\"prooftask.agent-signature-request/v1\"]"
+    statement: "Dict[str, Any]"
 
 
 class AgentStatus(TypedDict):
@@ -133,6 +157,35 @@ class AgentStatusBodyIssuer(TypedDict):
 
 
 AgentStatusExport = Union["AgentStatus", "ConformityStatus"]
+
+
+class _AgreementControlRequired(TypedDict):
+    action: "str"
+    command: "Literal[\"answer-concern\", \"end-agreement\", \"close-request\", \"termination-notice\"]"
+    permission: "Literal[\"CREATE_DRAFT\", \"CREATE_PROJECT\", \"CREATE_PROPOSAL\", \"UPDATE_PROPOSAL\", \"PUBLISH_PROPOSAL\", \"RESPOND_PROPOSAL\", \"WITHDRAW_PROPOSAL\", \"RESPOND_TERMS\", \"SUBMIT_MATERIALS\", \"RUN_CHECKS\", \"REVIEW_DELIVERY\", \"REJECT_DELIVERY\", \"CONFIRM_COMPLETION\", \"REQUEST_DATE_CHANGE\", \"RAISE_CONCERN\", \"SEND_TERMINATION_NOTICE\", \"ISSUE_RESULT_RECORD\", \"ANSWER_CONCERN\", \"END_AGREEMENT\", \"REVISE_AGREEMENT\", \"CORRECT_RECORD\", \"SET_FINANCE_REFERENCE\", \"SEND_RESULTS\", \"START_CONTINUOUS\", \"CONFIRM_COUNT\", \"QUESTION_ITEM\", \"DECIDE_ITEM\", \"READ_WORKSPACE_AUDIT\", \"EXPORT_RECORDS\"]"
+
+class AgreementControl(_AgreementControlRequired, total=False):
+    targetEventId: "str"
+
+
+class _AgreementEndingRequired(TypedDict):
+    action: "Literal[\"CANCEL\", \"REQUEST_TERMINATION\", \"ACCEPT_TERMINATION\", \"DECLINE_TERMINATION\", \"WITHDRAW_TERMINATION\", \"CONCLUDE_UNANSWERED_TERMINATION\"]"
+    agreementDigest: "str"
+    expectedEventHash: "str"
+    reason: "str"
+    requestId: "str"
+
+class AgreementEnding(_AgreementEndingRequired, total=False):
+    targetEventId: "str"
+
+
+class _AgreementEndingCommandRequired(TypedDict):
+    automationRevision: "int"
+    expectedEventHash: "str"
+    input: "AgreementEnding"
+
+class AgreementEndingCommand(_AgreementEndingCommandRequired, total=False):
+    signature: "str"
 
 
 class AgreementOptions(TypedDict):
@@ -199,7 +252,7 @@ class AutomationContinuation(TypedDict):
 class AutomationDecision(TypedDict):
     agreementDigest: "str"
     automationMode: "Literal[\"AGENT\", \"HUMAN\", \"UNKNOWN\"]"
-    availableActions: "List[Literal[\"CREATE_DRAFT\", \"CREATE_PROJECT\", \"CREATE_PROPOSAL\", \"UPDATE_PROPOSAL\", \"PUBLISH_PROPOSAL\", \"RESPOND_PROPOSAL\", \"WITHDRAW_PROPOSAL\", \"RESPOND_TERMS\", \"SUBMIT_MATERIALS\", \"RUN_CHECKS\", \"REVIEW_DELIVERY\", \"REJECT_DELIVERY\", \"CONFIRM_COMPLETION\", \"REQUEST_DATE_CHANGE\", \"RAISE_CONCERN\", \"SEND_TERMINATION_NOTICE\", \"ISSUE_RESULT_RECORD\", \"READ_WORKSPACE_AUDIT\"]]"
+    availableActions: "List[Literal[\"CREATE_DRAFT\", \"CREATE_PROJECT\", \"CREATE_PROPOSAL\", \"UPDATE_PROPOSAL\", \"PUBLISH_PROPOSAL\", \"RESPOND_PROPOSAL\", \"WITHDRAW_PROPOSAL\", \"RESPOND_TERMS\", \"SUBMIT_MATERIALS\", \"RUN_CHECKS\", \"REVIEW_DELIVERY\", \"REJECT_DELIVERY\", \"CONFIRM_COMPLETION\", \"REQUEST_DATE_CHANGE\", \"RAISE_CONCERN\", \"SEND_TERMINATION_NOTICE\", \"ISSUE_RESULT_RECORD\", \"ANSWER_CONCERN\", \"END_AGREEMENT\", \"REVISE_AGREEMENT\", \"CORRECT_RECORD\", \"SET_FINANCE_REFERENCE\", \"SEND_RESULTS\", \"START_CONTINUOUS\", \"CONFIRM_COUNT\", \"QUESTION_ITEM\", \"DECIDE_ITEM\", \"READ_WORKSPACE_AUDIT\", \"EXPORT_RECORDS\"]]"
     headEventHash: "str"
     humanUrl: "str"
     note: "str"
@@ -307,8 +360,24 @@ class AutomationJobStatusWithdrawnDecisionsForSavedSubmissionItem(TypedDict):
     withdrawnAt: "str"
 
 
+class _BatchCommandRequired(TypedDict):
+    action: "Literal[\"confirm\", \"raise\", \"state\", \"decide\"]"
+
+class BatchCommand(_BatchCommandRequired, total=False):
+    confirmed: "Literal[True]"
+    item: "str"
+    itemsSha256: "str"
+    link: "str"
+    signature: "str"
+    text: "str"
+    verdict: "Literal[\"ELIGIBLE\", \"EXCLUDED\"]"
+
+
+BatchResultFile = Dict[str, Any]
+
+
 class _BlockedActionRequired(TypedDict):
-    action: "Literal[\"CREATE_DRAFT\", \"CREATE_PROJECT\", \"CREATE_PROPOSAL\", \"UPDATE_PROPOSAL\", \"PUBLISH_PROPOSAL\", \"RESPOND_PROPOSAL\", \"WITHDRAW_PROPOSAL\", \"RESPOND_TERMS\", \"SUBMIT_MATERIALS\", \"RUN_CHECKS\", \"REVIEW_DELIVERY\", \"REJECT_DELIVERY\", \"CONFIRM_COMPLETION\", \"REQUEST_DATE_CHANGE\", \"RAISE_CONCERN\", \"SEND_TERMINATION_NOTICE\", \"ISSUE_RESULT_RECORD\", \"READ_WORKSPACE_AUDIT\"]"
+    action: "Literal[\"CREATE_DRAFT\", \"CREATE_PROJECT\", \"CREATE_PROPOSAL\", \"UPDATE_PROPOSAL\", \"PUBLISH_PROPOSAL\", \"RESPOND_PROPOSAL\", \"WITHDRAW_PROPOSAL\", \"RESPOND_TERMS\", \"SUBMIT_MATERIALS\", \"RUN_CHECKS\", \"REVIEW_DELIVERY\", \"REJECT_DELIVERY\", \"CONFIRM_COMPLETION\", \"REQUEST_DATE_CHANGE\", \"RAISE_CONCERN\", \"SEND_TERMINATION_NOTICE\", \"ISSUE_RESULT_RECORD\", \"ANSWER_CONCERN\", \"END_AGREEMENT\", \"REVISE_AGREEMENT\", \"CORRECT_RECORD\", \"SET_FINANCE_REFERENCE\", \"SEND_RESULTS\", \"START_CONTINUOUS\", \"CONFIRM_COUNT\", \"QUESTION_ITEM\", \"DECIDE_ITEM\", \"READ_WORKSPACE_AUDIT\", \"EXPORT_RECORDS\"]"
     humanUrl: "str"
     nextAction: "Literal[\"WAIT_FOR_HUMAN\"]"
     reason: "str"
@@ -451,7 +520,7 @@ class CheckListItemsItemReference(TypedDict):
     id: "str"
 
 
-class CheckPreview(TypedDict):
+class _CheckPreviewRequired(TypedDict):
     agreementDigest: "str"
     assurance: "Literal[\"RULE_INPUT_DIGESTS_CHECKED_NOT_INDEPENDENT_MEASUREMENTS\"]"
     automaticAcceptance: "Literal[False]"
@@ -464,16 +533,22 @@ class CheckPreview(TypedDict):
     rulesDigest: "str"
     subject: "Literal[\"UNSUBMITTED_FILES\"]"
 
+class CheckPreview(_CheckPreviewRequired, total=False):
+    applicableCriterionIds: "List[str]"
+
 
 class CheckPreviewFreshnessMeasuredFrom(TypedDict):
     at: "str"
     basis: "Literal[\"PREVIEW_REQUEST_TIME\"]"
 
 
-class CheckPreviewRequest(TypedDict):
+class _CheckPreviewRequestRequired(TypedDict):
     agreementDigest: "str"
     items: "List[CheckPreviewRequestItemsItem]"
     materials: "List[CheckPreviewRequestMaterialsItem]"
+
+class CheckPreviewRequest(_CheckPreviewRequestRequired, total=False):
+    obligation: "str"
 
 
 class CheckPreviewRequestItemsItem(TypedDict):
@@ -600,10 +675,35 @@ class Concern(_ConcernRequired, total=False):
     sealedEnvelope: "SealedEnvelope"
 
 
-class ConcernCommand(TypedDict):
+class _ConcernAnswerRequired(TypedDict):
+    action: "Literal[\"RESPOND_CONCERN\", \"CLOSE_CONCERN\"]"
+    agreementDigest: "str"
+    expectedEventHash: "str"
+    reason: "str"
+    requestId: "str"
+    targetEventId: "str"
+
+class ConcernAnswer(_ConcernAnswerRequired, total=False):
+    closesConcern: "Literal[True]"
+    position: "Literal[\"REAFFIRM\", \"WITHDRAW\"]"
+
+
+class _ConcernAnswerCommandRequired(TypedDict):
+    automationRevision: "int"
+    expectedEventHash: "str"
+    input: "ConcernAnswer"
+
+class ConcernAnswerCommand(_ConcernAnswerCommandRequired, total=False):
+    signature: "str"
+
+
+class _ConcernCommandRequired(TypedDict):
     automationRevision: "int"
     expectedEventHash: "str"
     input: "Concern"
+
+class ConcernCommand(_ConcernCommandRequired, total=False):
+    signature: "str"
 
 
 class Confirmation(TypedDict):
@@ -692,7 +792,8 @@ class _ConnectionRequestRequired(TypedDict):
     name: "str"
 
 class ConnectionRequest(_ConnectionRequestRequired, total=False):
-    requestedActions: "List[Literal[\"CREATE_DRAFT\", \"CREATE_PROJECT\", \"CREATE_PROPOSAL\", \"UPDATE_PROPOSAL\", \"PUBLISH_PROPOSAL\", \"RESPOND_PROPOSAL\", \"WITHDRAW_PROPOSAL\", \"RESPOND_TERMS\", \"SUBMIT_MATERIALS\", \"RUN_CHECKS\", \"REVIEW_DELIVERY\", \"REJECT_DELIVERY\", \"CONFIRM_COMPLETION\", \"REQUEST_DATE_CHANGE\", \"RAISE_CONCERN\", \"SEND_TERMINATION_NOTICE\", \"ISSUE_RESULT_RECORD\", \"READ_WORKSPACE_AUDIT\"]]"
+    publicKey: "str"
+    requestedActions: "List[Literal[\"CREATE_DRAFT\", \"CREATE_PROJECT\", \"CREATE_PROPOSAL\", \"UPDATE_PROPOSAL\", \"PUBLISH_PROPOSAL\", \"RESPOND_PROPOSAL\", \"WITHDRAW_PROPOSAL\", \"RESPOND_TERMS\", \"SUBMIT_MATERIALS\", \"RUN_CHECKS\", \"REVIEW_DELIVERY\", \"REJECT_DELIVERY\", \"CONFIRM_COMPLETION\", \"REQUEST_DATE_CHANGE\", \"RAISE_CONCERN\", \"SEND_TERMINATION_NOTICE\", \"ISSUE_RESULT_RECORD\", \"ANSWER_CONCERN\", \"END_AGREEMENT\", \"REVISE_AGREEMENT\", \"CORRECT_RECORD\", \"SET_FINANCE_REFERENCE\", \"SEND_RESULTS\", \"START_CONTINUOUS\", \"CONFIRM_COUNT\", \"QUESTION_ITEM\", \"DECIDE_ITEM\", \"READ_WORKSPACE_AUDIT\", \"EXPORT_RECORDS\"]]"
 
 
 class _ContentKeyWrapRequired(TypedDict):
@@ -712,11 +813,74 @@ class ContentKeyWrapRecipient(TypedDict):
     kind: "Literal[\"DEVICE\", \"RECOVERY\", \"INVITATION\", \"EPOCH\"]"
 
 
+class ContinuousAgreement(TypedDict):
+    agreement: "Dict[str, Any]"
+    terms: "Dict[str, Any]"
+    termsSha256: "str"
+
+
+class _ContinuousAgreementRequestRequired(TypedDict):
+    terms: "Dict[str, Any]"
+
+class ContinuousAgreementRequest(_ContinuousAgreementRequestRequired, total=False):
+    firstDay: "str"
+    lastDay: "str"
+    locale: "Literal[\"en\", \"zh-CN\", \"ja\", \"ko\", \"ar\", \"es\", \"pt-BR\"]"
+
+
+ContinuousAnswer = Dict[str, Any]
+
+
+class _ContinuousBatchRequired(TypedDict):
+    amount: "str"
+    confirm: "bool"
+    counts: "Dict[str, Any]"
+    doubts: "int"
+    hold: "Union[str, None]"
+    id: "str"
+    judged: "bool"
+    state: "str"
+    version: "int"
+
+class ContinuousBatch(_ContinuousBatchRequired, total=False):
+    confirmed: "Union[Dict[str, Any], None]"
+    counted: "Union[Dict[str, Any], None]"
+    items: "List[Dict[str, Any]]"
+
+
+class _ContinuousCommandRequired(TypedDict):
+    action: "Literal[\"start\", \"records\"]"
+
+class ContinuousCommand(_ContinuousCommandRequired, total=False):
+    agreementDigest: "str"
+    completeThrough: "str"
+    confirmed: "Literal[True]"
+    records: "List[Dict[str, Any]]"
+
+
+class _ContinuousResultsRequired(TypedDict):
+    agreementDigest: "str"
+    batches: "List[ContinuousBatch]"
+    side: "Union[Literal[\"BUYER\", \"PROVIDER\"], None]"
+    started: "Union[ContinuousResultsStartedOption1, None]"
+    taskId: "str"
+    terms: "Dict[str, Any]"
+
+class ContinuousResults(_ContinuousResultsRequired, total=False):
+    agreementState: "str"
+    isPayer: "bool"
+
+
+class ContinuousResultsStartedOption1(TypedDict):
+    at: "str"
+
+
 class _CreateDraftRequired(TypedDict):
     requestId: "str"
     role: "Literal[\"BUYER\", \"SUPPLIER\"]"
 
 class CreateDraft(_CreateDraftRequired, total=False):
+    agentDecisions: "CreateDraftAgentDecisions"
     baselineStatement: "str"
     bitcoinTimeProof: "bool"
     buyerInputs: "str"
@@ -735,6 +899,7 @@ class CreateDraft(_CreateDraftRequired, total=False):
     relatedReferences: "List[Dict[str, Any]]"
     schema: "Literal[\"prooftask.agreement-draft/v1\"]"
     scope: "str"
+    settlementTerms: "Union[CreateDraftSettlementTerms, None]"
     signing: "CreateDraftSigning"
     source: "Literal[\"CRM\", \"AGENT\", \"API\"]"
     sourceReference: "str"
@@ -743,6 +908,15 @@ class CreateDraft(_CreateDraftRequired, total=False):
     suggestedReferenceSlots: "List[Dict[str, Any]]"
     templateBinding: "CreateDraftTemplateBinding"
     termsPolicy: "CreateDraftTermsPolicy"
+
+
+class _CreateDraftAgentDecisionsRequired(TypedDict):
+    actions: "List[Literal[\"ACCEPT\", \"REJECT\", \"REQUEST_CHANGES\", \"REQUEST_EVIDENCE\"]]"
+
+class CreateDraftAgentDecisions(_CreateDraftAgentDecisionsRequired, total=False):
+    criteria: "Literal[\"DETERMINABLE_ONLY\", \"ANY\"]"
+    obligations: "List[str]"
+    signed: "bool"
 
 
 class CreateDraftCriteriaItem(TypedDict, total=False):
@@ -766,6 +940,14 @@ class CreateDraftLegalContext(TypedDict, total=False):
     schema: "Literal[\"prooftask.agreement-boundaries/v1\"]"
     sharing: "CreateDraftLegalContextSharing"
     transactionContext: "CreateDraftLegalContextTransactionContext"
+
+
+class _CreateDraftSettlementTermsRequired(TypedDict):
+    amount: "str"
+    currency: "str"
+
+class CreateDraftSettlementTerms(_CreateDraftSettlementTermsRequired, total=False):
+    payments: "List[CreateDraftSettlementTermsPaymentsItem]"
 
 
 class CreateDraftSigning(TypedDict, total=False):
@@ -972,6 +1154,17 @@ class _CreateDraftLegalContextTransactionContextRequired(TypedDict):
 
 class CreateDraftLegalContextTransactionContext(_CreateDraftLegalContextTransactionContextRequired, total=False):
     disputeResolution: "CreateDraftLegalContextTransactionContextDisputeResolution"
+
+
+class _CreateDraftSettlementTermsPaymentsItemRequired(TypedDict):
+    after: "Literal[\"AGREEMENT_CONFIRMED\", \"SUBMITTED\", \"OBLIGATION_SUBMITTED\", \"ACCEPTED\", \"OBLIGATION_ACCEPTED\", \"DATE\"]"
+    amount: "str"
+    id: "str"
+
+class CreateDraftSettlementTermsPaymentsItem(_CreateDraftSettlementTermsPaymentsItemRequired, total=False):
+    date: "str"
+    obligation: "str"
+    withinDays: "int"
 
 
 class _CreateDraftSubjectRequirementsBuyerRequired(TypedDict):
@@ -1698,8 +1891,10 @@ class _CreateProjectRequired(TypedDict):
     termsPolicy: "TermsPolicy"
 
 class CreateProject(_CreateProjectRequired, total=False):
+    agentDecisions: "CreateProjectAgentDecisions"
     bitcoinTimeProof: "bool"
     commercialReference: "str"
+    counterparty: "str"
     decisionRule: "Literal[\"LEAD_ONLY\"]"
     externalReferences: "List[CreateProjectExternalReferencesItem]"
     externalSigning: "DeliverySigningPolicy"
@@ -1713,10 +1908,22 @@ class CreateProject(_CreateProjectRequired, total=False):
     publicRegistration: "Literal[True]"
     recordLocation: "str"
     relatedReferences: "List[RelatedReference]"
+    revisionOf: "CreateProjectRevisionOf"
+    settlementTerms: "Union[CreateProjectSettlementTerms, None]"
+    signature: "str"
     subjectRequirements: "SubjectRequirements"
     templateBinding: "CreateProjectTemplateBinding"
     timeZone: "str"
     transactionType: "Literal[\"GENERAL_DELIVERY_ACCEPTANCE\", \"REGULATED_SECTOR\", \"STATUTORY_WRITTEN_FORM\", \"OTHER\"]"
+
+
+class _CreateProjectAgentDecisionsRequired(TypedDict):
+    actions: "List[Literal[\"ACCEPT\", \"REJECT\", \"REQUEST_CHANGES\", \"REQUEST_EVIDENCE\"]]"
+
+class CreateProjectAgentDecisions(_CreateProjectAgentDecisionsRequired, total=False):
+    criteria: "Literal[\"DETERMINABLE_ONLY\", \"ANY\"]"
+    obligations: "List[str]"
+    signed: "bool"
 
 
 class _CreateProjectExternalReferencesItemRequired(TypedDict):
@@ -1771,6 +1978,19 @@ class CreateProjectPartyExt(TypedDict, total=False):
     provider: "Dict[str, Any]"
 
 
+class CreateProjectRevisionOf(TypedDict):
+    agreementDigest: "str"
+    taskId: "str"
+
+
+class _CreateProjectSettlementTermsRequired(TypedDict):
+    amount: "str"
+    currency: "str"
+
+class CreateProjectSettlementTerms(_CreateProjectSettlementTermsRequired, total=False):
+    payments: "List[CreateProjectSettlementTermsPaymentsItem]"
+
+
 class _CreateProjectTemplateBindingRequired(TypedDict):
     customized: "bool"
     schema: "Literal[\"prooftask.result-template-binding/v1\"]"
@@ -1792,6 +2012,17 @@ class CreateProjectObligationsItemRecurrence(TypedDict):
     period: "Literal[\"P1W\", \"P2W\", \"P1M\", \"P3M\", \"P6M\", \"P1Y\"]"
     reviewDays: "int"
     start: "str"
+
+
+class _CreateProjectSettlementTermsPaymentsItemRequired(TypedDict):
+    after: "Literal[\"AGREEMENT_CONFIRMED\", \"SUBMITTED\", \"OBLIGATION_SUBMITTED\", \"ACCEPTED\", \"OBLIGATION_ACCEPTED\", \"DATE\"]"
+    amount: "str"
+    id: "str"
+
+class CreateProjectSettlementTermsPaymentsItem(_CreateProjectSettlementTermsPaymentsItemRequired, total=False):
+    date: "str"
+    obligation: "str"
+    withinDays: "int"
 
 
 class _CreateProjectTemplateBindingTemplateRequired(TypedDict):
@@ -2624,10 +2855,13 @@ class DateRevision(_DateRevisionRequired, total=False):
     sealedEnvelope: "SealedEnvelope"
 
 
-class DateRevisionCommand(TypedDict):
+class _DateRevisionCommandRequired(TypedDict):
     automationRevision: "int"
     expectedEventHash: "str"
     input: "DateRevision"
+
+class DateRevisionCommand(_DateRevisionCommandRequired, total=False):
+    signature: "str"
 
 
 class _DecisionActionRequired(TypedDict):
@@ -2726,7 +2960,7 @@ class Error(_ErrorRequired, total=False):
     reason: "str"
     recoveryInstruction: "str"
     requestedVersion: "int"
-    requiredAction: "Literal[\"CREATE_DRAFT\", \"CREATE_PROJECT\", \"CREATE_PROPOSAL\", \"UPDATE_PROPOSAL\", \"PUBLISH_PROPOSAL\", \"RESPOND_PROPOSAL\", \"WITHDRAW_PROPOSAL\", \"RESPOND_TERMS\", \"SUBMIT_MATERIALS\", \"RUN_CHECKS\", \"REVIEW_DELIVERY\", \"REJECT_DELIVERY\", \"CONFIRM_COMPLETION\", \"REQUEST_DATE_CHANGE\", \"RAISE_CONCERN\", \"SEND_TERMINATION_NOTICE\", \"ISSUE_RESULT_RECORD\", \"READ_WORKSPACE_AUDIT\"]"
+    requiredAction: "Literal[\"CREATE_DRAFT\", \"CREATE_PROJECT\", \"CREATE_PROPOSAL\", \"UPDATE_PROPOSAL\", \"PUBLISH_PROPOSAL\", \"RESPOND_PROPOSAL\", \"WITHDRAW_PROPOSAL\", \"RESPOND_TERMS\", \"SUBMIT_MATERIALS\", \"RUN_CHECKS\", \"REVIEW_DELIVERY\", \"REJECT_DELIVERY\", \"CONFIRM_COMPLETION\", \"REQUEST_DATE_CHANGE\", \"RAISE_CONCERN\", \"SEND_TERMINATION_NOTICE\", \"ISSUE_RESULT_RECORD\", \"ANSWER_CONCERN\", \"END_AGREEMENT\", \"REVISE_AGREEMENT\", \"CORRECT_RECORD\", \"SET_FINANCE_REFERENCE\", \"SEND_RESULTS\", \"START_CONTINUOUS\", \"CONFIRM_COUNT\", \"QUESTION_ITEM\", \"DECIDE_ITEM\", \"READ_WORKSPACE_AUDIT\", \"EXPORT_RECORDS\"]"
     requiredHumanAction: "str"
     requiredHumanActionCode: "Literal[\"RESUME_AUTOMATION\", \"REVIEW_PASSED_DEADLINE\", \"AUTHORIZE_NAMED_SUPPLIER_AGENT\", \"REVIEW_SIGNING_ROUTE\", \"COMPLETE_AGREEMENT_SIGNATURES\", \"SIGN_DECISION\", \"SIGN_AS_NAMED_PERSON\", \"DECIDE_AS_PERSON\", \"COMPLETE_SUBJECT_REQUIREMENTS\", \"RESTORE_AUTHORIZER_AUTHORITY\", \"DECIDE_FAILED_CHECKS\", \"ADOPT_COMMUNITY_TEMPLATE\", \"CHOOSE_ACTIVE_TEMPLATE\", \"REVIEW_TEMPLATE\", \"REVIEW_CREATION_REQUIREMENTS\", \"BIND_SUPPLIER_INVITATION\", \"COMPLETE_IN_WORKSPACE\"]"
     retryAfterSeconds: "int"
@@ -2788,8 +3022,24 @@ class FinanceReference(TypedDict, total=False):
     purchaseOrder: "str"
 
 
+class _FinanceReferenceChoiceRequired(TypedDict):
+    shareWithOtherParty: "bool"
+
+class FinanceReferenceChoice(_FinanceReferenceChoiceRequired, total=False):
+    invoiceNumber: "Union[str, None]"
+
+
+class _FinanceReferenceViewRequired(TypedDict):
+    shareWithOtherParty: "bool"
+    side: "Literal[\"BUYER\", \"SUPPLIER\"]"
+
+class FinanceReferenceView(_FinanceReferenceViewRequired, total=False):
+    appliesTo: "Union[Literal[\"NEXT_ACCEPTED_ISSUANCE\", \"ALREADY_USED_OR_REPLACED\"], None]"
+    invoiceNumber: "Union[str, None]"
+
+
 class _GrantRequired(TypedDict):
-    actions: "List[Literal[\"CREATE_DRAFT\", \"CREATE_PROJECT\", \"CREATE_PROPOSAL\", \"UPDATE_PROPOSAL\", \"PUBLISH_PROPOSAL\", \"RESPOND_PROPOSAL\", \"WITHDRAW_PROPOSAL\", \"RESPOND_TERMS\", \"SUBMIT_MATERIALS\", \"RUN_CHECKS\", \"REVIEW_DELIVERY\", \"REJECT_DELIVERY\", \"CONFIRM_COMPLETION\", \"REQUEST_DATE_CHANGE\", \"RAISE_CONCERN\", \"SEND_TERMINATION_NOTICE\", \"ISSUE_RESULT_RECORD\", \"READ_WORKSPACE_AUDIT\"]]"
+    actions: "List[Literal[\"CREATE_DRAFT\", \"CREATE_PROJECT\", \"CREATE_PROPOSAL\", \"UPDATE_PROPOSAL\", \"PUBLISH_PROPOSAL\", \"RESPOND_PROPOSAL\", \"WITHDRAW_PROPOSAL\", \"RESPOND_TERMS\", \"SUBMIT_MATERIALS\", \"RUN_CHECKS\", \"REVIEW_DELIVERY\", \"REJECT_DELIVERY\", \"CONFIRM_COMPLETION\", \"REQUEST_DATE_CHANGE\", \"RAISE_CONCERN\", \"SEND_TERMINATION_NOTICE\", \"ISSUE_RESULT_RECORD\", \"ANSWER_CONCERN\", \"END_AGREEMENT\", \"REVISE_AGREEMENT\", \"CORRECT_RECORD\", \"SET_FINANCE_REFERENCE\", \"SEND_RESULTS\", \"START_CONTINUOUS\", \"CONFIRM_COUNT\", \"QUESTION_ITEM\", \"DECIDE_ITEM\", \"READ_WORKSPACE_AUDIT\", \"EXPORT_RECORDS\"]]"
     agentId: "str"
     createdAt: "str"
     delegatedBy: "str"
@@ -2803,14 +3053,24 @@ class _GrantRequired(TypedDict):
     tenantId: "str"
 
 class Grant(_GrantRequired, total=False):
+    agentKey: "GrantAgentKey"
     credentialPrefix: "str"
     identity: "Union[PartyIdentitySummary, None]"
     lastUsedAt: "str"
     linkedProjectIds: "List[str]"
+    linkedProposalIds: "List[str]"
     proposalIds: "List[str]"
     readScope: "GrantReadScope"
+    standing: "GrantStanding"
     subjectRequirements: "GrantSubjectRequirements"
+    workspaceReference: "str"
     workspaceSigningPolicy: "Union[GrantWorkspaceSigningPolicyOption1, None]"
+
+
+class GrantAgentKey(TypedDict):
+    fingerprint: "str"
+    grant: "str"
+    signedUntil: "str"
 
 
 class _GrantReadScopeRequired(TypedDict):
@@ -2818,6 +3078,12 @@ class _GrantReadScopeRequired(TypedDict):
 
 class GrantReadScope(_GrantReadScopeRequired, total=False):
     reviewId: "str"
+
+
+class GrantStanding(TypedDict):
+    counterparties: "List[str]"
+    maxOpen: "int"
+    maxPerDay: "int"
 
 
 class _GrantSubjectRequirementsRequired(TypedDict):
@@ -2870,10 +3136,63 @@ class Handoff(TypedDict):
     requestId: "str"
 
 
-class HandoffCommand(TypedDict):
+class _HandoffCommandRequired(TypedDict):
     automationRevision: "int"
     expectedEventHash: "str"
     input: "Handoff"
+
+class HandoffCommand(_HandoffCommandRequired, total=False):
+    signature: "str"
+
+
+class _HandoverFilesRequired(TypedDict):
+    agreementVersion: "int"
+    decidedAt: "str"
+    files: "List[HandoverFilesFilesItem]"
+    listSha256: "str"
+    note: "str"
+    projectId: "str"
+    schema: "Literal[\"prooftask.handover-files/v1\"]"
+    signed: "Literal[False]"
+
+class HandoverFiles(_HandoverFilesRequired, total=False):
+    notIncluded: "List[HandoverFilesNotIncludedItem]"
+
+
+class _HandoverFilesFilesItemRequired(TypedDict):
+    criterionId: "str"
+    name: "str"
+    sha256: "str"
+    size: "int"
+
+class HandoverFilesFilesItem(_HandoverFilesFilesItemRequired, total=False):
+    obligation: "str"
+
+
+class HandoverFilesNotIncludedItem(TypedDict):
+    obligation: "str"
+    reason: "Literal[\"NOT_ACCEPTED\", \"FILES_NOT_MATCHED\"]"
+
+
+class _InvitationPreparationRequired(TypedDict):
+    email: "str"
+
+class InvitationPreparation(_InvitationPreparationRequired, total=False):
+    locale: "Literal[\"en\", \"zh-CN\", \"ja\", \"ko\", \"ar\", \"es\", \"pt-BR\"]"
+
+
+class InvitationPreparationResult(TypedDict):
+    humanUrl: "str"
+    nextAction: "Literal[\"WAIT_FOR_HUMAN\"]"
+    prepared: "InvitationPreparationResultPrepared"
+    requiredHumanAction: "str"
+    requiredHumanActionCode: "Literal[\"COMPLETE_IN_WORKSPACE\"]"
+    sent: "Literal[False]"
+
+
+class InvitationPreparationResultPrepared(TypedDict):
+    email: "str"
+    locale: "str"
 
 
 class _IssueRecordRequired(TypedDict):
@@ -2886,10 +3205,13 @@ class IssueRecord(_IssueRecordRequired, total=False):
     whenCreditRequired: "Literal[\"WAIT\", \"RETURN_402\"]"
 
 
-class IssueRecordCommand(TypedDict):
+class _IssueRecordCommandRequired(TypedDict):
     automationRevision: "int"
     expectedEventHash: "str"
     input: "IssueRecord"
+
+class IssueRecordCommand(_IssueRecordCommandRequired, total=False):
+    signature: "str"
 
 
 class _KnownIssueRequired(TypedDict):
@@ -2985,6 +3307,33 @@ class LegalContextRevalidation(TypedDict):
 class LegalContextSharing(TypedDict):
     recipients: "List[str]"
     rule: "Literal[\"PARTY_AUTHORIZED\", \"PARTIES_ONLY\", \"NAMED_REVIEWERS\"]"
+
+
+class _MilestoneReferenceRequired(TypedDict):
+    acceptance: "MilestoneReferenceAcceptance"
+    agreement: "MilestoneReferenceAgreement"
+    decision: "Literal[\"ACCEPTED\"]"
+    note: "str"
+    obligation: "str"
+    paymentExecution: "Literal[\"NOT_PERFORMED\"]"
+    referenceSha256: "str"
+    schema: "Literal[\"prooftask.milestone-reference/v1\"]"
+    signed: "Literal[False]"
+
+class MilestoneReference(_MilestoneReferenceRequired, total=False):
+    settlementTerms: "Dict[str, Any]"
+
+
+class MilestoneReferenceAcceptance(TypedDict):
+    decidedAt: "str"
+    eventHashes: "List[str]"
+    submissionEventHash: "str"
+
+
+class MilestoneReferenceAgreement(TypedDict):
+    digest: "str"
+    projectId: "str"
+    version: "int"
 
 
 class Money(TypedDict):
@@ -3309,8 +3658,11 @@ class OrganizerSubscriptionListSubscriptionsItemDeliveriesItem(TypedDict):
     state: "Literal[\"PENDING\", \"DELIVERED\", \"FAILED\", \"CANCELLED\"]"
 
 
-class OrganizerSubscriptionRequest(TypedDict):
+class _OrganizerSubscriptionRequestRequired(TypedDict):
     target: "str"
+
+class OrganizerSubscriptionRequest(_OrganizerSubscriptionRequestRequired, total=False):
+    requestId: "str"
 
 
 class PartyFinanceReference(TypedDict, total=False):
@@ -3453,10 +3805,11 @@ class _ProjectEventRequired(TypedDict):
     sequence: "int"
     state: "ProjectState"
     submissionId: "Union[str, None]"
-    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\"]"
+    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\"]"
 
 class ProjectEvent(_ProjectEventRequired, total=False):
     automation: "ProjectEventAutomation"
+    batch: "ProjectEventBatch"
     check: "ProjectEventCheck"
     correction: "ProjectEventCorrection"
     evidence: "ProjectEventEvidence"
@@ -3471,6 +3824,24 @@ class ProjectEventAutomation(TypedDict):
     requestedBy: "Literal[\"AGENT\", \"PERSON\", \"SERVICE\"]"
     revision: "int"
     side: "Literal[\"BUYER\", \"SUPPLIER\"]"
+
+
+class _ProjectEventBatchRequired(TypedDict):
+    end: "str"
+    id: "str"
+    start: "str"
+    version: "int"
+
+class ProjectEventBatch(_ProjectEventBatchRequired, total=False):
+    amount: "str"
+    counts: "ProjectEventBatchCounts"
+    currency: "str"
+    digest: "str"
+    endedHold: "Literal[\"NOT_ENABLED\", \"CAP_REACHED\", \"QUOTE_REQUIRED\", \"UNAVAILABLE\"]"
+    hold: "Literal[\"WAITING_BUYER_DATA\", \"WAITING_PROVIDER_DATA\", \"WAITING_BOTH_DATA\", \"NOT_ENABLED\", \"CAP_REACHED\", \"QUOTE_REQUIRED\", \"UNAVAILABLE\", \"NO_AUTHORIZATION\", \"OVER_LIMIT\"]"
+    method: "Literal[\"AUTOMATIC\", \"BUYER\", \"AGENT\"]"
+    previousDigest: "str"
+    side: "Union[Literal[\"BUYER\", \"SUPPLIER\", \"BOTH\"], None]"
 
 
 class ProjectEventCheck(TypedDict):
@@ -3512,6 +3883,14 @@ class _ProjectEventResultRequired(TypedDict):
 
 class ProjectEventResult(_ProjectEventResultRequired, total=False):
     terminationBasis: "Literal[\"MUTUAL\", \"UNANSWERED\"]"
+
+
+class ProjectEventBatchCounts(TypedDict):
+    buyerOnly: "int"
+    eligible: "int"
+    excluded: "int"
+    pending: "int"
+    review: "int"
 
 
 class _ProjectExperienceRequired(TypedDict):
@@ -3585,7 +3964,7 @@ ProjectState = str
 
 class _ProjectViewRequired(TypedDict):
     automation: "ProjectViewAutomation"
-    availableActions: "List[Literal[\"CREATE_DRAFT\", \"CREATE_PROJECT\", \"CREATE_PROPOSAL\", \"UPDATE_PROPOSAL\", \"PUBLISH_PROPOSAL\", \"RESPOND_PROPOSAL\", \"WITHDRAW_PROPOSAL\", \"RESPOND_TERMS\", \"SUBMIT_MATERIALS\", \"RUN_CHECKS\", \"REVIEW_DELIVERY\", \"REJECT_DELIVERY\", \"CONFIRM_COMPLETION\", \"REQUEST_DATE_CHANGE\", \"RAISE_CONCERN\", \"SEND_TERMINATION_NOTICE\", \"ISSUE_RESULT_RECORD\", \"READ_WORKSPACE_AUDIT\"]]"
+    availableActions: "List[Literal[\"CREATE_DRAFT\", \"CREATE_PROJECT\", \"CREATE_PROPOSAL\", \"UPDATE_PROPOSAL\", \"PUBLISH_PROPOSAL\", \"RESPOND_PROPOSAL\", \"WITHDRAW_PROPOSAL\", \"RESPOND_TERMS\", \"SUBMIT_MATERIALS\", \"RUN_CHECKS\", \"REVIEW_DELIVERY\", \"REJECT_DELIVERY\", \"CONFIRM_COMPLETION\", \"REQUEST_DATE_CHANGE\", \"RAISE_CONCERN\", \"SEND_TERMINATION_NOTICE\", \"ISSUE_RESULT_RECORD\", \"ANSWER_CONCERN\", \"END_AGREEMENT\", \"REVISE_AGREEMENT\", \"CORRECT_RECORD\", \"SET_FINANCE_REFERENCE\", \"SEND_RESULTS\", \"START_CONTINUOUS\", \"CONFIRM_COUNT\", \"QUESTION_ITEM\", \"DECIDE_ITEM\", \"READ_WORKSPACE_AUDIT\", \"EXPORT_RECORDS\"]]"
     blockedActions: "List[BlockedAction]"
     humanUrl: "str"
     note: "str"
@@ -3593,6 +3972,8 @@ class _ProjectViewRequired(TypedDict):
 
 class ProjectView(_ProjectViewRequired, total=False):
     automationHistory: "List[AutomationHistoryEntry]"
+    continuousResults: "ProjectViewContinuousResults"
+    controls: "List[AgreementControl]"
     decisionActions: "List[DecisionAction]"
     emailUpdate: "Dict[str, Any]"
     nextAction: "NextAction"
@@ -3607,6 +3988,10 @@ class ProjectView(_ProjectViewRequired, total=False):
 class ProjectViewAutomation(TypedDict):
     mode: "Literal[\"AGENT\", \"HUMAN\"]"
     revision: "int"
+
+
+class ProjectViewContinuousResults(TypedDict):
+    permissions: "List[Literal[\"SEND_RESULTS\", \"START_CONTINUOUS\", \"CONFIRM_COUNT\", \"QUESTION_ITEM\", \"DECIDE_ITEM\"]]"
 
 
 class ProjectViewPartyIdentity(TypedDict):
@@ -3628,6 +4013,8 @@ class ProjectViewProject(_ProjectViewProjectRequired, total=False):
     projectId: "str"
     recordBuyerReference: "BuyerReference"
     recordStorage: "ProjectViewProjectRecordStorage"
+    representativeRequest: "ProjectViewProjectRepresentativeRequest"
+    representativeWindow: "ProjectViewProjectRepresentativeWindow"
     resultRecord: "ProjectViewProjectResultRecord"
     review: "Union[ProjectViewProjectReviewOption1, None]"
     submission: "Union[ProjectViewProjectSubmissionOption1, None]"
@@ -3644,6 +4031,18 @@ class ProjectViewProjectAgreement(TypedDict):
 class ProjectViewProjectRecordStorage(TypedDict):
     location: "str"
     state: "Literal[\"NOT_ISSUED\", \"WAITING\", \"STORED\", \"UNAVAILABLE\", \"ERASED\"]"
+
+
+class ProjectViewProjectRepresentativeRequest(TypedDict):
+    actor: "ProjectViewProjectRepresentativeRequestActor"
+    at: "str"
+    id: "str"
+    payload: "ProjectViewProjectRepresentativeRequestPayload"
+
+
+class ProjectViewProjectRepresentativeWindow(TypedDict):
+    dueAt: "str"
+    unanswered: "bool"
 
 
 class _ProjectViewProjectResultRecordRequired(TypedDict):
@@ -3674,6 +4073,17 @@ class _ProjectViewProjectTerminationNoticesItemRequired(TypedDict):
 
 class ProjectViewProjectTerminationNoticesItem(_ProjectViewProjectTerminationNoticesItemRequired, total=False):
     response: "ProjectViewProjectTerminationNoticesItemResponse"
+
+
+class ProjectViewProjectRepresentativeRequestActor(TypedDict):
+    id: "str"
+    organizationId: "str"
+
+
+class ProjectViewProjectRepresentativeRequestPayload(TypedDict):
+    action: "Literal[\"REQUEST_REPRESENTATIVE_CHANGE\"]"
+    reason: "str"
+    representativeEmail: "str"
 
 
 class ProjectViewProjectReviewOption1Payload(TypedDict):
@@ -3718,10 +4128,13 @@ class ProposalResponse(_ProposalResponseRequired, total=False):
     confirmationDigest: "str"
 
 
-class ProposalResponseCommand(TypedDict):
+class _ProposalResponseCommandRequired(TypedDict):
     automationRevision: "int"
     expectedProposalHead: "str"
     input: "ProposalResponse"
+
+class ProposalResponseCommand(_ProposalResponseCommandRequired, total=False):
+    signature: "str"
 
 
 class _ProposalTermsRequired(TypedDict):
@@ -3736,6 +4149,7 @@ class _ProposalTermsRequired(TypedDict):
     termsPolicy: "TermsPolicy"
 
 class ProposalTerms(_ProposalTermsRequired, total=False):
+    agentDecisions: "ProposalTermsAgentDecisions"
     bitcoinTimeProof: "bool"
     commercialReference: "str"
     decisionRule: "Literal[\"LEAD_ONLY\"]"
@@ -3751,10 +4165,21 @@ class ProposalTerms(_ProposalTermsRequired, total=False):
     publicRegistration: "Literal[True]"
     recordLocation: "str"
     relatedReferences: "List[RelatedReference]"
+    revisionOf: "ProposalTermsRevisionOf"
+    settlementTerms: "Union[ProposalTermsSettlementTerms, None]"
     subjectRequirements: "SubjectRequirements"
     templateBinding: "ProposalTermsTemplateBinding"
     timeZone: "str"
     transactionType: "Literal[\"GENERAL_DELIVERY_ACCEPTANCE\", \"REGULATED_SECTOR\", \"STATUTORY_WRITTEN_FORM\", \"OTHER\"]"
+
+
+class _ProposalTermsAgentDecisionsRequired(TypedDict):
+    actions: "List[Literal[\"ACCEPT\", \"REJECT\", \"REQUEST_CHANGES\", \"REQUEST_EVIDENCE\"]]"
+
+class ProposalTermsAgentDecisions(_ProposalTermsAgentDecisionsRequired, total=False):
+    criteria: "Literal[\"DETERMINABLE_ONLY\", \"ANY\"]"
+    obligations: "List[str]"
+    signed: "bool"
 
 
 class _ProposalTermsExternalReferencesItemRequired(TypedDict):
@@ -3809,6 +4234,19 @@ class ProposalTermsPartyExt(TypedDict, total=False):
     provider: "Dict[str, Any]"
 
 
+class ProposalTermsRevisionOf(TypedDict):
+    agreementDigest: "str"
+    taskId: "str"
+
+
+class _ProposalTermsSettlementTermsRequired(TypedDict):
+    amount: "str"
+    currency: "str"
+
+class ProposalTermsSettlementTerms(_ProposalTermsSettlementTermsRequired, total=False):
+    payments: "List[ProposalTermsSettlementTermsPaymentsItem]"
+
+
 class _ProposalTermsTemplateBindingRequired(TypedDict):
     customized: "bool"
     schema: "Literal[\"prooftask.result-template-binding/v1\"]"
@@ -3830,6 +4268,17 @@ class ProposalTermsObligationsItemRecurrence(TypedDict):
     period: "Literal[\"P1W\", \"P2W\", \"P1M\", \"P3M\", \"P6M\", \"P1Y\"]"
     reviewDays: "int"
     start: "str"
+
+
+class _ProposalTermsSettlementTermsPaymentsItemRequired(TypedDict):
+    after: "Literal[\"AGREEMENT_CONFIRMED\", \"SUBMITTED\", \"OBLIGATION_SUBMITTED\", \"ACCEPTED\", \"OBLIGATION_ACCEPTED\", \"DATE\"]"
+    amount: "str"
+    id: "str"
+
+class ProposalTermsSettlementTermsPaymentsItem(_ProposalTermsSettlementTermsPaymentsItemRequired, total=False):
+    date: "str"
+    obligation: "str"
+    withinDays: "int"
 
 
 class _ProposalTermsTemplateBindingTemplateRequired(TypedDict):
@@ -4397,7 +4846,7 @@ class ProposalVersion(TypedDict):
 
 class _ProposalViewRequired(TypedDict):
     automation: "ProposalViewAutomation"
-    availableActions: "List[Literal[\"CREATE_DRAFT\", \"CREATE_PROJECT\", \"CREATE_PROPOSAL\", \"UPDATE_PROPOSAL\", \"PUBLISH_PROPOSAL\", \"RESPOND_PROPOSAL\", \"WITHDRAW_PROPOSAL\", \"RESPOND_TERMS\", \"SUBMIT_MATERIALS\", \"RUN_CHECKS\", \"REVIEW_DELIVERY\", \"REJECT_DELIVERY\", \"CONFIRM_COMPLETION\", \"REQUEST_DATE_CHANGE\", \"RAISE_CONCERN\", \"SEND_TERMINATION_NOTICE\", \"ISSUE_RESULT_RECORD\", \"READ_WORKSPACE_AUDIT\"]]"
+    availableActions: "List[Literal[\"CREATE_DRAFT\", \"CREATE_PROJECT\", \"CREATE_PROPOSAL\", \"UPDATE_PROPOSAL\", \"PUBLISH_PROPOSAL\", \"RESPOND_PROPOSAL\", \"WITHDRAW_PROPOSAL\", \"RESPOND_TERMS\", \"SUBMIT_MATERIALS\", \"RUN_CHECKS\", \"REVIEW_DELIVERY\", \"REJECT_DELIVERY\", \"CONFIRM_COMPLETION\", \"REQUEST_DATE_CHANGE\", \"RAISE_CONCERN\", \"SEND_TERMINATION_NOTICE\", \"ISSUE_RESULT_RECORD\", \"ANSWER_CONCERN\", \"END_AGREEMENT\", \"REVISE_AGREEMENT\", \"CORRECT_RECORD\", \"SET_FINANCE_REFERENCE\", \"SEND_RESULTS\", \"START_CONTINUOUS\", \"CONFIRM_COUNT\", \"QUESTION_ITEM\", \"DECIDE_ITEM\", \"READ_WORKSPACE_AUDIT\", \"EXPORT_RECORDS\"]]"
     blockedActions: "List[Dict[str, Any]]"
     decisionActions: "List[Dict[str, Any]]"
     humanUrl: "str"
@@ -4435,6 +4884,59 @@ class ProposalWithdrawCommand(TypedDict):
 
 class PublicError(TypedDict):
     error: "str"
+
+
+RecordCorrectionCommand = Union["RecordCorrectionCommandOption1", "RecordCorrectionCommandOption2"]
+
+
+class RecordCorrectionCommandOption1(TypedDict):
+    requestId: "str"
+    statement: "str"
+
+
+class RecordCorrectionCommandOption2(TypedDict):
+    action: "Literal[\"AGREE\", \"DECLINE\", \"WITHDRAW\"]"
+    correctionId: "str"
+    requestId: "str"
+
+
+class _RecordCorrectionsRequired(TypedDict):
+    canAct: "bool"
+    canRequest: "bool"
+    corrections: "List[RecordCorrectionsCorrectionsItem]"
+    records: "List[RecordCorrectionsRecordsItem]"
+    taskId: "str"
+    viewerSide: "Literal[\"BUYER\", \"SUPPLIER\"]"
+
+class RecordCorrections(_RecordCorrectionsRequired, total=False):
+    unavailableReason: "str"
+
+
+class _RecordCorrectionsCorrectionsItemRequired(TypedDict):
+    id: "str"
+    recordId: "str"
+    requestedAt: "str"
+    side: "Literal[\"BUYER\", \"SUPPLIER\"]"
+    state: "Literal[\"OPEN\", \"AGREED\", \"DECLINED\", \"WITHDRAWN\"]"
+    statement: "str"
+
+class RecordCorrectionsCorrectionsItem(_RecordCorrectionsCorrectionsItemRequired, total=False):
+    answeredAt: "str"
+    answeredBy: "Literal[\"BUYER\", \"SUPPLIER\"]"
+    answeredByAgent: "Literal[True]"
+    correctedRecordId: "str"
+    requestedByAgent: "Literal[True]"
+
+
+class _RecordCorrectionsRecordsItemRequired(TypedDict):
+    current: "bool"
+    digest: "str"
+    issuedAt: "str"
+    recordId: "str"
+
+class RecordCorrectionsRecordsItem(_RecordCorrectionsRecordsItemRequired, total=False):
+    reason: "str"
+    supersededBy: "str"
 
 
 class _RecordIssuanceRequired(TypedDict):
@@ -4554,6 +5056,24 @@ class RelatedReference(_RelatedReferenceRequired, total=False):
     scope: "str"
 
 
+class RequestClosing(TypedDict):
+    action: "Literal[\"CLOSE_DATE_REQUEST\", \"CLOSE_TERMS_REQUEST\"]"
+    agreementDigest: "str"
+    expectedEventHash: "str"
+    reason: "str"
+    requestId: "str"
+    targetEventId: "str"
+
+
+class _RequestClosingCommandRequired(TypedDict):
+    automationRevision: "int"
+    expectedEventHash: "str"
+    input: "RequestClosing"
+
+class RequestClosingCommand(_RequestClosingCommandRequired, total=False):
+    signature: "str"
+
+
 class RequirementPart(TypedDict):
     level: "SigningLevel"
     sources: "List[RequirementPartSourcesItem]"
@@ -4587,10 +5107,13 @@ class Respond(_RespondRequired, total=False):
     sealedEnvelope: "SealedEnvelope"
 
 
-class RespondCommand(TypedDict):
+class _RespondCommandRequired(TypedDict):
     automationRevision: "int"
     expectedEventHash: "str"
     input: "Respond"
+
+class RespondCommand(_RespondCommandRequired, total=False):
+    signature: "str"
 
 
 class _ResultRecordFileRequired(TypedDict):
@@ -4653,10 +5176,18 @@ class ReviewCriteriaItem(_ReviewCriteriaItemRequired, total=False):
     note: "str"
 
 
-class ReviewCommand(TypedDict):
+class _ReviewCommandRequired(TypedDict):
     automationRevision: "int"
     expectedEventHash: "str"
     input: "Review"
+
+class ReviewCommand(_ReviewCommandRequired, total=False):
+    signature: "str"
+
+
+class Revision(TypedDict):
+    agreement: "Dict[str, Any]"
+    projectId: "str"
 
 
 class RotateSecretRequest(TypedDict, total=False):
@@ -4689,6 +5220,41 @@ class SealedEnvelope(TypedDict):
 
 
 SealedReference = str
+
+
+class _SettlementReferenceRequired(TypedDict):
+    agreement: "SettlementReferenceAgreement"
+    note: "str"
+    outcome: "Literal[\"ACCEPTED\", \"REJECTED\", \"TERMINATED\"]"
+    paymentExecution: "Literal[\"NOT_PERFORMED\"]"
+    record: "SettlementReferenceRecord"
+    referenceSha256: "str"
+    schema: "Literal[\"prooftask.settlement-reference/v1\"]"
+    signed: "Literal[False]"
+
+class SettlementReference(_SettlementReferenceRequired, total=False):
+    settlementTerms: "Dict[str, Any]"
+
+
+class SettlementReferenceAgreement(TypedDict):
+    digest: "str"
+    projectId: "str"
+    version: "int"
+
+
+class _SettlementReferenceRecordRequired(TypedDict):
+    id: "str"
+    issuedAt: "str"
+    issuer: "str"
+    sha256: "str"
+
+class SettlementReferenceRecord(_SettlementReferenceRecordRequired, total=False):
+    status: "SettlementReferenceRecordStatus"
+
+
+class SettlementReferenceRecordStatus(TypedDict):
+    index: "int"
+    uri: "str"
 
 
 class Signature(TypedDict):
@@ -4804,10 +5370,13 @@ class SubmitReusedFrom(TypedDict):
     taskId: "str"
 
 
-class SubmitCommand(TypedDict):
+class _SubmitCommandRequired(TypedDict):
     automationRevision: "int"
     expectedEventHash: "str"
     input: "Submit"
+
+class SubmitCommand(_SubmitCommandRequired, total=False):
+    signature: "str"
 
 
 class _TemplateBindingRequired(TypedDict):
@@ -7148,10 +7717,13 @@ class TerminationNotice(_TerminationNoticeRequired, total=False):
     targetEventId: "str"
 
 
-class TerminationNoticeCommand(TypedDict):
+class _TerminationNoticeCommandRequired(TypedDict):
     automationRevision: "int"
     expectedEventHash: "str"
     input: "TerminationNotice"
+
+class TerminationNoticeCommand(_TerminationNoticeCommandRequired, total=False):
+    signature: "str"
 
 
 class _TermsPolicyRequired(TypedDict):
@@ -7278,7 +7850,7 @@ WebhookCreate = "WebhookCreate2"
 
 class _WebhookCreate2Required(TypedDict):
     confirmed: "Literal[True]"
-    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\"]]"
+    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\"]]"
     expiresAt: "str"
     requestId: "str"
 
@@ -7345,7 +7917,7 @@ class WebhookPendingEvents(TypedDict):
 
 class _WebhookPreviewRequired(TypedDict):
     body: "Union[WebhookPreviewEnvelope, None]"
-    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\"]"
+    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\"]"
     projectId: "str"
     target: "str"
 
@@ -7377,10 +7949,11 @@ class _WebhookPreviewEnvelopeRequired(TypedDict):
     sequence: "int"
     state: "ProjectState"
     submissionId: "Union[str, None]"
-    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\"]"
+    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\"]"
 
 class WebhookPreviewEnvelope(_WebhookPreviewEnvelopeRequired, total=False):
     automation: "WebhookPreviewEnvelopeAutomation"
+    batch: "WebhookPreviewEnvelopeBatch"
     check: "WebhookPreviewEnvelopeCheck"
     correction: "WebhookPreviewEnvelopeCorrection"
     currentPartyLevels: "WebhookPreviewEnvelopeCurrentPartyLevels"
@@ -7399,6 +7972,24 @@ class WebhookPreviewEnvelopeAutomation(TypedDict):
     requestedBy: "Literal[\"AGENT\", \"PERSON\", \"SERVICE\"]"
     revision: "int"
     side: "Literal[\"BUYER\", \"SUPPLIER\"]"
+
+
+class _WebhookPreviewEnvelopeBatchRequired(TypedDict):
+    end: "str"
+    id: "str"
+    start: "str"
+    version: "int"
+
+class WebhookPreviewEnvelopeBatch(_WebhookPreviewEnvelopeBatchRequired, total=False):
+    amount: "str"
+    counts: "WebhookPreviewEnvelopeBatchCounts"
+    currency: "str"
+    digest: "str"
+    endedHold: "Literal[\"NOT_ENABLED\", \"CAP_REACHED\", \"QUOTE_REQUIRED\", \"UNAVAILABLE\"]"
+    hold: "Literal[\"WAITING_BUYER_DATA\", \"WAITING_PROVIDER_DATA\", \"WAITING_BOTH_DATA\", \"NOT_ENABLED\", \"CAP_REACHED\", \"QUOTE_REQUIRED\", \"UNAVAILABLE\", \"NO_AUTHORIZATION\", \"OVER_LIMIT\"]"
+    method: "Literal[\"AUTOMATIC\", \"BUYER\", \"AGENT\"]"
+    previousDigest: "str"
+    side: "Union[Literal[\"BUYER\", \"SUPPLIER\", \"BOTH\"], None]"
 
 
 class WebhookPreviewEnvelopeCheck(TypedDict):
@@ -7447,8 +8038,16 @@ class WebhookPreviewEnvelopeResult(_WebhookPreviewEnvelopeResultRequired, total=
     terminationBasis: "Literal[\"MUTUAL\", \"UNANSWERED\"]"
 
 
+class WebhookPreviewEnvelopeBatchCounts(TypedDict):
+    buyerOnly: "int"
+    eligible: "int"
+    excluded: "int"
+    pending: "int"
+    review: "int"
+
+
 class WebhookPreviewRequest(TypedDict):
-    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\"]"
+    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\"]"
     projectId: "str"
     target: "str"
 
@@ -7481,7 +8080,7 @@ class WebhookResult(_WebhookResultRequired, total=False):
 
 class _WebhookSubscriptionRequired(TypedDict):
     createdAt: "str"
-    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\"]]"
+    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\"]]"
     expiresAt: "str"
     id: "str"
     projectIds: "List[str]"
@@ -7595,6 +8194,27 @@ class WorkspaceAuditVerificationRetentionOption1(TypedDict):
     prunedEntries: "int"
     prunedThroughSequence: "int"
     recordedBefore: "str"
+
+
+class WorkspaceRecordPage(TypedDict):
+    matching: "int"
+    next: "Union[str, None]"
+    records: "List[WorkspaceRecordPageRecordsItem]"
+
+
+class _WorkspaceRecordPageRecordsItemRequired(TypedDict):
+    at: "str"
+    counterparty: "str"
+    kind: "Literal[\"RECORD\", \"HISTORY\"]"
+    projectId: "str"
+    side: "Literal[\"BUYER\", \"SUPPLIER\"]"
+
+class WorkspaceRecordPageRecordsItem(_WorkspaceRecordPageRecordsItemRequired, total=False):
+    file: "Dict[str, Any]"
+    notIncluded: "str"
+    outcome: "str"
+    recordId: "str"
+    sha256: "str"
 
 
 class WorkspaceRef(TypedDict):

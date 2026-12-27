@@ -84,6 +84,25 @@ A person decides whether to verify, authorize reuse or pay. A named rule accepts
 renew the check date. Read the project's action list again after a handoff. Never relax the agreed rule when a
 source goes offline or a proof expires.
 
+## Sign with the agent's own key
+
+In the source after 0.1.6; part of the next release. For a credential whose grant names the agent's Ed25519 key:
+
+```ts
+import { readFileSync } from 'node:fs';
+import { ProofTaskClient, ed25519Signer } from '@prooftask/sdk';
+
+const signer = ed25519Signer(readFileSync('agent-key.pem', 'utf8'), statement => {
+  if (statement.act === 'AGREEMENT' && !agreementsIRead.has(statement.specificationDigest)) throw new Error('Not an agreement I read.');
+});
+// signer.publicKey is what startAgentConnection registers.
+const client = new ProofTaskClient({ token: process.env.PROOFTASK_AGENT_TOKEN, signer });
+```
+
+The client asks for the statement an act would record, compares it with the request, signs it and sends the request again. A
+statement that says something else throws `StatementMismatchError`; nothing is signed or recorded. For a key in a key service, pass
+`{ sign: bytes => … }` that returns the 64-byte signature.
+
 ## Retries and request IDs
 
 The client retries network failures, timeouts and transient 429 and 503 responses (two retries by default, honoring `retry-after` up to 60 seconds).
@@ -203,6 +222,38 @@ can override the executable script. Only supply a path you trust.
 `MISMATCH` and `UNAVAILABLE` give no fact. Stop on either result or an exception. Review the separate current
 status and verification limits before relying on the fact. A citation grants no access. A single decision
 establishes neither project acceptance nor permission to pay. See [result addressing](https://prooftask.com/developers/result-addressing-v1.md).
+
+## Continuous results
+
+For a cooperation whose results keep arriving, each party sends its own records with a record key (`ptx_…`). A signed-in
+person creates the key on the cooperation page; it is not an Agent credential, so these helpers have their own client.
+In the source after 0.1.6; part of the next release.
+
+```ts
+import { ContinuousResultsClient, verifyResult } from '@prooftask/sdk';
+
+const results = new ContinuousResultsClient({ key: process.env.PROOFTASK_RECORD_KEY! });
+const sent = await results.sendRecords([{ item: 'conversation-1024', at: '2026-10-01T10:00:00Z' }], { completeThrough: '2026-10-02T00:00:00Z' });
+for (const refused of sent.errors) console.error(refused.index, refused.reason, refused.item);
+
+const { batches } = await results.listBatches();          // needs a key that may read
+const signed = batches.find(batch => batch.version >= 1);
+if (signed) {
+  const file = await results.getResult(signed.id);        // { version: 1 } reads an earlier version
+  if (!verifyResult(file, publicKeyPem)) throw new Error('Do not use this file');
+}
+```
+
+`sendRecords` answers 200 when the request is accepted and lists each refused record under `errors` with a typed
+`reason` (`RECORD_ERROR_REASONS`); the other records are kept. Sending the same record again changes nothing, so the call
+is retried, and a `429` waits for `Retry-After` first. A refused request raises the errors below, for example
+`PermissionDeniedError` with `code` `EXECUTION_FORBIDDEN_KEY_CANNOT_READ`. `verifyResult` makes no network request: it
+checks the signature, that the readable values are exactly the signed ones, and the item list. `publicKeyPem` is a key
+of the [trust bundle](https://prooftask.com/.well-known/prooftask-trust-bundle.json) that you obtained yourself. A
+result states a count under agreed rules; it never orders a payment. Under rules of version 2 the count is signed
+before anyone confirms it: `verifyConfirmation(file, publicKeyPem)` checks the separate signed `confirmation` member and
+returns false for a count nobody has confirmed. See the
+[quickstart](https://prooftask.com/developers/quickstart-continuous-results.md).
 
 ## Development
 

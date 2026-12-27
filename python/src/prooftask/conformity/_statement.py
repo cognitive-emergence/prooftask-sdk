@@ -248,6 +248,8 @@ def header(w, inp):
         out += p(w.t("nonDeliveryRecord.notice"), "notice")
     if record and isinstance(record.get("terminationNotices"), list):
         out += p(w.t("terminationNotice.notice"), "notice")
+    if record and any(is_object(d) and is_object(d.get("afterDeliveryDeadline")) for d in items(record.get("deliveries"))):
+        out += p(w.t("lateDelivery.notice"), "notice")
     if record and any(is_object(d) and is_object(d.get("afterReviewDeadline")) for d in items(record.get("decisions"))):
         out += p(w.t("lateDecision.notice"), "notice")
     if record and any(is_object(d) and d.get("acceptedWithoutFileMatch") is True for d in items(record.get("decisions"))):
@@ -295,6 +297,21 @@ def agreement_section(w, report, record):
     references = items(g(spec, "externalReferences"))
     if references:
         rows.append(w.row("agreement.externalReferences", "<br>".join((w.v(r["label"]) + ": " if isinstance(g(r, "label"), str) else "") + w.v(g(r, "id")) + " (" + w.v(g(r, "scheme")) + ")" for r in references)))
+    # The settlement terms the parties stated, read from the signed agreement; a statement only, never a payment fact.
+    settlement = ext.get("settlementTerms") if ext and is_object(ext.get("settlementTerms")) else None
+    if settlement:
+        def payment_line(x):
+            after = text_of(g(x, "after"))
+            fact = (w.t("settlement.after." + after, {"obligation": w.v(g(x, "obligation")), "date": w.v(g(x, "date"))})
+                    if ("settlement.after." + after) in TEXT["en"] else w.v(g(x, "after")))
+            days = g(x, "withinDays")
+            whole = isinstance(days, (int, float)) and not isinstance(days, bool) and float(days).is_integer()
+            return (w.v(g(x, "id")) + ": " + w.v(g(x, "amount")) + " " + w.v(settlement.get("currency")) + " — " + fact
+                    + (", " + w.t("settlement.within", {"days": w.v(days)}) if whole else ""))
+        rows.append(w.row("agreement.settlement", "<br>".join(
+            [w.t("settlement.total") + ": " + w.v(settlement.get("amount")) + " " + w.v(settlement.get("currency"))]
+            + [payment_line(x) for x in items(settlement.get("payments"))]
+            + ['<span class="note">' + w.t("settlement.note") + "</span>"])))
     if isinstance(g(spec, "timeZone"), str):
         rows.append(w.row("agreement.timeZone", w.v(spec["timeZone"])))
     rows.append(w.row("agreement.terms", w.t("agreement.termsValue", {"terms": w.v(g(spec, "acceptanceTerms", "terms")),
@@ -577,6 +594,54 @@ def obligations_section(w, record):
                    + (p(w.t("obligations.terminated"), "notice") if issuer_termination(record) else ""))
 
 
+def device_signatures_section(w, report):
+    """Acts also signed with a key on the acting person's device (the device-signature module), as the verifier reported them."""
+    signed = [d for d in items((report or {}).get("deviceSignatures")) if is_object(d)]
+    if not signed:
+        return ""
+    body = "".join(facts([w.row("kind." + str(d.get("act")), w.v(d.get("objectId"))), w.row("deviceSignature.person", w.v(d.get("actorId"))),
+                          w.row("deviceSignature.key", w.v(d.get("keyFingerprint"))), w.row("deviceSignature.origin", w.v(d.get("origin"))),
+                          w.row("deviceSignature.copies", w.t("deviceSignature.yes" if d.get("syncable") else "deviceSignature.no"))]) for d in signed)
+    return section("deviceSignatures", w.t("kind.deviceSignatures"), body + p(w.t("deviceSignature.notice"), "notice"))
+
+
+def agent_signatures_section(w, report):
+    """Acts signed with an agent's own key (the agent-signature module), and whether the person-signed grant came with the file."""
+    signed = [d for d in items((report or {}).get("agentSignatures")) if is_object(d)]
+    if not signed:
+        return ""
+    body = ""
+    for d in signed:
+        verified = d.get("authorization") == "VERIFIED"
+        body += facts([w.row("kind." + str(d.get("act")), w.v(d.get("objectId"))), w.row("agentSignature.for", w.v(d.get("actorId"))),
+                       w.row("agentSignature.key", w.v(d.get("agentKeyFingerprint"))),
+                       w.row("agentSignature.authorization", w.t("agentSignature.VERIFIED" if verified else "agentSignature.NOT_SUPPLIED"))]
+                      + ([w.row("agentSignature.person", w.v(d.get("personKeyFingerprint"))), w.row("agentSignature.withheld", w.v(d.get("conditionsWithheld")))] if verified else []))
+    return section("agentSignatures", w.t("kind.agentSignatures"), body + p(w.t("agentSignature.notice"), "notice"))
+
+
+def agent_decisions_section(w, report):
+    """What the parties agreed an agent may decide (the agent-decision module), and how many decisions agents made under it."""
+    terms = [d for d in items((report or {}).get("agentDecisions")) if is_object(d)]
+    if not terms:
+        return ""
+    return section("agentDecisions", w.t("kind.agentDecisions"), "".join(facts([
+        w.row("agentDecision.actions", w.label("role", d.get("party")) + " \u00b7 " + " \u00b7 ".join(w.label("action", a) for a in items(d.get("actions")))),
+        w.row("agentDecision.criteria", w.t("agentDecision.ANY" if d.get("criteria") == "ANY" else "agentDecision.DETERMINABLE_ONLY")),
+        w.row("agentDecision.made", w.v(len(items(d.get("decisionIds")))))]) for d in terms))
+
+
+def late_deliveries_section(w, record):
+    """Deliveries recorded after their agreed deadline (delivery member afterDeliveryDeadline), with both times."""
+    late = [d for d in items(record.get("deliveries")) if is_object(d) and is_object(d.get("afterDeliveryDeadline"))]
+    if not late:
+        return ""
+    body = "".join(facts([w.row("kind.DELIVERY", w.v((d.get("reference") or {}).get("id"))),
+                          w.row("lateDelivery.deadline", w.v(d["afterDeliveryDeadline"].get("deliveryDeadline"))),
+                          w.row("lateDelivery.deliveredAt", w.v(d.get("recordedAt")))]) for d in late)
+    return section("lateDeliveries", w.t("kind.lateDeliveries"), body + p(w.t("lateDelivery.notice"), "notice"))
+
+
 def late_decisions_section(w, record):
     """Decisions recorded after the agreed review deadline (decision member afterReviewDeadline), with both times."""
     late = [d for d in items(record.get("decisions")) if is_object(d) and is_object(d.get("afterReviewDeadline"))]
@@ -763,7 +828,7 @@ def render_evidence_statement(report, record, record_fingerprint, checked_at, lo
     inp = {"report": report, "record": record, "recordFingerprint": record_fingerprint, "checkedAt": checked_at}
     main = header(w, inp)
     if record:
-        main += (about(w, record) + agreement_section(w, report, record) + annotations_section(w, record, translations) + obligations_section(w, record) + delivery_record_section(w, record) + non_delivery_record_section(w, record) + late_decisions_section(w, record) + termination_notices_section(w, record) + party_signing_section(w, report, record)
+        main += (about(w, record) + agreement_section(w, report, record) + annotations_section(w, record, translations) + obligations_section(w, record) + delivery_record_section(w, record) + non_delivery_record_section(w, record) + late_deliveries_section(w, record) + late_decisions_section(w, record) + termination_notices_section(w, record) + party_signing_section(w, report, record) + device_signatures_section(w, report) + agent_decisions_section(w, report) + agent_signatures_section(w, report)
                  + regions_section(w, report, record) + chronology_section(w, report, record) + known_issues_section(w, report) + identity_section(w, report) + time_section(w, report) + proofs_section(w, report)
                  + verify_section(w, inp) + limits_section(w, report))
     main += "<footer>" + p(w.t("footer.generated", {"schema": w.v(STATEMENT_SCHEMA)})) + "</footer>"

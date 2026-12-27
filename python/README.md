@@ -146,6 +146,26 @@ A person decides whether to verify, authorize reuse or pay. A named rule accepts
 renew the check date. Read the project's action list again after a handoff. Never relax the agreed rule when a
 source goes offline or a proof expires.
 
+## Sign with the agent's own key
+
+In the source after 0.1.5; part of the next release. For a credential whose grant names the agent's Ed25519 key, pass a function that signs bytes.
+The standard library has no Ed25519; this example uses the `cryptography` package:
+
+```python
+from cryptography.hazmat.primitives.serialization import load_pem_private_key
+
+key = load_pem_private_key(open("agent-key.pem", "rb").read(), None)
+
+def review(statement, request):
+    if statement.get("act") == "AGREEMENT" and statement["specificationDigest"] not in agreements_i_read:
+        raise ValueError("Not an agreement I read.")
+
+client = ProofTaskClient(token=os.environ["PROOFTASK_AGENT_TOKEN"], sign=key.sign, review=review)
+```
+
+The client asks for the statement an act would record, compares it with the request, signs it and sends the request again. A
+statement that says something else raises `StatementMismatchError`; nothing is signed or recorded.
+
 ## Retries, pagination, errors
 
 - Network failures, timeouts and transient 429 and 503 responses are retried (two retries by default). A write is retried only when its body
@@ -183,6 +203,39 @@ pull_webhook_events(client, subscription_id, secret, handle)  # returns {"handle
 
 Each pending row carries the body, `timestamp` and `signature` a push would carry; `construct_pulled_webhook_event(secret, row)`
 verifies one row exactly as a pushed request. Rows that fail verification are not acknowledged and stay pending.
+
+## Continuous results
+
+For a cooperation whose results keep arriving, each party sends its own records with a record key (`ptx_…`). A signed-in
+person creates the key on the cooperation page; it is not an Agent credential, so these helpers have their own client.
+In the source after 0.1.5; part of the next release.
+
+```python
+import os
+from prooftask import ContinuousResultsClient, verify_result
+
+results = ContinuousResultsClient(os.environ["PROOFTASK_RECORD_KEY"])
+sent = results.send_records([{"item": "conversation-1024", "at": "2026-10-01T10:00:00Z"}], complete_through="2026-10-02T00:00:00Z")
+for refused in sent["errors"]:
+    print(refused["index"], refused["reason"], refused.get("item"))
+
+signed = next((batch for batch in results.list_batches()["batches"] if batch["version"] >= 1), None)  # needs a key that may read
+if signed:
+    file = results.get_result(signed["id"])  # version=1 reads an earlier version
+    if not verify_result(file, public_key_pem):
+        raise SystemExit("Do not use this file")
+```
+
+`send_records` answers when the request is accepted and lists each refused record under `errors` with its `reason`; the
+other records are kept. Sending the same record again changes nothing, so the call is retried, and a `429` waits for
+`Retry-After` first. A refused request raises the typed errors, for example `PermissionDeniedError` with `code`
+`EXECUTION_FORBIDDEN_KEY_CANNOT_READ`. `verify_result` makes no network request and uses only this package: it checks
+the signature, that the readable values are exactly the signed ones, and the item list. `public_key_pem` is a key of the
+[trust bundle](https://prooftask.com/.well-known/prooftask-trust-bundle.json) that you obtained yourself. A result
+states a count under agreed rules; it never orders a payment. Under rules of version 2 the count is signed before
+anyone confirms it: `verify_confirmation(file, public_key_pem)` checks the separate signed `confirmation` member and
+returns False for a count nobody has confirmed. See the
+[quickstart](https://prooftask.com/developers/quickstart-continuous-results.md).
 
 ## Development
 

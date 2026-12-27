@@ -7,10 +7,14 @@ import re
 
 MODULE_NAMESPACE = "https://humanjudgment.org/ns/conformity-module/"
 MODULES = {name: MODULE_NAMESPACE + name + "/1" for name in
-           ("anchoring", "attribution", "delegation", "issues", "jurisdiction", "language", "obligations", "participation", "references", "signing",
-            "standing")}
+           ("agent-decision", "agent-signature", "anchoring", "attribution", "delegation", "device-signature", "issues", "jurisdiction", "language", "obligations", "participation", "proposal-terms", "references", "signing",
+            "representation", "standing", "timing")}
 KNOWN = frozenset(MODULES.values())
 MAX_MODULES = 16
+# The date of the last change to what this verifier accepts; the JavaScript verifier names the same date.
+# `python -m prooftask.conformity --version` prints it; compare with verifier.rules in the issuer's trust bundle.
+VERIFIER_ID = "prooftask-conformity-verifier/v1"
+VERIFIER_RULES = "2026-12-26"
 NEWER_THAN_VERIFIER = "RECORD_NEWER_THAN_VERIFIER"
 NEUTRAL_EXTENSION_NAMESPACE = "org.humanjudgment."
 STANDING_LIMITATIONS = ("NO_DECISION_NOT_ACCEPTANCE", "NON_DELIVERY_NOT_FAULT", "TERMINATION_NOTICE_NOT_ADJUDICATED", "DECISION_AFTER_REVIEW_DEADLINE", "ACCEPTED_WITHOUT_FILE_MATCH", "DECISION_WITHDRAWN", "DECISION_CONTESTED_BY_FIRST_PARTY",
@@ -77,6 +81,14 @@ def used_modules(record):
         used.add(MODULES["signing"])
     if "noDecision" in r or "nonDelivery" in r or "supersedes" in r or "standingProof" in r or "withdrawals" in r or "status" in r or "terminationNotices" in r or "contests" in r or any("afterReviewDeadline" in o or "acceptedWithoutFileMatch" in o for o in _arr(r.get("decisions")) if isinstance(o, dict)) or "fileMatchBeforeAcceptance" in spec or any(code in STANDING_LIMITATIONS for code in _arr(r.get("limitations"))):
         used.add(MODULES["standing"])
+    if any("afterDeliveryDeadline" in d for d in (r.get("deliveries") or []) if isinstance(d, dict)):
+        used.add(MODULES["timing"])
+    if spec.get("agentDecisions") is not None:
+        used.add(MODULES["agent-decision"])
+    if any("agentSignature" in o for o in objects):
+        used.add(MODULES["agent-signature"])
+    if any("deviceSignature" in o for o in objects):
+        used.add(MODULES["device-signature"])
     return sorted(used, key=_utf16)
 
 
