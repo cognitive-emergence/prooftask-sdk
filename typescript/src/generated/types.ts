@@ -2389,6 +2389,10 @@ export type Grant = {
   workspaceSigningPolicy?: ({
     level: SigningLevel;
   } | null);
+  workspaceUsualTerms?: {
+    buyer: (UsualTerms | null);
+    supplier: (UsualTerms | null);
+  };
 };
 
 export type Handoff = {
@@ -5878,6 +5882,15 @@ export type UpdateProposal = {
   recipientReference: string;
   requestId: string;
   terms: ProposalTerms;
+};
+
+export type UsualTerms = {
+  filesMustMatch: (boolean | null);
+  maxCorrectionRounds: (number | null);
+  originalsAccess: (string | null);
+  originalsLocation: (string | null);
+  retentionDays: (number | null);
+  reviewDays: (number | null);
 };
 
 export type VerifiedProjectEvent = {

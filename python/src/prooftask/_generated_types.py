@@ -3069,6 +3069,7 @@ class Grant(_GrantRequired, total=False):
     subjectRequirements: "GrantSubjectRequirements"
     workspaceReference: "str"
     workspaceSigningPolicy: "Union[GrantWorkspaceSigningPolicyOption1, None]"
+    workspaceUsualTerms: "GrantWorkspaceUsualTerms"
 
 
 class GrantAgentKey(TypedDict):
@@ -3102,6 +3103,11 @@ class GrantSubjectRequirements(_GrantSubjectRequirementsRequired, total=False):
 
 class GrantWorkspaceSigningPolicyOption1(TypedDict):
     level: "SigningLevel"
+
+
+class GrantWorkspaceUsualTerms(TypedDict):
+    buyer: "Union[UsualTerms, None]"
+    supplier: "Union[UsualTerms, None]"
 
 
 class GrantSubjectRequirementsDiscovery(TypedDict):
@@ -7816,6 +7822,15 @@ class UpdateProposal(TypedDict):
     recipientReference: "str"
     requestId: "str"
     terms: "ProposalTerms"
+
+
+class UsualTerms(TypedDict):
+    filesMustMatch: "Union[bool, None]"
+    maxCorrectionRounds: "Union[int, None]"
+    originalsAccess: "Union[str, None]"
+    originalsLocation: "Union[str, None]"
+    retentionDays: "Union[int, None]"
+    reviewDays: "Union[int, None]"
 
 
 class _VerifiedProjectEventRequired(TypedDict):
