@@ -42,7 +42,7 @@ OPERATIONS: Dict[str, Dict[str, Any]] = {
     "getCheck": {"operationId":"getCheck","method":"GET","path":"/projects/{id}/checks/{checkId}","basePath":"/api/agents/v1","auth":True,"pathParams":["id","checkId"],"queryParams":[],"body":"none","status":200},
     "closeRequest": {"operationId":"closeRequest","method":"POST","path":"/projects/{id}/close-request","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "raiseConcern": {"operationId":"raiseConcern","method":"POST","path":"/projects/{id}/concern","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
-    "getContinuousResults": {"operationId":"getContinuousResults","method":"GET","path":"/projects/{id}/continuous","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+    "getContinuousResults": {"operationId":"getContinuousResults","method":"GET","path":"/projects/{id}/continuous","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":["before"],"body":"none","status":200},
     "runContinuousResults": {"operationId":"runContinuousResults","method":"POST","path":"/projects/{id}/continuous","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "requestDateRevision": {"operationId":"requestDateRevision","method":"POST","path":"/projects/{id}/date-revision","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "getScopedDecision": {"operationId":"getScopedDecision","method":"GET","path":"/projects/{id}/decision","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
@@ -105,7 +105,7 @@ OPERATIONS: Dict[str, Dict[str, Any]] = {
     "verifyProjectWebhook": {"operationId":"verifyProjectWebhook","method":"POST","path":"/webhooks/{subscriptionId}/verify","basePath":"/api/agents/v1","auth":True,"pathParams":["subscriptionId"],"queryParams":[],"body":"required","status":200},
     "listWorkspaceAudit": {"operationId":"listWorkspaceAudit","method":"GET","path":"/workspace/audit-log","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":["action","actor","target","from","to","before","limit"],"body":"none","status":200},
     "verifyWorkspaceAudit": {"operationId":"verifyWorkspaceAudit","method":"GET","path":"/workspace/audit-log/verify","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":[],"body":"none","status":200},
-    "exportWorkspaceRecords": {"operationId":"exportWorkspaceRecords","method":"GET","path":"/workspace/records","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":["from","to","history","limit","cursor"],"body":"none","status":200},
+    "exportWorkspaceRecords": {"operationId":"exportWorkspaceRecords","method":"GET","path":"/workspace/records","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":["from","to","history","counts","limit","cursor"],"body":"none","status":200},
 }
 
 
@@ -258,9 +258,9 @@ class GeneratedOperations:
         """POST /api/agents/v1/projects/{id}/concern (raiseConcern)"""
         return self._call("raiseConcern", {"id": id, "body": body}, request_options)
 
-    def get_continuous_results(self, *, id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.ContinuousResults":
+    def get_continuous_results(self, *, id: str, before: Optional[str] = None, request_options: Optional[Dict[str, Any]] = None) -> "T.ContinuousResults":
         """GET /api/agents/v1/projects/{id}/continuous (getContinuousResults)"""
-        return self._call("getContinuousResults", {"id": id}, request_options)
+        return self._call("getContinuousResults", {"id": id, "before": before}, request_options)
 
     def run_continuous_results(self, *, id: str, body: "T.ContinuousCommand", request_options: Optional[Dict[str, Any]] = None) -> "T.ContinuousAnswer":
         """POST /api/agents/v1/projects/{id}/continuous (runContinuousResults)"""
@@ -518,6 +518,6 @@ class GeneratedOperations:
         """GET /api/agents/v1/workspace/audit-log/verify (verifyWorkspaceAudit)"""
         return self._call("verifyWorkspaceAudit", {}, request_options)
 
-    def export_workspace_records(self, *, from_: Optional[str] = None, to: Optional[str] = None, history: Optional[str] = None, limit: Optional[str] = None, cursor: Optional[str] = None, request_options: Optional[Dict[str, Any]] = None) -> "T.WorkspaceRecordPage":
+    def export_workspace_records(self, *, from_: Optional[str] = None, to: Optional[str] = None, history: Optional[str] = None, counts: Optional[str] = None, limit: Optional[str] = None, cursor: Optional[str] = None, request_options: Optional[Dict[str, Any]] = None) -> "T.WorkspaceRecordPage":
         """GET /api/agents/v1/workspace/records (exportWorkspaceRecords)"""
-        return self._call("exportWorkspaceRecords", {"from": from_, "to": to, "history": history, "limit": limit, "cursor": cursor}, request_options)
+        return self._call("exportWorkspaceRecords", {"from": from_, "to": to, "history": history, "counts": counts, "limit": limit, "cursor": cursor}, request_options)

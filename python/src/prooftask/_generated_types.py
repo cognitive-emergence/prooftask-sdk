@@ -868,7 +868,10 @@ class _ContinuousResultsRequired(TypedDict):
 
 class ContinuousResults(_ContinuousResultsRequired, total=False):
     agreementState: "str"
+    earlier: "Union[str, None]"
+    firstCountAt: "Union[str, None]"
     isPayer: "bool"
+    signed: "Union[Dict[str, Any], None]"
 
 
 class ContinuousResultsStartedOption1(TypedDict):
@@ -8205,16 +8208,22 @@ class WorkspaceRecordPage(TypedDict):
 class _WorkspaceRecordPageRecordsItemRequired(TypedDict):
     at: "str"
     counterparty: "str"
-    kind: "Literal[\"RECORD\", \"HISTORY\"]"
+    kind: "Literal[\"RECORD\", \"HISTORY\", \"COUNT\"]"
     projectId: "str"
     side: "Literal[\"BUYER\", \"SUPPLIER\"]"
 
 class WorkspaceRecordPageRecordsItem(_WorkspaceRecordPageRecordsItemRequired, total=False):
+    amount: "str"
+    batch: "str"
+    confirmed: "bool"
+    counted: "int"
+    currency: "str"
     file: "Dict[str, Any]"
     notIncluded: "str"
     outcome: "str"
     recordId: "str"
     sha256: "str"
+    version: "int"
 
 
 class WorkspaceRef(TypedDict):

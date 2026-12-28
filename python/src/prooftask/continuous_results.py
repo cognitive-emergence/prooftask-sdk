@@ -19,12 +19,12 @@ RECORD_ERROR_REASONS = (
     "EXECUTION_RECORD_INVALID", "EXECUTION_RECORD_ID_INVALID", "EXECUTION_RECORD_TIME_INVALID", "EXECUTION_RECORD_REOPENED_INVALID",
     "EXECUTION_RECORD_HANDOFF_INVALID", "EXECUTION_RECORD_FACT_INVALID", "EXECUTION_RECORD_KIND_INVALID", "EXECUTION_RECORD_QUANTITY_INVALID",
     "EXECUTION_RECORD_VALUE_CHANGED", "EXECUTION_RECORD_UPDATED_INVALID", "EXECUTION_RECORD_TIME_REQUIRED", "EXECUTION_RECORD_IN_FUTURE",
-    "EXECUTION_RECORD_OUTSIDE_TERM", "EXECUTION_RECORD_TIME_CHANGED", "EXECUTION_BATCH_FULL")
+    "EXECUTION_RECORD_OUTSIDE_TERM", "EXECUTION_RECORD_AFTER_FINAL", "EXECUTION_RECORD_TIME_CHANGED", "EXECUTION_BATCH_FULL")
 RecordErrorReason = Literal[
     "EXECUTION_RECORD_INVALID", "EXECUTION_RECORD_ID_INVALID", "EXECUTION_RECORD_TIME_INVALID", "EXECUTION_RECORD_REOPENED_INVALID",
     "EXECUTION_RECORD_HANDOFF_INVALID", "EXECUTION_RECORD_FACT_INVALID", "EXECUTION_RECORD_KIND_INVALID", "EXECUTION_RECORD_QUANTITY_INVALID",
     "EXECUTION_RECORD_VALUE_CHANGED", "EXECUTION_RECORD_UPDATED_INVALID", "EXECUTION_RECORD_TIME_REQUIRED", "EXECUTION_RECORD_IN_FUTURE",
-    "EXECUTION_RECORD_OUTSIDE_TERM", "EXECUTION_RECORD_TIME_CHANGED", "EXECUTION_BATCH_FULL"]
+    "EXECUTION_RECORD_OUTSIDE_TERM", "EXECUTION_RECORD_AFTER_FINAL", "EXECUTION_RECORD_TIME_CHANGED", "EXECUTION_BATCH_FULL"]
 BATCH_STATES = ("COLLECTING", "OBSERVING", "WAITING_DATA", "PAUSED", "EMPTY", "TO_CONFIRM", "CONFIRMED_OPEN", "CONFIRMED")
 #: What a batch waits for. PROVIDER is the supplier.
 BATCH_HOLDS = ("WAITING_BUYER_DATA", "WAITING_PROVIDER_DATA", "WAITING_BOTH_DATA", "NOT_ENABLED", "CAP_REACHED", "QUOTE_REQUIRED",
@@ -135,9 +135,13 @@ class ResultFile(TypedDict):
     and ``status``, which is not signed (``verify_result`` checks the file without it).
 
     ``result["schema"]`` is "prooftask.outcome-batch/v1" under rules of version 1. Under rules of version 2 it is
-    "prooftask.outcome-batch/v2": the signed count alone, with ``countedAt`` and no ``confirmation`` member inside it, and
-    with ``lines``, ``fixedFee``, ``minimum``, ``maximum``, ``days`` and ``notReceived`` in place of ``unitPrice``.
-    The file then also carries ``confirmation`` once that count is confirmed (see ``CountFile``)."""
+    "prooftask.outcome-batch/v2" or "/v3": the signed count alone, with ``countedAt`` and no ``confirmation`` member inside it, and
+    with ``lines``, ``fixedFee``, ``minimum``, ``maximum``, ``days`` and ``notReceived`` in place of ``unitPrice``. Version 3 also states
+    ``issuer``, ``parties``, ``purpose``, ``agreementVersion``, ``questionsUntil``,
+    ``recordsUntil`` and ``correction``.
+    The file then also carries ``confirmation`` once that count is confirmed (see ``CountFile``).
+
+    The file can carry ``timestamps`` as well (see ``CountFile``)."""
     result: Dict[str, Any]
     items: str
     signature: str
@@ -146,8 +150,13 @@ class ResultFile(TypedDict):
 
 class CountFile(ResultFile, total=False):
     """The result file under rules of version 2: the same four members, and ``confirmation`` only once the count is
-    confirmed. A file without it is a valid signed count that nobody has confirmed; it never means the buyer agreed."""
+    confirmed. A file without it is a valid signed count that nobody has confirmed; it never means the buyer agreed.
+
+    ``timestamps`` is present once an authority has stamped a signature of the file: ``items`` with ``of`` ("COUNT" or
+    "CONFIRMATION"), ``sha256`` of the stamped signature text and the RFC 3161 ``token`` (DER in base64), and
+    ``validationPem``, the certificates and revocation lists. It is not signed, and the checks here do not read it."""
     confirmation: ResultConfirmation
+    timestamps: Dict[str, Any]
 
 
 _KEY = re.compile(r"^ptx_[A-Za-z0-9_-]{43}$")
@@ -225,7 +234,7 @@ def verify_result(file: Any, public_key_pem: str) -> bool:
     result names (``itemsSha256``). ``public_key_pem`` is the Ed25519 key from
     https://prooftask.com/.well-known/prooftask-trust-bundle.json (``keys[].publicKeyPem``); keep a copy you obtained
     yourself. True shows the file is what ProofTask signed; it states a count, never a payment. Under rules of version 2
-    (``result["schema"]`` is "prooftask.outcome-batch/v2") the count is signed before anyone confirms it: True does not
+    (``result["schema"]`` ends in "/v2" or "/v3") the count is signed before anyone confirms it: True does not
     mean the buyer agreed. Use ``verify_confirmation`` for that."""
     from .conformity import _ed25519, _json
     try:
@@ -273,7 +282,7 @@ def verify_confirmation(file: Any, public_key_pem: str) -> bool:
         same = all(name in said and _same(said[name], result.get(name)) for name in ("taskId", "version", "amount", "currency"))
         return (isinstance(head, dict) and head.get("alg") == "EdDSA" and head.get("typ") == CONFIRMATION_TYPE and key is not None
                 and _base64url(payload).decode("utf-8") == _json.canonical(said)
-                and _agent_confirmed(said) and result.get("schema") == "prooftask.outcome-batch/v2"
+                and _well_named(said, result) and result.get("schema") in ("prooftask.outcome-batch/v2", "prooftask.outcome-batch/v3")
                 and said.get("count") == hashlib.sha256(signature.encode("utf-8")).hexdigest()
                 and same and isinstance(said.get("batch"), dict) and isinstance(result.get("batch"), dict)
                 and "id" in said["batch"] and _same(said["batch"]["id"], result["batch"].get("id"))
@@ -282,14 +291,25 @@ def verify_confirmation(file: Any, public_key_pem: str) -> bool:
         return False
 
 
-def _agent_confirmed(said: Dict[str, Any]) -> bool:
-    """Version 1 never names an agent and version 2 always does. The agent's own signature, when present, must fit exactly this act."""
-    from .conformity import _agent_signature
-    how = said["confirmation"]
+def _well_named(said: Dict[str, Any], count: Dict[str, Any]) -> bool:
+    """Version 1 never names an agent, version 2 always does, and version 3 names the buyer of the count it confirms."""
+    how, named = said["confirmation"], count.get("schema") == "prooftask.outcome-batch/v3"
+    if named != (said.get("schema") == "prooftask.outcome-batch-confirmation/v3"):
+        return False
+    if named:
+        by = said["by"]
+        if said["issuer"] != count["issuer"] or by["role"] != "BUYER" or by["organization"] != count["parties"]["buyer"]:
+            return False
+        return _agent_signed(said) if how["method"] == "AGENT" else "agentSignature" not in said
     if said.get("schema") == "prooftask.outcome-batch-confirmation/v1":
         return how["method"] != "AGENT"
-    if said.get("schema") != "prooftask.outcome-batch-confirmation/v2" or how["method"] != "AGENT":
-        return False
+    return said.get("schema") == "prooftask.outcome-batch-confirmation/v2" and how["method"] == "AGENT" and _agent_signed(said)
+
+
+def _agent_signed(said: Dict[str, Any]) -> bool:
+    """The agent's own signature, when present, must fit exactly this act."""
+    from .conformity import _agent_signature
+    how = said["confirmation"]
     if "agentSignature" not in said:
         return True
     own = said["agentSignature"]

@@ -42,7 +42,7 @@ export const OPERATIONS = {
   getCheck: {"operationId":"getCheck","method":"GET","path":"/projects/{id}/checks/{checkId}","basePath":"/api/agents/v1","auth":true,"pathParams":["id","checkId"],"queryParams":[],"body":"none","status":200},
   closeRequest: {"operationId":"closeRequest","method":"POST","path":"/projects/{id}/close-request","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   raiseConcern: {"operationId":"raiseConcern","method":"POST","path":"/projects/{id}/concern","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
-  getContinuousResults: {"operationId":"getContinuousResults","method":"GET","path":"/projects/{id}/continuous","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+  getContinuousResults: {"operationId":"getContinuousResults","method":"GET","path":"/projects/{id}/continuous","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":["before"],"body":"none","status":200},
   runContinuousResults: {"operationId":"runContinuousResults","method":"POST","path":"/projects/{id}/continuous","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   requestDateRevision: {"operationId":"requestDateRevision","method":"POST","path":"/projects/{id}/date-revision","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   getScopedDecision: {"operationId":"getScopedDecision","method":"GET","path":"/projects/{id}/decision","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
@@ -105,7 +105,7 @@ export const OPERATIONS = {
   verifyProjectWebhook: {"operationId":"verifyProjectWebhook","method":"POST","path":"/webhooks/{subscriptionId}/verify","basePath":"/api/agents/v1","auth":true,"pathParams":["subscriptionId"],"queryParams":[],"body":"required","status":200},
   listWorkspaceAudit: {"operationId":"listWorkspaceAudit","method":"GET","path":"/workspace/audit-log","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":["action","actor","target","from","to","before","limit"],"body":"none","status":200},
   verifyWorkspaceAudit: {"operationId":"verifyWorkspaceAudit","method":"GET","path":"/workspace/audit-log/verify","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":[],"body":"none","status":200},
-  exportWorkspaceRecords: {"operationId":"exportWorkspaceRecords","method":"GET","path":"/workspace/records","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":["from","to","history","limit","cursor"],"body":"none","status":200},
+  exportWorkspaceRecords: {"operationId":"exportWorkspaceRecords","method":"GET","path":"/workspace/records","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":["from","to","history","counts","limit","cursor"],"body":"none","status":200},
 } as const satisfies Record<string, OperationSpec>;
 
 /** Arguments of each operation: path and query parameters by name, and the JSON request body as `body`. */
@@ -145,7 +145,7 @@ export interface OperationArgs {
   getCheck: { id: string; checkId: string; };
   closeRequest: { id: string; body: T.RequestClosingCommand; };
   raiseConcern: { id: string; body: T.ConcernCommand; };
-  getContinuousResults: { id: string; };
+  getContinuousResults: { id: string; before?: string; };
   runContinuousResults: { id: string; body: T.ContinuousCommand; };
   requestDateRevision: { id: string; body: T.DateRevisionCommand; };
   getScopedDecision: { id: string; };
@@ -208,7 +208,7 @@ export interface OperationArgs {
   verifyProjectWebhook: { subscriptionId: string; body: T.WebhookVerify; };
   listWorkspaceAudit: { action?: string; actor?: string; target?: string; from?: string; to?: string; before?: number; limit?: number; };
   verifyWorkspaceAudit: {  };
-  exportWorkspaceRecords: { from?: string; to?: string; history?: "0" | "1"; limit?: number; cursor?: string; };
+  exportWorkspaceRecords: { from?: string; to?: string; history?: "0" | "1"; counts?: "0" | "1"; limit?: number; cursor?: string; };
 }
 
 /** Successful response of each operation. */

@@ -30,7 +30,7 @@ export interface ContinuousRecord {
 export const RECORD_ERROR_REASONS = ['EXECUTION_RECORD_INVALID', 'EXECUTION_RECORD_ID_INVALID', 'EXECUTION_RECORD_TIME_INVALID', 'EXECUTION_RECORD_REOPENED_INVALID',
   'EXECUTION_RECORD_HANDOFF_INVALID', 'EXECUTION_RECORD_FACT_INVALID', 'EXECUTION_RECORD_KIND_INVALID', 'EXECUTION_RECORD_QUANTITY_INVALID',
   'EXECUTION_RECORD_VALUE_CHANGED', 'EXECUTION_RECORD_UPDATED_INVALID', 'EXECUTION_RECORD_TIME_REQUIRED', 'EXECUTION_RECORD_IN_FUTURE', 'EXECUTION_RECORD_OUTSIDE_TERM',
-  'EXECUTION_RECORD_TIME_CHANGED', 'EXECUTION_BATCH_FULL'] as const;
+  'EXECUTION_RECORD_AFTER_FINAL', 'EXECUTION_RECORD_TIME_CHANGED', 'EXECUTION_BATCH_FULL'] as const;
 export type RecordErrorReason = typeof RECORD_ERROR_REASONS[number];
 export interface RecordError {
   /** Position of the record in the request, from 0. */
@@ -129,7 +129,16 @@ export interface BatchResult extends CountedValues { schema: 'prooftask.outcome-
 /** Rules of version 2: the signed count alone, issued when the batch is counted. It has no `confirmation` member and says
  * nothing about the buyer: whether the buyer confirmed it is the separate signed statement `BatchConfirmation`. */
 export interface BatchCount extends CountedValues {
-  schema: 'prooftask.outcome-batch/v2'; countedAt: string; timeZone: string;
+  schema: 'prooftask.outcome-batch/v2' | 'prooftask.outcome-batch/v3'; countedAt: string; timeZone: string;
+  /** Version 3 only, from here to `correction`: who issued the count, for whom and under which agreement. The names are the ones the agreement states. */
+  id?: string; issuer?: string; purpose?: 'BUSINESS' | 'TEST' | 'DEMO'; agreementVersion?: number;
+  parties?: { buyer: { id: string; name: string }; supplier: { id: string; name: string } };
+  /** The end of the agreed period to question a line this version set or changed. */
+  questionsUntil?: string;
+  /** The last moment at which a record received can change the count of this batch. */
+  recordsUntil?: string;
+  /** What this version changed; null on the first version. */
+  correction?: { changedItems: number; previousAmount: string; previousCounts: BatchCounts } | null;
   /** One entry per agreed price. `quantity` is present when prices are for a quantity; `priceSteps` when the price has steps. */
   lines: { kind: string; label: string; unitPrice: string; priceSteps?: { through: number | null; unitPrice: string }[]; counted: number; quantity?: string; amount: string }[];
   /** Agreed fixed amounts of a batch. `applied` differs from `agreed` when the batch was cut short: it is the share of its days. */
@@ -141,8 +150,10 @@ export interface BatchCount extends CountedValues {
 /** Rules of version 2: the buyer's confirmation of one signed count, or the prior authorization that applied.
  * `count` is the SHA-256 of that count's signature text, so the statement confirms that count and no other version. */
 export interface BatchConfirmation {
-  /** v2 when an agent confirmed: it adds `issuer` and, when the agent has its own key, `agentSignature`. */
-  schema: 'prooftask.outcome-batch-confirmation/v1' | 'prooftask.outcome-batch-confirmation/v2'; issuer?: string; taskId: string; agreementDigest: string;
+  /** v3 confirms a count of version 3 and names the buyer in `by`. Earlier counts: v1, or v2 when an agent confirmed. */
+  schema: 'prooftask.outcome-batch-confirmation/v1' | 'prooftask.outcome-batch-confirmation/v2' | 'prooftask.outcome-batch-confirmation/v3';
+  /** v3 only: the buyer, and a reference to the person the act is recorded under (not an email address). */
+  by?: { role: 'BUYER'; organization: { id: string; name: string }; person: string }; issuer?: string; taskId: string; agreementDigest: string;
   batch: { id: string; start: string; end: string };
   version: number; count: string; amount: string; currency: string;
   confirmation: ConfirmationMethod; confirmedAt: string;
@@ -168,9 +179,27 @@ export interface ResultFileStatus {
    * `confirmation` member itself with `verifyConfirmation`. */
   confirmed?: boolean;
 }
+/** Independent time for the signatures of the file. Not signed: an authority stamps the SHA-256 of each signature text after
+ * signing, so a stamp may be missing at first. Neither `verifyResult` nor `verifyConfirmation` reads it. */
+export interface ResultFileTimestamps {
+  items: {
+    /** Which signature was stamped: `signature` of the file, or `confirmation.signature`. */
+    of: 'COUNT' | 'CONFIRMATION';
+    type: 'rfc3161';
+    /** SHA-256 of that signature text, in hex: the value inside the token. */
+    sha256: string;
+    /** The RFC 3161 token, DER in base64. */
+    token: string;
+    assurance?: 'BEST_EFFORT' | 'CONTRACTED';
+    /** Later tokens, oldest first. Each stamps the SHA-256 of the token before it. */
+    renewals?: string[];
+  }[];
+  /** Certificates and revocation lists for the tokens, as PEM. */
+  validationPem: string;
+}
 /** The signed result file of one batch. Both parties receive the same `result`, `items` and `signature`. */
 export interface ResultFile {
-  /** `prooftask.outcome-batch/v1` under rules of version 1; the signed count `prooftask.outcome-batch/v2` under rules of version 2. */
+  /** `prooftask.outcome-batch/v1` under rules of version 1; the signed count `prooftask.outcome-batch/v2` or `/v3` under rules of version 2. */
   result: BatchResult | BatchCount;
   /** The item list as CSV: item, at, result, reason, then one column for each agreed fact. Its SHA-256 is `result.itemsSha256`. */
   items: string;
@@ -178,6 +207,8 @@ export interface ResultFile {
   signature: string;
   /** Not signed. `verifyResult` checks `result`, `items` and `signature` without it. */
   status: ResultFileStatus;
+  /** Present once an authority has stamped a signature of this file. */
+  timestamps?: ResultFileTimestamps;
   /** Rules of version 2 only, and only once this count is confirmed: the separate statement and its own signature (compact
    * JWS over the canonical JSON of `statement`). A file without it is a valid signed count that nobody has confirmed;
    * it never means the buyer agreed. Check it with `verifyConfirmation`. */
@@ -271,7 +302,7 @@ function canonicalJson(value: unknown): string {
  * signed ones, and that the item list is the one the result names (`itemsSha256`). No network. `publicKeyPem` is the
  * Ed25519 key from https://prooftask.com/.well-known/prooftask-trust-bundle.json (`keys[].publicKeyPem`); keep a copy
  * you obtained yourself. True shows the file is what ProofTask signed; it states a count, never a payment. Under rules of
- * version 2 (`result.schema` is `prooftask.outcome-batch/v2`) the count is signed before anyone confirms it: true does not
+ * version 2 (`result.schema` is `prooftask.outcome-batch/v2` or `/v3`) the count is signed before anyone confirms it: true does not
  * mean the buyer agreed. Use `verifyConfirmation` for that. */
 export function verifyResult(file: unknown, publicKeyPem: string): boolean {
   try {
@@ -283,10 +314,20 @@ export function verifyResult(file: unknown, publicKeyPem: string): boolean {
   } catch { return false; }
 }
 
-/** Version 1 never names an agent and version 2 always does. The agent's own signature, when present, must fit exactly this act. */
-function agentConfirmed(said: BatchConfirmation): boolean {
+/** Version 1 never names an agent, version 2 always does, and version 3 names the buyer of the count it confirms. The agent's own signature, when present, must fit exactly this act. */
+function wellNamed(said: BatchConfirmation, count: BatchResult | BatchCount): boolean {
+  const named = count.schema === 'prooftask.outcome-batch/v3';
+  if (named !== (said.schema === 'prooftask.outcome-batch-confirmation/v3')) return false;
+  if (named) {
+    if (said.issuer !== count.issuer || said.by?.role !== 'BUYER' || canonicalJson(said.by.organization) !== canonicalJson(count.parties!.buyer)) return false;
+    if (said.confirmation.method !== 'AGENT') return said.agentSignature === undefined;
+    return agentSigned(said);
+  }
   if (said.schema === 'prooftask.outcome-batch-confirmation/v1') return said.confirmation.method !== 'AGENT';
-  if (said.schema !== 'prooftask.outcome-batch-confirmation/v2' || said.confirmation.method !== 'AGENT') return false;
+  return said.schema === 'prooftask.outcome-batch-confirmation/v2' && agentSigned(said);
+}
+function agentSigned(said: BatchConfirmation): boolean {
+  if (said.confirmation.method !== 'AGENT') return false;
   const own = said.agentSignature; if (own === undefined) return true;
   const act = { schema: 'prooftask.outcome-batch-act/v1', act: 'CONFIRM_COUNT', issuer: said.issuer, taskId: said.taskId, agreementDigest: said.agreementDigest, batch: said.batch, version: said.version,
     count: said.count, amount: said.amount, currency: said.currency, agent: said.confirmation.agent.id, grant: own.grant };
@@ -307,7 +348,7 @@ export function verifyConfirmation(file: unknown, publicKeyPem: string): boolean
     const said = confirmation.statement, [header, payload, value, ...rest] = confirmation.signature.split('.');
     const head = JSON.parse(Buffer.from(header!, 'base64url').toString()) as { alg?: unknown; typ?: unknown };
     return rest.length === 0 && head.alg === 'EdDSA' && head.typ === CONFIRMATION_TYPE && Buffer.from(payload!, 'base64url').toString() === canonicalJson(said)
-      && agentConfirmed(said) && result.schema === 'prooftask.outcome-batch/v2' && said.count === createHash('sha256').update(signature).digest('hex')
+      && wellNamed(said, result) && result.schema !== 'prooftask.outcome-batch/v1' && said.count === createHash('sha256').update(signature).digest('hex')
       && said.taskId === result.taskId && said.batch.id === result.batch.id && said.version === result.version && said.amount === result.amount && said.currency === result.currency
       && verify(null, Buffer.from(header + '.' + payload), createPublicKey(publicKeyPem), Buffer.from(value!, 'base64url'));
   } catch { return false; }

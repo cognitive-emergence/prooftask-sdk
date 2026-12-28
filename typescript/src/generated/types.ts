@@ -711,8 +711,11 @@ export type ContinuousResults = {
   agreementDigest: string;
   agreementState?: string;
   batches: Array<ContinuousBatch>;
+  earlier?: (string | null);
+  firstCountAt?: (string | null);
   isPayer?: boolean;
   side: ("BUYER" | "PROVIDER" | null);
+  signed?: (Record<string, unknown> | null);
   started: ({
     at: string;
   } | null);
@@ -6187,16 +6190,22 @@ export type WorkspaceRecordPage = {
   matching: number;
   next: (string | null);
   records: Array<{
+    amount?: string;
     at: string;
+    batch?: string;
+    confirmed?: boolean;
+    counted?: number;
     counterparty: string;
+    currency?: string;
     file?: Record<string, unknown>;
-    kind: "RECORD" | "HISTORY";
+    kind: "RECORD" | "HISTORY" | "COUNT";
     notIncluded?: string;
     outcome?: string;
     projectId: string;
     recordId?: string;
     sha256?: string;
     side: "BUYER" | "SUPPLIER";
+    version?: number;
   }>;
 };
 
