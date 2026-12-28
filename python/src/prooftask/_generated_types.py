@@ -869,6 +869,7 @@ class _ContinuousResultsRequired(TypedDict):
 class ContinuousResults(_ContinuousResultsRequired, total=False):
     agreementState: "str"
     earlier: "Union[str, None]"
+    ended: "Union[Dict[str, Any], None]"
     firstCountAt: "Union[str, None]"
     isPayer: "bool"
     signed: "Union[Dict[str, Any], None]"
@@ -8219,6 +8220,7 @@ class WorkspaceRecordPageRecordsItem(_WorkspaceRecordPageRecordsItemRequired, to
     counted: "int"
     currency: "str"
     file: "Dict[str, Any]"
+    latest: "bool"
     notIncluded: "str"
     outcome: "str"
     recordId: "str"

@@ -31,7 +31,7 @@ OPERATIONS: Dict[str, Dict[str, Any]] = {
     "createProject": {"operationId":"createProject","method":"POST","path":"/projects","basePath":"/api/agents/v1","auth":True,"pathParams":[],"queryParams":[],"body":"required","status":201},
     "getProject": {"operationId":"getProject","method":"GET","path":"/projects/{id}","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "answerConcern": {"operationId":"answerConcern","method":"POST","path":"/projects/{id}/answer-concern","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
-    "getBatch": {"operationId":"getBatch","method":"GET","path":"/projects/{id}/batches/{batch}","basePath":"/api/agents/v1","auth":True,"pathParams":["id","batch"],"queryParams":["show","offset"],"body":"none","status":200},
+    "getBatch": {"operationId":"getBatch","method":"GET","path":"/projects/{id}/batches/{batch}","basePath":"/api/agents/v1","auth":True,"pathParams":["id","batch"],"queryParams":["show","offset","find"],"body":"none","status":200},
     "actOnBatch": {"operationId":"actOnBatch","method":"POST","path":"/projects/{id}/batches/{batch}","basePath":"/api/agents/v1","auth":True,"pathParams":["id","batch"],"queryParams":[],"body":"required","status":200},
     "getBatchResult": {"operationId":"getBatchResult","method":"GET","path":"/projects/{id}/batches/{batch}/result","basePath":"/api/agents/v1","auth":True,"pathParams":["id","batch"],"queryParams":["version"],"body":"none","status":200},
     "setBuyerReference": {"operationId":"setBuyerReference","method":"POST","path":"/projects/{id}/buyer-reference","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
@@ -214,9 +214,9 @@ class GeneratedOperations:
         """POST /api/agents/v1/projects/{id}/answer-concern (answerConcern)"""
         return self._call("answerConcern", {"id": id, "body": body}, request_options)
 
-    def get_batch(self, *, id: str, batch: str, show: Optional[str] = None, offset: Optional[str] = None, request_options: Optional[Dict[str, Any]] = None) -> "T.ContinuousBatch":
+    def get_batch(self, *, id: str, batch: str, show: Optional[str] = None, offset: Optional[str] = None, find: Optional[str] = None, request_options: Optional[Dict[str, Any]] = None) -> "T.ContinuousBatch":
         """GET /api/agents/v1/projects/{id}/batches/{batch} (getBatch)"""
-        return self._call("getBatch", {"id": id, "batch": batch, "show": show, "offset": offset}, request_options)
+        return self._call("getBatch", {"id": id, "batch": batch, "show": show, "offset": offset, "find": find}, request_options)
 
     def act_on_batch(self, *, id: str, batch: str, body: "T.BatchCommand", request_options: Optional[Dict[str, Any]] = None) -> "T.ContinuousBatch":
         """POST /api/agents/v1/projects/{id}/batches/{batch} (actOnBatch)"""

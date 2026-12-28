@@ -712,6 +712,7 @@ export type ContinuousResults = {
   agreementState?: string;
   batches: Array<ContinuousBatch>;
   earlier?: (string | null);
+  ended?: (Record<string, unknown> | null);
   firstCountAt?: (string | null);
   isPayer?: boolean;
   side: ("BUYER" | "PROVIDER" | null);
@@ -6199,6 +6200,7 @@ export type WorkspaceRecordPage = {
     currency?: string;
     file?: Record<string, unknown>;
     kind: "RECORD" | "HISTORY" | "COUNT";
+    latest?: boolean;
     notIncluded?: string;
     outcome?: string;
     projectId: string;

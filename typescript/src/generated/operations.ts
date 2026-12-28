@@ -31,7 +31,7 @@ export const OPERATIONS = {
   createProject: {"operationId":"createProject","method":"POST","path":"/projects","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":[],"body":"required","status":201},
   getProject: {"operationId":"getProject","method":"GET","path":"/projects/{id}","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   answerConcern: {"operationId":"answerConcern","method":"POST","path":"/projects/{id}/answer-concern","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
-  getBatch: {"operationId":"getBatch","method":"GET","path":"/projects/{id}/batches/{batch}","basePath":"/api/agents/v1","auth":true,"pathParams":["id","batch"],"queryParams":["show","offset"],"body":"none","status":200},
+  getBatch: {"operationId":"getBatch","method":"GET","path":"/projects/{id}/batches/{batch}","basePath":"/api/agents/v1","auth":true,"pathParams":["id","batch"],"queryParams":["show","offset","find"],"body":"none","status":200},
   actOnBatch: {"operationId":"actOnBatch","method":"POST","path":"/projects/{id}/batches/{batch}","basePath":"/api/agents/v1","auth":true,"pathParams":["id","batch"],"queryParams":[],"body":"required","status":200},
   getBatchResult: {"operationId":"getBatchResult","method":"GET","path":"/projects/{id}/batches/{batch}/result","basePath":"/api/agents/v1","auth":true,"pathParams":["id","batch"],"queryParams":["version"],"body":"none","status":200},
   setBuyerReference: {"operationId":"setBuyerReference","method":"POST","path":"/projects/{id}/buyer-reference","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
@@ -134,7 +134,7 @@ export interface OperationArgs {
   createProject: { body: T.CreateProject; };
   getProject: { id: string; };
   answerConcern: { id: string; body: T.ConcernAnswerCommand; };
-  getBatch: { id: string; batch: string; show?: "ALL" | "ELIGIBLE" | "EXCLUDED" | "PENDING" | "REVIEW"; offset?: number; };
+  getBatch: { id: string; batch: string; show?: "ALL" | "ELIGIBLE" | "EXCLUDED" | "PENDING" | "REVIEW"; offset?: number; find?: string; };
   actOnBatch: { id: string; batch: string; body: T.BatchCommand; };
   getBatchResult: { id: string; batch: string; version?: number; };
   setBuyerReference: { id: string; body: T.BuyerReferenceCommand; };
