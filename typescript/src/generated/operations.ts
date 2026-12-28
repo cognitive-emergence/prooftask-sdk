@@ -68,6 +68,8 @@ export const OPERATIONS = {
   listRecordCorrections: {"operationId":"listRecordCorrections","method":"GET","path":"/projects/{id}/record-corrections","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   correctRecord: {"operationId":"correctRecord","method":"POST","path":"/projects/{id}/record-corrections","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   getProjectRecord: {"operationId":"getProjectRecord","method":"GET","path":"/projects/{id}/record-corrections/{recordId}","basePath":"/api/agents/v1","auth":true,"pathParams":["id","recordId"],"queryParams":[],"body":"none","status":200},
+  listRecordReferences: {"operationId":"listRecordReferences","method":"GET","path":"/projects/{id}/record-references","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":["q","missing","offset"],"body":"none","status":200},
+  setRecordReferences: {"operationId":"setRecordReferences","method":"POST","path":"/projects/{id}/record-references","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   getRelatedAgreements: {"operationId":"getRelatedAgreements","method":"GET","path":"/projects/{id}/related","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   respondToTerms: {"operationId":"respondToTerms","method":"POST","path":"/projects/{id}/respond","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   reviewDelivery: {"operationId":"reviewDelivery","method":"POST","path":"/projects/{id}/review","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
@@ -171,6 +173,8 @@ export interface OperationArgs {
   listRecordCorrections: { id: string; };
   correctRecord: { id: string; body: T.RecordCorrectionCommand; };
   getProjectRecord: { id: string; recordId: string; };
+  listRecordReferences: { id: string; q?: string; missing?: "0" | "1"; offset?: number; };
+  setRecordReferences: { id: string; body: T.RecordReferenceChanges; };
   getRelatedAgreements: { id: string; };
   respondToTerms: { id: string; body: T.RespondCommand; };
   reviewDelivery: { id: string; body: T.ReviewCommand; };
@@ -274,6 +278,8 @@ export interface OperationResults {
   listRecordCorrections: T.RecordCorrections;
   correctRecord: T.RecordCorrections;
   getProjectRecord: T.ResultRecordFile;
+  listRecordReferences: T.RecordReferences;
+  setRecordReferences: T.RecordReferences;
   getRelatedAgreements: T.RelatedAgreements;
   respondToTerms: T.ProjectView;
   reviewDelivery: T.ProjectView;
@@ -622,6 +628,16 @@ export abstract class GeneratedOperations {
   /** GET /api/agents/v1/projects/{id}/record-corrections/{recordId} (getProjectRecord) */
   getProjectRecord(args: OperationArgs["getProjectRecord"], options?: RequestOptions): Promise<OperationResults["getProjectRecord"]> {
     return this.call("getProjectRecord", args, options);
+  }
+
+  /** GET /api/agents/v1/projects/{id}/record-references (listRecordReferences) */
+  listRecordReferences(args: OperationArgs["listRecordReferences"], options?: RequestOptions): Promise<OperationResults["listRecordReferences"]> {
+    return this.call("listRecordReferences", args, options);
+  }
+
+  /** POST /api/agents/v1/projects/{id}/record-references (setRecordReferences) */
+  setRecordReferences(args: OperationArgs["setRecordReferences"], options?: RequestOptions): Promise<OperationResults["setRecordReferences"]> {
+    return this.call("setRecordReferences", args, options);
   }
 
   /** GET /api/agents/v1/projects/{id}/related (getRelatedAgreements) */

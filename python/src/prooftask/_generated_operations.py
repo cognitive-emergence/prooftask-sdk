@@ -68,6 +68,8 @@ OPERATIONS: Dict[str, Dict[str, Any]] = {
     "listRecordCorrections": {"operationId":"listRecordCorrections","method":"GET","path":"/projects/{id}/record-corrections","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "correctRecord": {"operationId":"correctRecord","method":"POST","path":"/projects/{id}/record-corrections","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "getProjectRecord": {"operationId":"getProjectRecord","method":"GET","path":"/projects/{id}/record-corrections/{recordId}","basePath":"/api/agents/v1","auth":True,"pathParams":["id","recordId"],"queryParams":[],"body":"none","status":200},
+    "listRecordReferences": {"operationId":"listRecordReferences","method":"GET","path":"/projects/{id}/record-references","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":["q","missing","offset"],"body":"none","status":200},
+    "setRecordReferences": {"operationId":"setRecordReferences","method":"POST","path":"/projects/{id}/record-references","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "getRelatedAgreements": {"operationId":"getRelatedAgreements","method":"GET","path":"/projects/{id}/related","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "respondToTerms": {"operationId":"respondToTerms","method":"POST","path":"/projects/{id}/respond","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "reviewDelivery": {"operationId":"reviewDelivery","method":"POST","path":"/projects/{id}/review","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
@@ -361,6 +363,14 @@ class GeneratedOperations:
     def get_project_record(self, *, id: str, record_id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.ResultRecordFile":
         """GET /api/agents/v1/projects/{id}/record-corrections/{recordId} (getProjectRecord)"""
         return self._call("getProjectRecord", {"id": id, "recordId": record_id}, request_options)
+
+    def list_record_references(self, *, id: str, q: Optional[str] = None, missing: Optional[str] = None, offset: Optional[str] = None, request_options: Optional[Dict[str, Any]] = None) -> "T.RecordReferences":
+        """GET /api/agents/v1/projects/{id}/record-references (listRecordReferences)"""
+        return self._call("listRecordReferences", {"id": id, "q": q, "missing": missing, "offset": offset}, request_options)
+
+    def set_record_references(self, *, id: str, body: "T.RecordReferenceChanges", request_options: Optional[Dict[str, Any]] = None) -> "T.RecordReferences":
+        """POST /api/agents/v1/projects/{id}/record-references (setRecordReferences)"""
+        return self._call("setRecordReferences", {"id": id, "body": body}, request_options)
 
     def get_related_agreements(self, *, id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.RelatedAgreements":
         """GET /api/agents/v1/projects/{id}/related (getRelatedAgreements)"""

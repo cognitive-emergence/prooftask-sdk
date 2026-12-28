@@ -3782,6 +3782,43 @@ export type RecordIssuance = {
   terminationBasis?: "MUTUAL" | "UNANSWERED";
 };
 
+export type RecordReference = {
+  amount?: string;
+  at: string;
+  batch?: string;
+  confirmed?: boolean;
+  counterparty: string;
+  currency?: string;
+  end?: string;
+  invoiceNumber: (string | null);
+  kind: "RECORD" | "COUNT";
+  outcome?: string;
+  projectId: string;
+  purchaseOrder: (string | null);
+  recordId: string;
+  revision: number;
+  side: "BUYER" | "SUPPLIER";
+  source: "FILED" | "STATED_BEFORE" | "NONE";
+  start?: string;
+};
+
+export type RecordReferenceChanges = {
+  changes: Array<{
+    batch?: string;
+    invoiceNumber?: (string | null);
+    purchaseOrder?: (string | null);
+    recordId?: string;
+    revision: number;
+  }>;
+};
+
+export type RecordReferences = {
+  canEdit?: boolean;
+  matching?: number;
+  next?: (number | null);
+  rows: Array<RecordReference>;
+};
+
 export type RegistrationProof = ({
   entries: Array<{
     auditPath: Array<string>;
@@ -6212,11 +6249,13 @@ export type WorkspaceRecordPage = {
     counterparty: string;
     currency?: string;
     file?: Record<string, unknown>;
+    invoiceNumber?: (string | null);
     kind: "RECORD" | "HISTORY" | "COUNT";
     latest?: boolean;
     notIncluded?: string;
     outcome?: string;
     projectId: string;
+    purchaseOrder?: (string | null);
     recordId?: string;
     sha256?: string;
     side: "BUYER" | "SUPPLIER";

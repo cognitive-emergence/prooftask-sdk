@@ -4965,6 +4965,51 @@ class RecordIssuance(_RecordIssuanceRequired, total=False):
     terminationBasis: "Literal[\"MUTUAL\", \"UNANSWERED\"]"
 
 
+class _RecordReferenceRequired(TypedDict):
+    at: "str"
+    counterparty: "str"
+    invoiceNumber: "Union[str, None]"
+    kind: "Literal[\"RECORD\", \"COUNT\"]"
+    projectId: "str"
+    purchaseOrder: "Union[str, None]"
+    recordId: "str"
+    revision: "int"
+    side: "Literal[\"BUYER\", \"SUPPLIER\"]"
+    source: "Literal[\"FILED\", \"STATED_BEFORE\", \"NONE\"]"
+
+class RecordReference(_RecordReferenceRequired, total=False):
+    amount: "str"
+    batch: "str"
+    confirmed: "bool"
+    currency: "str"
+    end: "str"
+    outcome: "str"
+    start: "str"
+
+
+class RecordReferenceChanges(TypedDict):
+    changes: "List[RecordReferenceChangesChangesItem]"
+
+
+class _RecordReferenceChangesChangesItemRequired(TypedDict):
+    revision: "int"
+
+class RecordReferenceChangesChangesItem(_RecordReferenceChangesChangesItemRequired, total=False):
+    batch: "str"
+    invoiceNumber: "Union[str, None]"
+    purchaseOrder: "Union[str, None]"
+    recordId: "str"
+
+
+class _RecordReferencesRequired(TypedDict):
+    rows: "List[RecordReference]"
+
+class RecordReferences(_RecordReferencesRequired, total=False):
+    canEdit: "bool"
+    matching: "int"
+    next: "Union[int, None]"
+
+
 RegistrationProof = Union["RegistrationProofOption1", "RegistrationProofOption2"]
 
 
@@ -8235,9 +8280,11 @@ class WorkspaceRecordPageRecordsItem(_WorkspaceRecordPageRecordsItemRequired, to
     counted: "int"
     currency: "str"
     file: "Dict[str, Any]"
+    invoiceNumber: "Union[str, None]"
     latest: "bool"
     notIncluded: "str"
     outcome: "str"
+    purchaseOrder: "Union[str, None]"
     recordId: "str"
     sha256: "str"
     version: "int"
