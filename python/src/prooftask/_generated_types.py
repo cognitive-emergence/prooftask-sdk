@@ -3815,7 +3815,7 @@ class _ProjectEventRequired(TypedDict):
     sequence: "int"
     state: "ProjectState"
     submissionId: "Union[str, None]"
-    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\"]"
+    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\", \"stage.statement_recorded\", \"agreement.version_proposed\"]"
 
 class ProjectEvent(_ProjectEventRequired, total=False):
     automation: "ProjectEventAutomation"
@@ -3824,8 +3824,10 @@ class ProjectEvent(_ProjectEventRequired, total=False):
     correction: "ProjectEventCorrection"
     evidence: "ProjectEventEvidence"
     obligation: "Union[str, None]"
+    proposedVersion: "ProjectEventProposedVersion"
     record: "ProjectEventRecord"
     result: "ProjectEventResult"
+    stage: "ProjectEventStage"
 
 
 class ProjectEventAutomation(TypedDict):
@@ -3872,6 +3874,12 @@ class ProjectEventEvidence(TypedDict):
     recordDigest: "str"
 
 
+class ProjectEventProposedVersion(TypedDict):
+    agreementDigest: "str"
+    projectId: "str"
+    version: "int"
+
+
 class _ProjectEventRecordRequired(TypedDict):
     digest: "str"
     id: "str"
@@ -3895,12 +3903,52 @@ class ProjectEventResult(_ProjectEventResultRequired, total=False):
     terminationBasis: "Literal[\"MUTUAL\", \"UNANSWERED\"]"
 
 
+class _ProjectEventStageRequired(TypedDict):
+    action: "Literal[\"SHARED\", \"GO_AHEAD\", \"CHANGES_NEEDED\", \"WITHDRAWN\", \"CONFIRMED\", \"DISPUTED\", \"POINTS_RAISED\", \"POINTS_ANSWERED\"]"
+    id: "str"
+    side: "Literal[\"BUYER\", \"SUPPLIER\"]"
+    target: "Union[ProjectEventStageTargetOption1, None]"
+
+class ProjectEventStage(_ProjectEventStageRequired, total=False):
+    answers: "List[ProjectEventStageAnswersItem]"
+    asks: "Literal[\"REVIEW\", \"GO_AHEAD\"]"
+    items: "List[ProjectEventStageItemsItem]"
+    points: "List[ProjectEventStagePointsItem]"
+    saidElsewhereAt: "str"
+    until: "str"
+
+
 class ProjectEventBatchCounts(TypedDict):
     buyerOnly: "int"
     eligible: "int"
     excluded: "int"
     pending: "int"
     review: "int"
+
+
+class ProjectEventStageAnswersItem(TypedDict):
+    outcome: "Literal[\"HANDLED\", \"NOT_HANDLED\", \"DISPUTED\", \"STILL_OPEN\", \"CLOSED\"]"
+    point: "str"
+
+
+class ProjectEventStageItemsItem(TypedDict):
+    criterionId: "str"
+    sha256: "List[str]"
+
+
+class _ProjectEventStagePointsItemRequired(TypedDict):
+    about: "Literal[\"FEEDBACK\", \"INPUT\", \"ISSUE\"]"
+    id: "str"
+    owner: "Literal[\"BUYER\", \"SUPPLIER\"]"
+
+class ProjectEventStagePointsItem(_ProjectEventStagePointsItemRequired, total=False):
+    criterionId: "str"
+    neededBy: "str"
+
+
+class ProjectEventStageTargetOption1(TypedDict):
+    id: "str"
+    kind: "Literal[\"SUBMISSION\", \"STATEMENT\"]"
 
 
 class _ProjectExperienceRequired(TypedDict):
@@ -4027,6 +4075,7 @@ class ProjectViewProject(_ProjectViewProjectRequired, total=False):
     representativeWindow: "ProjectViewProjectRepresentativeWindow"
     resultRecord: "ProjectViewProjectResultRecord"
     review: "Union[ProjectViewProjectReviewOption1, None]"
+    stageStatements: "ProjectViewProjectStageStatements"
     submission: "Union[ProjectViewProjectSubmissionOption1, None]"
     terminationNotices: "List[ProjectViewProjectTerminationNoticesItem]"
 
@@ -4072,6 +4121,14 @@ class ProjectViewProjectReviewOption1(_ProjectViewProjectReviewOption1Required, 
     withdrawnAt: "str"
 
 
+class ProjectViewProjectStageStatements(TypedDict):
+    head: "Union[str, None]"
+    open: "bool"
+    points: "List[ProjectViewProjectStageStatementsPointsItem]"
+    statements: "List[ProjectViewProjectStageStatementsStatementsItem]"
+    versions: "List[ProjectViewProjectStageStatementsVersionsItem]"
+
+
 class ProjectViewProjectSubmissionOption1(TypedDict):
     id: "str"
     payload: "Dict[str, Any]"
@@ -4101,6 +4158,51 @@ class ProjectViewProjectReviewOption1Payload(TypedDict):
     submissionId: "str"
 
 
+class _ProjectViewProjectStageStatementsPointsItemRequired(TypedDict):
+    about: "Literal[\"FEEDBACK\", \"INPUT\", \"ISSUE\"]"
+    answers: "List[ProjectViewProjectStageStatementsPointsItemAnswersItem]"
+    id: "str"
+    obligation: "Union[str, None]"
+    owner: "Literal[\"BUYER\", \"SUPPLIER\"]"
+    raisedAt: "str"
+    raisedBy: "Literal[\"BUYER\", \"SUPPLIER\"]"
+    state: "Literal[\"OPEN\", \"HANDLED\", \"DISPUTED\", \"CLOSED\", \"WITHDRAWN\"]"
+    statementId: "str"
+    text: "str"
+
+class ProjectViewProjectStageStatementsPointsItem(_ProjectViewProjectStageStatementsPointsItemRequired, total=False):
+    criterionId: "str"
+    neededBy: "str"
+    sha256: "str"
+
+
+class _ProjectViewProjectStageStatementsStatementsItemRequired(TypedDict):
+    action: "Literal[\"SHARED\", \"GO_AHEAD\", \"CHANGES_NEEDED\", \"WITHDRAWN\", \"CONFIRMED\", \"DISPUTED\", \"POINTS_RAISED\", \"POINTS_ANSWERED\"]"
+    at: "str"
+    id: "str"
+    obligation: "Union[str, None]"
+    target: "Union[ProjectViewProjectStageStatementsStatementsItemTargetOption1, None]"
+
+class ProjectViewProjectStageStatementsStatementsItem(_ProjectViewProjectStageStatementsStatementsItemRequired, total=False):
+    allows: "str"
+    asks: "Literal[\"REVIEW\", \"GO_AHEAD\"]"
+    note: "str"
+    partlyReplaced: "Literal[True]"
+    remaining: "str"
+    saidElsewhere: "ProjectViewProjectStageStatementsStatementsItemSaidElsewhere"
+    standing: "Literal[\"IN_EFFECT\", \"EXPIRED\", \"EARLIER_VERSION\", \"WITHDRAWN\", \"REPLACED\"]"
+    supplierAnswer: "Union[Literal[\"CONFIRMED\", \"DISPUTED\"], None]"
+    until: "str"
+
+
+class ProjectViewProjectStageStatementsVersionsItem(TypedDict):
+    at: "str"
+    id: "str"
+    items: "List[Dict[str, Any]]"
+    kind: "Literal[\"SUBMISSION\", \"STATEMENT\"]"
+    obligation: "Union[str, None]"
+
+
 class ProjectViewProjectTerminationNoticesItemNotice(TypedDict):
     at: "str"
     id: "str"
@@ -4111,6 +4213,25 @@ class ProjectViewProjectTerminationNoticesItemResponse(TypedDict):
     at: "str"
     id: "str"
     payload: "Dict[str, Any]"
+
+
+class ProjectViewProjectStageStatementsPointsItemAnswersItem(TypedDict):
+    at: "str"
+    by: "Literal[\"BUYER\", \"SUPPLIER\"]"
+    note: "str"
+    outcome: "Literal[\"HANDLED\", \"NOT_HANDLED\", \"DISPUTED\", \"STILL_OPEN\", \"CLOSED\"]"
+    statementId: "str"
+
+
+class ProjectViewProjectStageStatementsStatementsItemSaidElsewhere(TypedDict):
+    at: "str"
+    channel: "Literal[\"EMAIL\", \"CHAT\", \"CALL\", \"MEETING\", \"OTHER\"]"
+    words: "str"
+
+
+class ProjectViewProjectStageStatementsStatementsItemTargetOption1(TypedDict):
+    id: "str"
+    kind: "Literal[\"SUBMISSION\", \"STATEMENT\"]"
 
 
 class ProposalHandoffCommand(TypedDict):
@@ -5269,7 +5390,7 @@ class SealedEnvelope(TypedDict):
     epochId: "str"
     iv: "str"
     objectId: "str"
-    objectKind: "Literal[\"AGREEMENT\", \"SUBMIT\", \"REVIEW\", \"SUPPLIER_RESPONSE\", \"DATE_REVISION_REQUEST\", \"WORKFLOW_CONTROL\", \"MATERIAL_HANDOFF\"]"
+    objectKind: "Literal[\"AGREEMENT\", \"SUBMIT\", \"REVIEW\", \"SUPPLIER_RESPONSE\", \"DATE_REVISION_REQUEST\", \"WORKFLOW_CONTROL\", \"MATERIAL_HANDOFF\", \"STAGE_STATEMENT\"]"
     refs: "List[SealedReference]"
     schema: "Literal[\"prooftask.sealed-envelope/v1\"]"
 
@@ -7914,7 +8035,7 @@ WebhookCreate = "WebhookCreate2"
 
 class _WebhookCreate2Required(TypedDict):
     confirmed: "Literal[True]"
-    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\"]]"
+    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\", \"stage.statement_recorded\", \"agreement.version_proposed\"]]"
     expiresAt: "str"
     requestId: "str"
 
@@ -7981,7 +8102,7 @@ class WebhookPendingEvents(TypedDict):
 
 class _WebhookPreviewRequired(TypedDict):
     body: "Union[WebhookPreviewEnvelope, None]"
-    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\"]"
+    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\", \"stage.statement_recorded\", \"agreement.version_proposed\"]"
     projectId: "str"
     target: "str"
 
@@ -8013,7 +8134,7 @@ class _WebhookPreviewEnvelopeRequired(TypedDict):
     sequence: "int"
     state: "ProjectState"
     submissionId: "Union[str, None]"
-    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\"]"
+    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\", \"stage.statement_recorded\", \"agreement.version_proposed\"]"
 
 class WebhookPreviewEnvelope(_WebhookPreviewEnvelopeRequired, total=False):
     automation: "WebhookPreviewEnvelopeAutomation"
@@ -8025,9 +8146,11 @@ class WebhookPreviewEnvelope(_WebhookPreviewEnvelopeRequired, total=False):
     financeReference: "PartyFinanceReference"
     obligation: "Union[str, None]"
     otherPartyReference: "PartyFinanceReference"
+    proposedVersion: "WebhookPreviewEnvelopeProposedVersion"
     record: "WebhookPreviewEnvelopeRecord"
     result: "WebhookPreviewEnvelopeResult"
     resultStatus: "ResultStatusAddress"
+    stage: "WebhookPreviewEnvelopeStage"
 
 
 class WebhookPreviewEnvelopeAutomation(TypedDict):
@@ -8079,6 +8202,12 @@ class WebhookPreviewEnvelopeEvidence(TypedDict):
     recordDigest: "str"
 
 
+class WebhookPreviewEnvelopeProposedVersion(TypedDict):
+    agreementDigest: "str"
+    projectId: "str"
+    version: "int"
+
+
 class _WebhookPreviewEnvelopeRecordRequired(TypedDict):
     digest: "str"
     id: "str"
@@ -8102,6 +8231,21 @@ class WebhookPreviewEnvelopeResult(_WebhookPreviewEnvelopeResultRequired, total=
     terminationBasis: "Literal[\"MUTUAL\", \"UNANSWERED\"]"
 
 
+class _WebhookPreviewEnvelopeStageRequired(TypedDict):
+    action: "Literal[\"SHARED\", \"GO_AHEAD\", \"CHANGES_NEEDED\", \"WITHDRAWN\", \"CONFIRMED\", \"DISPUTED\", \"POINTS_RAISED\", \"POINTS_ANSWERED\"]"
+    id: "str"
+    side: "Literal[\"BUYER\", \"SUPPLIER\"]"
+    target: "Union[WebhookPreviewEnvelopeStageTargetOption1, None]"
+
+class WebhookPreviewEnvelopeStage(_WebhookPreviewEnvelopeStageRequired, total=False):
+    answers: "List[WebhookPreviewEnvelopeStageAnswersItem]"
+    asks: "Literal[\"REVIEW\", \"GO_AHEAD\"]"
+    items: "List[WebhookPreviewEnvelopeStageItemsItem]"
+    points: "List[WebhookPreviewEnvelopeStagePointsItem]"
+    saidElsewhereAt: "str"
+    until: "str"
+
+
 class WebhookPreviewEnvelopeBatchCounts(TypedDict):
     buyerOnly: "int"
     eligible: "int"
@@ -8110,8 +8254,33 @@ class WebhookPreviewEnvelopeBatchCounts(TypedDict):
     review: "int"
 
 
+class WebhookPreviewEnvelopeStageAnswersItem(TypedDict):
+    outcome: "Literal[\"HANDLED\", \"NOT_HANDLED\", \"DISPUTED\", \"STILL_OPEN\", \"CLOSED\"]"
+    point: "str"
+
+
+class WebhookPreviewEnvelopeStageItemsItem(TypedDict):
+    criterionId: "str"
+    sha256: "List[str]"
+
+
+class _WebhookPreviewEnvelopeStagePointsItemRequired(TypedDict):
+    about: "Literal[\"FEEDBACK\", \"INPUT\", \"ISSUE\"]"
+    id: "str"
+    owner: "Literal[\"BUYER\", \"SUPPLIER\"]"
+
+class WebhookPreviewEnvelopeStagePointsItem(_WebhookPreviewEnvelopeStagePointsItemRequired, total=False):
+    criterionId: "str"
+    neededBy: "str"
+
+
+class WebhookPreviewEnvelopeStageTargetOption1(TypedDict):
+    id: "str"
+    kind: "Literal[\"SUBMISSION\", \"STATEMENT\"]"
+
+
 class WebhookPreviewRequest(TypedDict):
-    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\"]"
+    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\", \"stage.statement_recorded\", \"agreement.version_proposed\"]"
     projectId: "str"
     target: "str"
 
@@ -8144,7 +8313,7 @@ class WebhookResult(_WebhookResultRequired, total=False):
 
 class _WebhookSubscriptionRequired(TypedDict):
     createdAt: "str"
-    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\"]]"
+    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\", \"stage.statement_recorded\", \"agreement.version_proposed\"]]"
     expiresAt: "str"
     id: "str"
     projectIds: "List[str]"
