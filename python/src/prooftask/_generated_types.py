@@ -101,7 +101,7 @@ class AgentCapabilitiesConformity(TypedDict):
     did: "Literal[\"/.well-known/did.json\"]"
     issuerDiscovery: "Literal[\"/.well-known/conformity-issuer.json\"]"
     namespaceResolutionRequired: "Literal[False]"
-    recordVersion: "Literal[\"1.1\"]"
+    recordVersion: "Literal[\"1.1\", \"1.3\"]"
     specification: "Literal[\"https://github.com/cognitive-emergence/tsto-spec/tree/main/conformity\"]"
     terms: "Literal[\"Accepterms 2027 BE\"]"
     verifier: "Literal[\"/developers/verify-conformity.mjs\"]"

@@ -69,7 +69,7 @@ export type AgentCapabilities = {
     did: "/.well-known/did.json";
     issuerDiscovery: "/.well-known/conformity-issuer.json";
     namespaceResolutionRequired: false;
-    recordVersion: "1.1";
+    recordVersion: "1.1" | "1.3";
     specification: "https://github.com/cognitive-emergence/tsto-spec/tree/main/conformity";
     terms: "Accepterms 2027 BE";
     verifier: "/developers/verify-conformity.mjs";
