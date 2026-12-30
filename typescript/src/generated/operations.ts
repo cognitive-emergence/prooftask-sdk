@@ -63,6 +63,7 @@ export const OPERATIONS = {
   listNonDeliveryRecords: {"operationId":"listNonDeliveryRecords","method":"GET","path":"/projects/{id}/non-delivery-records","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   requestNonDeliveryRecord: {"operationId":"requestNonDeliveryRecord","method":"POST","path":"/projects/{id}/non-delivery-records","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":201},
   getNonDeliveryRecord: {"operationId":"getNonDeliveryRecord","method":"GET","path":"/projects/{id}/non-delivery-records/{recordId}","basePath":"/api/agents/v1","auth":true,"pathParams":["id","recordId"],"queryParams":[],"body":"none","status":200},
+  prepareStatement: {"operationId":"prepareStatement","method":"POST","path":"/projects/{id}/prepare-statement","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   getPrivateContent: {"operationId":"getPrivateContent","method":"GET","path":"/projects/{id}/private-content","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   getRecord: {"operationId":"getRecord","method":"GET","path":"/projects/{id}/record","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   listRecordCorrections: {"operationId":"listRecordCorrections","method":"GET","path":"/projects/{id}/record-corrections","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
@@ -168,6 +169,7 @@ export interface OperationArgs {
   listNonDeliveryRecords: { id: string; };
   requestNonDeliveryRecord: { id: string; body: T.NoDecisionRecordRequest; };
   getNonDeliveryRecord: { id: string; recordId: string; };
+  prepareStatement: { id: string; body: T.PreparedStatementCommand; };
   getPrivateContent: { id: string; };
   getRecord: { id: string; };
   listRecordCorrections: { id: string; };
@@ -273,6 +275,7 @@ export interface OperationResults {
   listNonDeliveryRecords: T.NonDeliveryRecordList;
   requestNonDeliveryRecord: T.NonDeliveryRecordSummary;
   getNonDeliveryRecord: T.ResultRecordFile;
+  prepareStatement: T.ProjectView;
   getPrivateContent: T.PrivateContent;
   getRecord: T.ResultRecordFile;
   listRecordCorrections: T.RecordCorrections;
@@ -603,6 +606,11 @@ export abstract class GeneratedOperations {
   /** GET /api/agents/v1/projects/{id}/non-delivery-records/{recordId} (getNonDeliveryRecord) */
   getNonDeliveryRecord(args: OperationArgs["getNonDeliveryRecord"], options?: RequestOptions): Promise<OperationResults["getNonDeliveryRecord"]> {
     return this.call("getNonDeliveryRecord", args, options);
+  }
+
+  /** POST /api/agents/v1/projects/{id}/prepare-statement (prepareStatement) */
+  prepareStatement(args: OperationArgs["prepareStatement"], options?: RequestOptions): Promise<OperationResults["prepareStatement"]> {
+    return this.call("prepareStatement", args, options);
   }
 
   /** GET /api/agents/v1/projects/{id}/private-content (getPrivateContent) */

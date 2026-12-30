@@ -1191,7 +1191,7 @@ class _CreateDraftTemplateBindingTemplateRequired(TypedDict):
     criteria: "List[CreateDraftTemplateBindingTemplateCriteriaItem]"
     digest: "str"
     industries: "List[str]"
-    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"knowledge-assistant\", \"automation-system\", \"ai-content-pipeline\", \"data-list\", \"system-implementation\", \"integration-migration\", \"data-dashboard\", \"agent-service-batch\", \"outcome-billing-period\", \"custom\"]"
+    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufacturing-sample\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"knowledge-assistant\", \"automation-system\", \"ai-content-pipeline\", \"data-list\", \"system-implementation\", \"integration-migration\", \"data-dashboard\", \"agent-service-batch\", \"outcome-billing-period\", \"custom\"]"
     schema: "Literal[\"prooftask.result-template/v1\"]"
     scope: "str"
     templateId: "str"
@@ -2033,7 +2033,7 @@ class _CreateProjectTemplateBindingTemplateRequired(TypedDict):
     criteria: "List[CreateProjectTemplateBindingTemplateCriteriaItem]"
     digest: "str"
     industries: "List[str]"
-    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"knowledge-assistant\", \"automation-system\", \"ai-content-pipeline\", \"data-list\", \"system-implementation\", \"integration-migration\", \"data-dashboard\", \"agent-service-batch\", \"outcome-billing-period\", \"custom\"]"
+    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufacturing-sample\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"knowledge-assistant\", \"automation-system\", \"ai-content-pipeline\", \"data-list\", \"system-implementation\", \"integration-migration\", \"data-dashboard\", \"agent-service-batch\", \"outcome-billing-period\", \"custom\"]"
     schema: "Literal[\"prooftask.result-template/v1\"]"
     scope: "str"
     templateId: "str"
@@ -2581,12 +2581,21 @@ class CreateProjectTemplateBindingTranslationCriteriaItemCheckOption16Input(Type
     pointer: "str"
 
 
-class CreateProposal(TypedDict):
+class _CreateProposalRequired(TypedDict):
     expectedVersion: "Literal[0]"
     recipientActorId: "str"
     recipientReference: "str"
     requestId: "str"
     terms: "ProposalTerms"
+
+class CreateProposal(_CreateProposalRequired, total=False):
+    changeReason: "str"
+    replaces: "CreateProposalReplaces"
+
+
+class CreateProposalReplaces(TypedDict):
+    agreementDigest: "str"
+    taskId: "str"
 
 
 class CreditPack(TypedDict):
@@ -3747,6 +3756,42 @@ class PreparedDraftStatusResultOption1(TypedDict):
     kind: "Literal[\"PROJECT\", \"PROPOSAL\"]"
 
 
+class _PreparedStatementRequired(TypedDict):
+    action: "Literal[\"GO_AHEAD\", \"CHANGES_NEEDED\"]"
+    agreementDigest: "str"
+    items: "List[Dict[str, Any]]"
+    obligation: "Union[str, None]"
+    requestId: "str"
+    target: "PreparedStatementTarget"
+
+class PreparedStatement(_PreparedStatementRequired, total=False):
+    allows: "str"
+    note: "str"
+    remaining: "str"
+    saidElsewhere: "PreparedStatementSaidElsewhere"
+    until: "str"
+
+
+class PreparedStatementSaidElsewhere(TypedDict):
+    at: "str"
+    channel: "Literal[\"EMAIL\", \"CHAT\", \"CALL\", \"MEETING\", \"OTHER\"]"
+    words: "str"
+
+
+class PreparedStatementTarget(TypedDict):
+    id: "str"
+    kind: "Literal[\"SUBMISSION\", \"STATEMENT\"]"
+
+
+class _PreparedStatementCommandRequired(TypedDict):
+    automationRevision: "int"
+    expectedEventHash: "str"
+    input: "PreparedStatement"
+
+class PreparedStatementCommand(_PreparedStatementCommandRequired, total=False):
+    signature: "str"
+
+
 class PrivateContent(TypedDict):
     access: "Literal[\"PASSTHROUGH\"]"
     envelope: "Union[SealedEnvelope, None]"
@@ -3904,7 +3949,7 @@ class ProjectEventResult(_ProjectEventResultRequired, total=False):
 
 
 class _ProjectEventStageRequired(TypedDict):
-    action: "Literal[\"SHARED\", \"GO_AHEAD\", \"CHANGES_NEEDED\", \"WITHDRAWN\", \"CONFIRMED\", \"DISPUTED\", \"POINTS_RAISED\", \"POINTS_ANSWERED\"]"
+    action: "Literal[\"SHARED\", \"GO_AHEAD\", \"CHANGES_NEEDED\", \"WITHDRAWN\", \"CONFIRMED\", \"DISPUTED\", \"POINTS_RAISED\", \"POINTS_ANSWERED\", \"PAUSED\", \"RESUMED\", \"PAUSE_AGREED\", \"PAUSE_DISPUTED\"]"
     id: "str"
     side: "Literal[\"BUYER\", \"SUPPLIER\"]"
     target: "Union[ProjectEventStageTargetOption1, None]"
@@ -3912,6 +3957,7 @@ class _ProjectEventStageRequired(TypedDict):
 class ProjectEventStage(_ProjectEventStageRequired, total=False):
     answers: "List[ProjectEventStageAnswersItem]"
     asks: "Literal[\"REVIEW\", \"GO_AHEAD\"]"
+    expectedUntil: "str"
     items: "List[ProjectEventStageItemsItem]"
     points: "List[ProjectEventStagePointsItem]"
     saidElsewhereAt: "str"
@@ -3927,7 +3973,7 @@ class ProjectEventBatchCounts(TypedDict):
 
 
 class ProjectEventStageAnswersItem(TypedDict):
-    outcome: "Literal[\"HANDLED\", \"NOT_HANDLED\", \"DISPUTED\", \"STILL_OPEN\", \"CLOSED\"]"
+    outcome: "Literal[\"HANDLED\", \"NOT_HANDLED\", \"DISPUTED\", \"STILL_OPEN\", \"CLOSED\", \"AGREED\"]"
     point: "str"
 
 
@@ -3937,7 +3983,7 @@ class ProjectEventStageItemsItem(TypedDict):
 
 
 class _ProjectEventStagePointsItemRequired(TypedDict):
-    about: "Literal[\"FEEDBACK\", \"INPUT\", \"ISSUE\"]"
+    about: "Literal[\"FEEDBACK\", \"INPUT\", \"ISSUE\", \"DUTY\"]"
     id: "str"
     owner: "Literal[\"BUYER\", \"SUPPLIER\"]"
 
@@ -4037,6 +4083,7 @@ class ProjectView(_ProjectViewRequired, total=False):
     nextAction: "NextAction"
     originalResult: "Dict[str, Any]"
     partyIdentity: "ProjectViewPartyIdentity"
+    prepared: "ProjectViewPrepared"
     privateContent: "PrivateContentMode"
     recordIssuance: "RecordIssuance"
     replayed: "bool"
@@ -4057,6 +4104,11 @@ class ProjectViewPartyIdentity(TypedDict):
     provider: "Union[PartyIdentitySummary, None]"
 
 
+class ProjectViewPrepared(TypedDict):
+    humanUrl: "str"
+    id: "str"
+
+
 class _ProjectViewProjectRequired(TypedDict):
     agreement: "ProjectViewProjectAgreement"
     events: "List[ProjectHistoryEntry]"
@@ -4065,10 +4117,16 @@ class _ProjectViewProjectRequired(TypedDict):
     taskId: "str"
 
 class ProjectViewProject(_ProjectViewProjectRequired, total=False):
+    acceptedBefore: "List[ProjectViewProjectAcceptedBeforeItem]"
     agreementTranslations: "List[AgreementTranslation]"
     buyerReference: "BuyerReference"
+    earlierMilestones: "List[Dict[str, Any]]"
+    earlierOpenPoints: "List[Dict[str, Any]]"
+    endSummary: "ProjectViewProjectEndSummary"
     experience: "ProjectExperience"
+    fromProposedTerms: "ProjectViewProjectFromProposedTerms"
     projectId: "str"
+    proposedTerms: "ProjectViewProjectProposedTerms"
     recordBuyerReference: "BuyerReference"
     recordStorage: "ProjectViewProjectRecordStorage"
     representativeRequest: "ProjectViewProjectRepresentativeRequest"
@@ -4080,11 +4138,40 @@ class ProjectViewProject(_ProjectViewProjectRequired, total=False):
     terminationNotices: "List[ProjectViewProjectTerminationNoticesItem]"
 
 
+class ProjectViewProjectAcceptedBeforeItem(TypedDict):
+    at: "str"
+    by: "str"
+    obligation: "str"
+    reason: "str"
+    version: "int"
+
+
 class ProjectViewProjectAgreement(TypedDict):
     criteria: "List[Criterion]"
     deadline: "str"
     digest: "str"
     version: "int"
+
+
+class ProjectViewProjectEndSummary(TypedDict):
+    basis: "Literal[\"MUTUAL\", \"UNANSWERED\"]"
+    duties: "int"
+    endedAt: "str"
+    lines: "List[ProjectViewProjectEndSummaryLinesItem]"
+    openPoints: "int"
+
+
+class ProjectViewProjectFromProposedTerms(TypedDict):
+    at: "str"
+    by: "str"
+    unchanged: "bool"
+
+
+class ProjectViewProjectProposedTerms(TypedDict):
+    at: "str"
+    by: "str"
+    requestEventId: "str"
+    terms: "Dict[str, Any]"
 
 
 class ProjectViewProjectRecordStorage(TypedDict):
@@ -4121,12 +4208,15 @@ class ProjectViewProjectReviewOption1(_ProjectViewProjectReviewOption1Required, 
     withdrawnAt: "str"
 
 
-class ProjectViewProjectStageStatements(TypedDict):
+class _ProjectViewProjectStageStatementsRequired(TypedDict):
     head: "Union[str, None]"
     open: "bool"
     points: "List[ProjectViewProjectStageStatementsPointsItem]"
     statements: "List[ProjectViewProjectStageStatementsStatementsItem]"
     versions: "List[ProjectViewProjectStageStatementsVersionsItem]"
+
+class ProjectViewProjectStageStatements(_ProjectViewProjectStageStatementsRequired, total=False):
+    pauses: "List[ProjectViewProjectStageStatementsPausesItem]"
 
 
 class ProjectViewProjectSubmissionOption1(TypedDict):
@@ -4140,6 +4230,14 @@ class _ProjectViewProjectTerminationNoticesItemRequired(TypedDict):
 
 class ProjectViewProjectTerminationNoticesItem(_ProjectViewProjectTerminationNoticesItemRequired, total=False):
     response: "ProjectViewProjectTerminationNoticesItemResponse"
+
+
+class _ProjectViewProjectEndSummaryLinesItemRequired(TypedDict):
+    obligation: "Union[str, None]"
+    state: "Literal[\"ACCEPTED\", \"REJECTED\", \"NOT_DECIDED\", \"CHANGES_OPEN\", \"NOT_DELIVERED\"]"
+
+class ProjectViewProjectEndSummaryLinesItem(_ProjectViewProjectEndSummaryLinesItemRequired, total=False):
+    at: "str"
 
 
 class ProjectViewProjectRepresentativeRequestActor(TypedDict):
@@ -4158,8 +4256,20 @@ class ProjectViewProjectReviewOption1Payload(TypedDict):
     submissionId: "str"
 
 
+class _ProjectViewProjectStageStatementsPausesItemRequired(TypedDict):
+    answer: "Union[ProjectViewProjectStageStatementsPausesItemAnswerOption1, None]"
+    at: "str"
+    by: "Literal[\"BUYER\", \"SUPPLIER\"]"
+    obligation: "Union[str, None]"
+    resumed: "Union[ProjectViewProjectStageStatementsPausesItemResumedOption1, None]"
+    statementId: "str"
+
+class ProjectViewProjectStageStatementsPausesItem(_ProjectViewProjectStageStatementsPausesItemRequired, total=False):
+    expectedUntil: "str"
+
+
 class _ProjectViewProjectStageStatementsPointsItemRequired(TypedDict):
-    about: "Literal[\"FEEDBACK\", \"INPUT\", \"ISSUE\"]"
+    about: "Literal[\"FEEDBACK\", \"INPUT\", \"ISSUE\", \"DUTY\"]"
     answers: "List[ProjectViewProjectStageStatementsPointsItemAnswersItem]"
     id: "str"
     obligation: "Union[str, None]"
@@ -4171,13 +4281,15 @@ class _ProjectViewProjectStageStatementsPointsItemRequired(TypedDict):
     text: "str"
 
 class ProjectViewProjectStageStatementsPointsItem(_ProjectViewProjectStageStatementsPointsItemRequired, total=False):
+    checkedBy: "Literal[\"BUYER\", \"SUPPLIER\"]"
     criterionId: "str"
     neededBy: "str"
+    oneSided: "Literal[True]"
     sha256: "str"
 
 
 class _ProjectViewProjectStageStatementsStatementsItemRequired(TypedDict):
-    action: "Literal[\"SHARED\", \"GO_AHEAD\", \"CHANGES_NEEDED\", \"WITHDRAWN\", \"CONFIRMED\", \"DISPUTED\", \"POINTS_RAISED\", \"POINTS_ANSWERED\"]"
+    action: "Literal[\"SHARED\", \"GO_AHEAD\", \"CHANGES_NEEDED\", \"WITHDRAWN\", \"CONFIRMED\", \"DISPUTED\", \"POINTS_RAISED\", \"POINTS_ANSWERED\", \"PAUSED\", \"RESUMED\", \"PAUSE_AGREED\", \"PAUSE_DISPUTED\"]"
     at: "str"
     id: "str"
     obligation: "Union[str, None]"
@@ -4215,11 +4327,24 @@ class ProjectViewProjectTerminationNoticesItemResponse(TypedDict):
     payload: "Dict[str, Any]"
 
 
+class ProjectViewProjectStageStatementsPausesItemAnswerOption1(TypedDict):
+    action: "Literal[\"PAUSE_AGREED\", \"PAUSE_DISPUTED\"]"
+    at: "str"
+    by: "Literal[\"BUYER\", \"SUPPLIER\"]"
+    statementId: "str"
+
+
+class ProjectViewProjectStageStatementsPausesItemResumedOption1(TypedDict):
+    at: "str"
+    by: "Literal[\"BUYER\", \"SUPPLIER\"]"
+    statementId: "str"
+
+
 class ProjectViewProjectStageStatementsPointsItemAnswersItem(TypedDict):
     at: "str"
     by: "Literal[\"BUYER\", \"SUPPLIER\"]"
     note: "str"
-    outcome: "Literal[\"HANDLED\", \"NOT_HANDLED\", \"DISPUTED\", \"STILL_OPEN\", \"CLOSED\"]"
+    outcome: "Literal[\"HANDLED\", \"NOT_HANDLED\", \"DISPUTED\", \"STILL_OPEN\", \"CLOSED\", \"AGREED\"]"
     statementId: "str"
 
 
@@ -4416,7 +4541,7 @@ class _ProposalTermsTemplateBindingTemplateRequired(TypedDict):
     criteria: "List[ProposalTermsTemplateBindingTemplateCriteriaItem]"
     digest: "str"
     industries: "List[str]"
-    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"knowledge-assistant\", \"automation-system\", \"ai-content-pipeline\", \"data-list\", \"system-implementation\", \"integration-migration\", \"data-dashboard\", \"agent-service-batch\", \"outcome-billing-period\", \"custom\"]"
+    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufacturing-sample\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"knowledge-assistant\", \"automation-system\", \"ai-content-pipeline\", \"data-list\", \"system-implementation\", \"integration-migration\", \"data-dashboard\", \"agent-service-batch\", \"outcome-billing-period\", \"custom\"]"
     schema: "Literal[\"prooftask.result-template/v1\"]"
     scope: "str"
     templateId: "str"
@@ -5280,6 +5405,7 @@ class Respond(_RespondRequired, total=False):
     actorId: "str"
     actorRole: "str"
     confirmationDigest: "str"
+    proposedTerms: "Dict[str, Any]"
     sealedEnvelope: "SealedEnvelope"
 
 
@@ -5361,9 +5487,23 @@ class ReviewCommand(_ReviewCommandRequired, total=False):
     signature: "str"
 
 
-class Revision(TypedDict):
+class _RevisionRequired(TypedDict):
     agreement: "Dict[str, Any]"
     projectId: "str"
+
+class Revision(_RevisionRequired, total=False):
+    proposal: "RevisionProposal"
+
+
+class RevisionProposal(TypedDict):
+    recipientActorId: "str"
+    recipientReference: "str"
+    replaces: "RevisionProposalReplaces"
+
+
+class RevisionProposalReplaces(TypedDict):
+    agreementDigest: "str"
+    taskId: "str"
 
 
 class RotateSecretRequest(TypedDict, total=False):
@@ -5570,7 +5710,7 @@ class _TemplateBindingTemplateRequired(TypedDict):
     criteria: "List[TemplateBindingTemplateCriteriaItem]"
     digest: "str"
     industries: "List[str]"
-    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"knowledge-assistant\", \"automation-system\", \"ai-content-pipeline\", \"data-list\", \"system-implementation\", \"integration-migration\", \"data-dashboard\", \"agent-service-batch\", \"outcome-billing-period\", \"custom\"]"
+    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufacturing-sample\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"knowledge-assistant\", \"automation-system\", \"ai-content-pipeline\", \"data-list\", \"system-implementation\", \"integration-migration\", \"data-dashboard\", \"agent-service-batch\", \"outcome-billing-period\", \"custom\"]"
     schema: "Literal[\"prooftask.result-template/v1\"]"
     scope: "str"
     templateId: "str"
@@ -6402,7 +6542,7 @@ class _TemplateSnapshotRequired(TypedDict):
     criteria: "List[TemplateSnapshotCriteriaItem]"
     digest: "str"
     industries: "List[str]"
-    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"knowledge-assistant\", \"automation-system\", \"ai-content-pipeline\", \"data-list\", \"system-implementation\", \"integration-migration\", \"data-dashboard\", \"agent-service-batch\", \"outcome-billing-period\", \"custom\"]"
+    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufacturing-sample\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"knowledge-assistant\", \"automation-system\", \"ai-content-pipeline\", \"data-list\", \"system-implementation\", \"integration-migration\", \"data-dashboard\", \"agent-service-batch\", \"outcome-billing-period\", \"custom\"]"
     schema: "Literal[\"prooftask.result-template/v1\"]"
     scope: "str"
     templateId: "str"
@@ -6743,7 +6883,7 @@ class _TemplateUseResultTemplateRequired(TypedDict):
     criteria: "List[TemplateUseResultTemplateCriteriaItem]"
     digest: "str"
     industries: "List[str]"
-    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"knowledge-assistant\", \"automation-system\", \"ai-content-pipeline\", \"data-list\", \"system-implementation\", \"integration-migration\", \"data-dashboard\", \"agent-service-batch\", \"outcome-billing-period\", \"custom\"]"
+    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufacturing-sample\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"knowledge-assistant\", \"automation-system\", \"ai-content-pipeline\", \"data-list\", \"system-implementation\", \"integration-migration\", \"data-dashboard\", \"agent-service-batch\", \"outcome-billing-period\", \"custom\"]"
     schema: "Literal[\"prooftask.result-template/v1\"]"
     scope: "str"
     templateId: "str"
@@ -6775,7 +6915,7 @@ class _TemplateUseResultBindingTemplateRequired(TypedDict):
     criteria: "List[TemplateUseResultBindingTemplateCriteriaItem]"
     digest: "str"
     industries: "List[str]"
-    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"knowledge-assistant\", \"automation-system\", \"ai-content-pipeline\", \"data-list\", \"system-implementation\", \"integration-migration\", \"data-dashboard\", \"agent-service-batch\", \"outcome-billing-period\", \"custom\"]"
+    resultType: "Literal[\"business-automation\", \"crm-revops\", \"customer-support-agent\", \"ai-workflow\", \"website-build\", \"content-production\", \"content-report\", \"creative-delivery\", \"software-implementation\", \"ongoing-operations\", \"recurring-delivery\", \"onsite-installation\", \"manufacturing-sample\", \"manufactured-batch\", \"event-delivery\", \"training-workshop\", \"translation-localization\", \"video-production\", \"knowledge-assistant\", \"automation-system\", \"ai-content-pipeline\", \"data-list\", \"system-implementation\", \"integration-migration\", \"data-dashboard\", \"agent-service-batch\", \"outcome-billing-period\", \"custom\"]"
     schema: "Literal[\"prooftask.result-template/v1\"]"
     scope: "str"
     templateId: "str"
@@ -7982,12 +8122,15 @@ class TransactionContextDisputeResolutionOption3StepsItemOption4(_TransactionCon
     seat: "str"
 
 
-class UpdateProposal(TypedDict):
+class _UpdateProposalRequired(TypedDict):
     expectedVersion: "int"
     recipientActorId: "str"
     recipientReference: "str"
     requestId: "str"
     terms: "ProposalTerms"
+
+class UpdateProposal(_UpdateProposalRequired, total=False):
+    changeReason: "str"
 
 
 class UsualTerms(TypedDict):
@@ -8232,7 +8375,7 @@ class WebhookPreviewEnvelopeResult(_WebhookPreviewEnvelopeResultRequired, total=
 
 
 class _WebhookPreviewEnvelopeStageRequired(TypedDict):
-    action: "Literal[\"SHARED\", \"GO_AHEAD\", \"CHANGES_NEEDED\", \"WITHDRAWN\", \"CONFIRMED\", \"DISPUTED\", \"POINTS_RAISED\", \"POINTS_ANSWERED\"]"
+    action: "Literal[\"SHARED\", \"GO_AHEAD\", \"CHANGES_NEEDED\", \"WITHDRAWN\", \"CONFIRMED\", \"DISPUTED\", \"POINTS_RAISED\", \"POINTS_ANSWERED\", \"PAUSED\", \"RESUMED\", \"PAUSE_AGREED\", \"PAUSE_DISPUTED\"]"
     id: "str"
     side: "Literal[\"BUYER\", \"SUPPLIER\"]"
     target: "Union[WebhookPreviewEnvelopeStageTargetOption1, None]"
@@ -8240,6 +8383,7 @@ class _WebhookPreviewEnvelopeStageRequired(TypedDict):
 class WebhookPreviewEnvelopeStage(_WebhookPreviewEnvelopeStageRequired, total=False):
     answers: "List[WebhookPreviewEnvelopeStageAnswersItem]"
     asks: "Literal[\"REVIEW\", \"GO_AHEAD\"]"
+    expectedUntil: "str"
     items: "List[WebhookPreviewEnvelopeStageItemsItem]"
     points: "List[WebhookPreviewEnvelopeStagePointsItem]"
     saidElsewhereAt: "str"
@@ -8255,7 +8399,7 @@ class WebhookPreviewEnvelopeBatchCounts(TypedDict):
 
 
 class WebhookPreviewEnvelopeStageAnswersItem(TypedDict):
-    outcome: "Literal[\"HANDLED\", \"NOT_HANDLED\", \"DISPUTED\", \"STILL_OPEN\", \"CLOSED\"]"
+    outcome: "Literal[\"HANDLED\", \"NOT_HANDLED\", \"DISPUTED\", \"STILL_OPEN\", \"CLOSED\", \"AGREED\"]"
     point: "str"
 
 
@@ -8265,7 +8409,7 @@ class WebhookPreviewEnvelopeStageItemsItem(TypedDict):
 
 
 class _WebhookPreviewEnvelopeStagePointsItemRequired(TypedDict):
-    about: "Literal[\"FEEDBACK\", \"INPUT\", \"ISSUE\"]"
+    about: "Literal[\"FEEDBACK\", \"INPUT\", \"ISSUE\", \"DUTY\"]"
     id: "str"
     owner: "Literal[\"BUYER\", \"SUPPLIER\"]"
 

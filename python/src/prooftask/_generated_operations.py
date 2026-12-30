@@ -63,6 +63,7 @@ OPERATIONS: Dict[str, Dict[str, Any]] = {
     "listNonDeliveryRecords": {"operationId":"listNonDeliveryRecords","method":"GET","path":"/projects/{id}/non-delivery-records","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "requestNonDeliveryRecord": {"operationId":"requestNonDeliveryRecord","method":"POST","path":"/projects/{id}/non-delivery-records","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":201},
     "getNonDeliveryRecord": {"operationId":"getNonDeliveryRecord","method":"GET","path":"/projects/{id}/non-delivery-records/{recordId}","basePath":"/api/agents/v1","auth":True,"pathParams":["id","recordId"],"queryParams":[],"body":"none","status":200},
+    "prepareStatement": {"operationId":"prepareStatement","method":"POST","path":"/projects/{id}/prepare-statement","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "getPrivateContent": {"operationId":"getPrivateContent","method":"GET","path":"/projects/{id}/private-content","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "getRecord": {"operationId":"getRecord","method":"GET","path":"/projects/{id}/record","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "listRecordCorrections": {"operationId":"listRecordCorrections","method":"GET","path":"/projects/{id}/record-corrections","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
@@ -343,6 +344,10 @@ class GeneratedOperations:
     def get_non_delivery_record(self, *, id: str, record_id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.ResultRecordFile":
         """GET /api/agents/v1/projects/{id}/non-delivery-records/{recordId} (getNonDeliveryRecord)"""
         return self._call("getNonDeliveryRecord", {"id": id, "recordId": record_id}, request_options)
+
+    def prepare_statement(self, *, id: str, body: "T.PreparedStatementCommand", request_options: Optional[Dict[str, Any]] = None) -> "T.ProjectView":
+        """POST /api/agents/v1/projects/{id}/prepare-statement (prepareStatement)"""
+        return self._call("prepareStatement", {"id": id, "body": body}, request_options)
 
     def get_private_content(self, *, id: str, request_options: Optional[Dict[str, Any]] = None) -> "T.PrivateContent":
         """GET /api/agents/v1/projects/{id}/private-content (getPrivateContent)"""

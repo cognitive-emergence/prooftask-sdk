@@ -1231,7 +1231,7 @@ export type CreateDraft = {
         purpose?: string;
         versionHint?: string;
       }>;
-      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
+      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufacturing-sample" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
       schema: "prooftask.result-template/v1";
       scope: string;
       templateId: string;
@@ -1744,7 +1744,7 @@ export type CreateProject = {
         purpose?: string;
         versionHint?: string;
       }>;
-      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
+      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufacturing-sample" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
       schema: "prooftask.result-template/v1";
       scope: string;
       templateId: string;
@@ -1953,9 +1953,14 @@ export type CreateProject = {
 };
 
 export type CreateProposal = {
+  changeReason?: string;
   expectedVersion: 0;
   recipientActorId: string;
   recipientReference: string;
+  replaces?: {
+    agreementDigest: string;
+    taskId: string;
+  };
   requestId: string;
   terms: ProposalTerms;
 };
@@ -2871,6 +2876,34 @@ export type PreparedDraftStatus = {
   state: "DRAFT" | "PROJECT_CREATED" | "PROPOSAL_CREATED" | "EXPIRED";
 };
 
+export type PreparedStatement = {
+  action: "GO_AHEAD" | "CHANGES_NEEDED";
+  agreementDigest: string;
+  allows?: string;
+  items: Array<Record<string, unknown>>;
+  note?: string;
+  obligation: (string | null);
+  remaining?: string;
+  requestId: string;
+  saidElsewhere?: {
+    at: string;
+    channel: "EMAIL" | "CHAT" | "CALL" | "MEETING" | "OTHER";
+    words: string;
+  };
+  target: {
+    id: string;
+    kind: "SUBMISSION" | "STATEMENT";
+  };
+  until?: string;
+};
+
+export type PreparedStatementCommand = {
+  automationRevision: number;
+  expectedEventHash: string;
+  input: PreparedStatement;
+  signature?: string;
+};
+
 export type PrivateContent = {
   access: "PASSTHROUGH";
   envelope: (SealedEnvelope | null);
@@ -3000,19 +3033,20 @@ export type ProjectEvent = {
   schema: "prooftask.project-event/v1";
   sequence: number;
   stage?: {
-    action: "SHARED" | "GO_AHEAD" | "CHANGES_NEEDED" | "WITHDRAWN" | "CONFIRMED" | "DISPUTED" | "POINTS_RAISED" | "POINTS_ANSWERED";
+    action: "SHARED" | "GO_AHEAD" | "CHANGES_NEEDED" | "WITHDRAWN" | "CONFIRMED" | "DISPUTED" | "POINTS_RAISED" | "POINTS_ANSWERED" | "PAUSED" | "RESUMED" | "PAUSE_AGREED" | "PAUSE_DISPUTED";
     answers?: Array<{
-      outcome: "HANDLED" | "NOT_HANDLED" | "DISPUTED" | "STILL_OPEN" | "CLOSED";
+      outcome: "HANDLED" | "NOT_HANDLED" | "DISPUTED" | "STILL_OPEN" | "CLOSED" | "AGREED";
       point: string;
     }>;
     asks?: "REVIEW" | "GO_AHEAD";
+    expectedUntil?: string;
     id: string;
     items?: Array<{
       criterionId: string;
       sha256: Array<string>;
     }>;
     points?: Array<{
-      about: "FEEDBACK" | "INPUT" | "ISSUE";
+      about: "FEEDBACK" | "INPUT" | "ISSUE" | "DUTY";
       criterionId?: string;
       id: string;
       neededBy?: string;
@@ -3109,8 +3143,19 @@ export type ProjectView = {
     buyer: (PartyIdentitySummary | null);
     provider: (PartyIdentitySummary | null);
   };
+  prepared?: {
+    humanUrl: string;
+    id: string;
+  };
   privateContent?: PrivateContentMode;
   project: {
+    acceptedBefore?: Array<{
+      at: string;
+      by: string;
+      obligation: string;
+      reason: string;
+      version: number;
+    }>;
     agreement: {
       criteria: Array<Criterion>;
       deadline: string;
@@ -3119,10 +3164,34 @@ export type ProjectView = {
     };
     agreementTranslations?: Array<AgreementTranslation>;
     buyerReference?: BuyerReference;
+    earlierMilestones?: Array<Record<string, unknown>>;
+    earlierOpenPoints?: Array<Record<string, unknown>>;
+    endSummary?: {
+      basis: "MUTUAL" | "UNANSWERED";
+      duties: number;
+      endedAt: string;
+      lines: Array<{
+        at?: string;
+        obligation: (string | null);
+        state: "ACCEPTED" | "REJECTED" | "NOT_DECIDED" | "CHANGES_OPEN" | "NOT_DELIVERED";
+      }>;
+      openPoints: number;
+    };
     events: Array<ProjectHistoryEntry>;
     experience?: ProjectExperience;
+    fromProposedTerms?: {
+      at: string;
+      by: string;
+      unchanged: boolean;
+    };
     headEventHash: string;
     projectId?: string;
+    proposedTerms?: {
+      at: string;
+      by: string;
+      requestEventId: string;
+      terms: Record<string, unknown>;
+    };
     recordBuyerReference?: BuyerReference;
     recordStorage?: {
       location: string;
@@ -3162,19 +3231,39 @@ export type ProjectView = {
     stageStatements?: {
       head: (string | null);
       open: boolean;
+      pauses?: Array<{
+        answer: ({
+          action: "PAUSE_AGREED" | "PAUSE_DISPUTED";
+          at: string;
+          by: "BUYER" | "SUPPLIER";
+          statementId: string;
+        } | null);
+        at: string;
+        by: "BUYER" | "SUPPLIER";
+        expectedUntil?: string;
+        obligation: (string | null);
+        resumed: ({
+          at: string;
+          by: "BUYER" | "SUPPLIER";
+          statementId: string;
+        } | null);
+        statementId: string;
+      }>;
       points: Array<{
-        about: "FEEDBACK" | "INPUT" | "ISSUE";
+        about: "FEEDBACK" | "INPUT" | "ISSUE" | "DUTY";
         answers: Array<{
           at: string;
           by: "BUYER" | "SUPPLIER";
           note: string;
-          outcome: "HANDLED" | "NOT_HANDLED" | "DISPUTED" | "STILL_OPEN" | "CLOSED";
+          outcome: "HANDLED" | "NOT_HANDLED" | "DISPUTED" | "STILL_OPEN" | "CLOSED" | "AGREED";
           statementId: string;
         }>;
+        checkedBy?: "BUYER" | "SUPPLIER";
         criterionId?: string;
         id: string;
         neededBy?: string;
         obligation: (string | null);
+        oneSided?: true;
         owner: "BUYER" | "SUPPLIER";
         raisedAt: string;
         raisedBy: "BUYER" | "SUPPLIER";
@@ -3184,7 +3273,7 @@ export type ProjectView = {
         text: string;
       }>;
       statements: Array<{
-        action: "SHARED" | "GO_AHEAD" | "CHANGES_NEEDED" | "WITHDRAWN" | "CONFIRMED" | "DISPUTED" | "POINTS_RAISED" | "POINTS_ANSWERED";
+        action: "SHARED" | "GO_AHEAD" | "CHANGES_NEEDED" | "WITHDRAWN" | "CONFIRMED" | "DISPUTED" | "POINTS_RAISED" | "POINTS_ANSWERED" | "PAUSED" | "RESUMED" | "PAUSE_AGREED" | "PAUSE_DISPUTED";
         allows?: string;
         asks?: "REVIEW" | "GO_AHEAD";
         at: string;
@@ -3562,7 +3651,7 @@ export type ProposalTerms = {
         purpose?: string;
         versionHint?: string;
       }>;
-      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
+      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufacturing-sample" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
       schema: "prooftask.result-template/v1";
       scope: string;
       templateId: string;
@@ -4010,6 +4099,7 @@ export type Respond = {
   agreementDigest: string;
   authorityAttested: true;
   confirmationDigest?: string;
+  proposedTerms?: Record<string, unknown>;
   reason: string;
   requestId: string;
   sealedEnvelope?: SealedEnvelope;
@@ -4078,6 +4168,14 @@ export type ReviewCommand = {
 export type Revision = {
   agreement: Record<string, unknown>;
   projectId: string;
+  proposal?: {
+    recipientActorId: string;
+    recipientReference: string;
+    replaces: {
+      agreementDigest: string;
+      taskId: string;
+    };
+  };
 };
 
 export type RotateSecretRequest = {
@@ -4440,7 +4538,7 @@ export type TemplateBinding = {
       purpose?: string;
       versionHint?: string;
     }>;
-    resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
+    resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufacturing-sample" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
     schema: "prooftask.result-template/v1";
     scope: string;
     templateId: string;
@@ -5051,7 +5149,7 @@ export type TemplateSnapshot = {
     purpose?: string;
     versionHint?: string;
   }>;
-  resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
+  resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufacturing-sample" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
   schema: "prooftask.result-template/v1";
   scope: string;
   templateId: string;
@@ -5277,7 +5375,7 @@ export type TemplateUseResult = {
         purpose?: string;
         versionHint?: string;
       }>;
-      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
+      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufacturing-sample" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
       schema: "prooftask.result-template/v1";
       scope: string;
       templateId: string;
@@ -5726,7 +5824,7 @@ export type TemplateUseResult = {
       purpose?: string;
       versionHint?: string;
     }>;
-    resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
+    resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufacturing-sample" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
     schema: "prooftask.result-template/v1";
     scope: string;
     templateId: string;
@@ -6001,6 +6099,7 @@ export type TransactionContext = {
 };
 
 export type UpdateProposal = {
+  changeReason?: string;
   expectedVersion: number;
   recipientActorId: string;
   recipientReference: string;
@@ -6198,19 +6297,20 @@ export type WebhookPreviewEnvelope = {
   schema: "prooftask.project-event/v1";
   sequence: number;
   stage?: {
-    action: "SHARED" | "GO_AHEAD" | "CHANGES_NEEDED" | "WITHDRAWN" | "CONFIRMED" | "DISPUTED" | "POINTS_RAISED" | "POINTS_ANSWERED";
+    action: "SHARED" | "GO_AHEAD" | "CHANGES_NEEDED" | "WITHDRAWN" | "CONFIRMED" | "DISPUTED" | "POINTS_RAISED" | "POINTS_ANSWERED" | "PAUSED" | "RESUMED" | "PAUSE_AGREED" | "PAUSE_DISPUTED";
     answers?: Array<{
-      outcome: "HANDLED" | "NOT_HANDLED" | "DISPUTED" | "STILL_OPEN" | "CLOSED";
+      outcome: "HANDLED" | "NOT_HANDLED" | "DISPUTED" | "STILL_OPEN" | "CLOSED" | "AGREED";
       point: string;
     }>;
     asks?: "REVIEW" | "GO_AHEAD";
+    expectedUntil?: string;
     id: string;
     items?: Array<{
       criterionId: string;
       sha256: Array<string>;
     }>;
     points?: Array<{
-      about: "FEEDBACK" | "INPUT" | "ISSUE";
+      about: "FEEDBACK" | "INPUT" | "ISSUE" | "DUTY";
       criterionId?: string;
       id: string;
       neededBy?: string;
