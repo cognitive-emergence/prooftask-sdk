@@ -17,3 +17,6 @@ export { verifyRecordOffline, verifyResultReference, defaultVerifierPath, type O
   type ExpectedCitation, type ResultCitation, type ResultReferenceInput, type ResultReferenceReport } from './verify.ts';
 export { ContinuousResultsClient, verifyResult, verifyConfirmation, RECORD_ERROR_REASONS, BATCH_STATES, BATCH_HOLDS, RESULT_TYPE, CONFIRMATION_TYPE, type ContinuousResultsOptions, type ContinuousRecord, type RecordTime, type RecordError, type RecordErrorReason,
   type SendRecordsOptions, type SendRecordsResult, type Batch, type BatchCounts, type BatchHold, type BatchList, type BatchResult, type BatchCount, type BatchConfirmation, type ConfirmationMethod, type SignedVersion, type BatchState, type GetResultOptions, type ResultFile, type ResultFileStatus } from './continuous-results.ts';
+export { bindPreparedJob, readTaskUpdate, type NativeReader, type TaskUpdate, type TaskBinding } from './native-task.ts';
+export { readFulfillmentIndex, exportStageEvidence, verifyStageEvidence, checkStagePermission, type VerificationPolicy } from './stage-evidence.ts';
+export { prepareFileReplacement, type FileReplacement } from './file-replacement.ts';

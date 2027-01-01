@@ -268,9 +268,41 @@ Pass the milestone's own ID as `obligation` when you prepare its job. Keep the s
 
 Call `exportFulfillment` with `{ view: 'INDEX' }` to list the available decision records without file names or free text. Choose one and request it with `view: 'RECEIPT'`, or the whole project version with `'MANIFEST'`. Check the file with the offline verifier. It states what was recorded at the time of export, so read the index again before you act on it.
 
+### Keep a delivery next to its source task
+
+Save the result of `bindPreparedJob(job)` with its source object before submitting. Use `readTaskUpdate(client, binding, { trust })` after a signed event or on refresh. Supply issuer trust obtained independently. Keep the stage decision, final outcome and evidence coverage in separate fields.
+
+`readFulfillmentIndex(client, projectId)` lists available references. Select one explicitly, then call `exportStageEvidence(client, { projectId, agreementDigest, receiptId }, 'RECEIPT', { trust })`. Use `'MANIFEST'` for a broader export when authorized. Use `verifyStageEvidence(file, { agreementDigest, receiptId }, { trust })` offline. A verified snapshot still needs a fresh status check. `checkStagePermission` checks a specific statement and matching file fingerprints. The person responsible for execution must confirm the permitted action.
+
+### Replace one file in an existing delivery
+
+Keep the binding returned by `bindPreparedJob` for the current submitted job. Use the heads from the
+project the supplier reviewed and identify the old file by criterion, reference and fingerprint together.
+The SDK reads the bound submission and prepares the full list for that milestone.
+
+```ts
+import { prepareFileReplacement } from '@prooftask/sdk';
+
+const { project } = await client.getProject({ id: binding.projectId });
+const job = await prepareFileReplacement(client, binding, {
+  requestId, // fresh UUID v4, saved for identical retries
+  expectedEventHash: project.headEventHash,
+  expectedStatementHash: project.stageStatements?.head ?? null,
+  criterionId: 'films',
+  previous: { reference: shortV1.reference, sha256: shortV1.sha256 },
+  replacement: shortV2, // name, size, sha256 and credential-free reference
+  summary: 'Corrected the captions on the short cut.',
+});
+```
+
+Show the supplier `job.prepared.envelope.input` with every file and reference. Before calling
+`submitAutomationJob` with their explicit confirmation, recheck the project and statement heads.
+A changed head requires another review. A new file receives no automatic permission. Use the private
+project page for sealed materials. Keep the prepared job inside the authorized workspace.
+
 ## Changelog
 
-- **0.1.7** Stage references, draft schedules for milestones and `exportFulfillment` for the record of one decision in the generated Agent API types.
+- **0.1.7** Stage references, draft schedules for milestones and `exportFulfillment` for the record of one decision in the generated Agent API types. Helpers to bind a saved job to its source, read a short status update, replace one file and check a decision record offline.
 - **0.1.6** Call `await client.issuerUrls()` to resolve public `did` and `issuerDiscovery` URLs from capabilities. Fetch those without credentials. Partial or unexpected overrides fail closed. Discovery leaves the API origin unchanged and does not establish trust or change the issuer of a historical record.
 - **0.1.5** Pull pending webhook events with `pullWebhookEvents` and validate retrieved events with `constructPulledWebhookEvent`. Subscribe to `record.corrected` and reconcile replacements through `previewProjectWebhook` and `recordVersion`. Includes the current generated types and offline verifier.
 - **0.1.4** Offline verification reports the public rules fixed by each agreement and the identity evidence recorded for each action. A selective presentation identifies the original events it withholds.
