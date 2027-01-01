@@ -223,6 +223,9 @@ def standing(digest, payload, sources, verify_jwt, canonical_time, epoch_ms, b64
         if conflict:
             return {"source": source, "status": "NOT_CHECKED"}, ["STATUS_LOG_CONFLICT"], True
         mine = [e for e in entries if e["record"] == digest]
+        # A record of this version without `status` is a copy signed after a later step: a log that does not name it says nothing about it.
+        if not mine and not incoming and "status" not in payload and str(payload.get("schema")).endswith("/1.3"):
+            return not_checked
         replaced = next((e for e in mine if e["standing"] in ("SUPERSEDED", "CORRECTED")), None)
         withdrawn = next((e for e in mine if e["standing"] == "CONFIRMATION_WITHDRAWN"), None)
         contested = sum(1 for e in mine if e["standing"] == "CONTESTED") > sum(1 for e in mine if e["standing"] == "CONTEST_CLOSED")

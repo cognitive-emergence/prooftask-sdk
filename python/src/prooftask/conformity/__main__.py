@@ -2,7 +2,10 @@
 python -m prooftask.conformity --statement LOCALE ARTIFACT TRUST [OPTIONS.json]
 
 Prints the verification report as JSON. Exit status: 0 verified or partial disclosure (read the reasons),
-1 INVALID, 3 INDETERMINATE, 2 usage error.
+1 INVALID, 3 INDETERMINATE, 2 usage error or a file kind this tool does not support (no verdict).
+A downloaded result file ({"schema":"prooftask.result-review/v1","record":...}) is opened and its record is checked against
+TRUST: the issuer keys, or the issuer's trust bundle. The keys inside the file are not used. What was not checked is
+named on standard error.
 Use --sessions on a downloaded result record or full native Package for its private issuer-observed session timeline.
 Use --result-file to also verify public registration and optional private field openings. A separate --openings file overrides embedded openings.
 OPTIONS.json may supply independent "anchorTrust" for a Package, and the issuer's "statusLog" or a "statusList" (Token Status
@@ -20,6 +23,42 @@ from ._json import InputError, parse_bytes
 from .verifier import inspect_record_sessions, inspect_result_file, verify_artifact
 
 LIMIT = 17 * 1024 * 1024
+WRAPPERS = ("prooftask.result-review/v1", "prooftask.buyer-record-review/v1", "prooftask.participation-copy/v1")
+# ProofTask files that are checked by the Node.js verifier and the verification page only.
+NODE_ONLY = {"prooftask.stage-receipt/v1": "a decision record of one milestone", "prooftask.fulfillment-manifest/v1": "all decisions of a project",
+             "prooftask.stage-statement-history/v1": "statements before acceptance", "prooftask.material-handoff-history/v1": "a material handoff history",
+             "prooftask.check-run/v1": "a check run", "prooftask.check-evidence/v1": "check evidence", "prooftask.project-evidence/v1": "project evidence",
+             "prooftask.participation-result/v1": "a participation record", "prooftask.participation/v1": "a participation record",
+             "prooftask.result-publication/v1": "a public summary", "prooftask.buyer-confirmed-record/v1": "a buyer record"}
+
+
+def _issuer_keys(trust):
+    """The issuer's published trust bundle holds the keys this tool reads next to others."""
+    bundle = isinstance(trust, dict) and trust.get("schema") == "prooftask.trust-bundle/v1" and isinstance(trust.get("conformity"), dict)
+    return trust["conformity"] if bundle else trust
+
+
+def _schema(value):
+    """The kind a file states, or None. Used to choose a tool, never to accept a file."""
+    if not isinstance(value, dict):
+        return None
+    inner = value.get("body") or value.get("projection")
+    kind = value.get("schema") or (inner.get("schema") if isinstance(inner, dict) else None)
+    return kind if isinstance(kind, str) else None
+
+
+def _open_result_file(artifact):
+    """(record, fields not checked, name of a file kind only Node.js checks). Other bytes come back unchanged."""
+    try:
+        value = parse_bytes(artifact, LIMIT)
+    except (InputError, ValueError):
+        return artifact, None, None
+    if _schema(value) in WRAPPERS and isinstance(value.get("record"), (dict, str)):
+        record = value["record"]
+        if _schema(record) in NODE_ONLY:
+            return artifact, None, NODE_ONLY[_schema(record)]
+        return record, sorted(set(value) - {"schema", "record", "trust"}), None
+    return artifact, None, NODE_ONLY.get(_schema(value))
 
 
 def _read(path, limit):
@@ -47,7 +86,7 @@ def statement(argv):
         return 2
     now = datetime.now(timezone.utc)
     checked_at = options.get("checkedAt") or now.strftime("%Y-%m-%dT%H:%M:%S.") + "%03dZ" % (now.microsecond // 1000)
-    status, html = evidence_statement(artifact, trust, checked_at=checked_at, locale=argv[0], anchor_trust=options.get("anchorTrust"))
+    status, html = evidence_statement(artifact, _issuer_keys(trust), checked_at=checked_at, locale=argv[0], anchor_trust=options.get("anchorTrust"))
     sys.stdout.buffer.write(html.encode("utf-8"))
     return {"INVALID": 1, "INDETERMINATE": 3}.get(status, 0)
 
@@ -79,6 +118,12 @@ def main(argv):
     if not isinstance(options, dict):
         sys.stderr.write("OPTIONS must be a JSON object\n")
         return 2
+    trust = _issuer_keys(trust)
+    record, unchecked, unsupported = _open_result_file(artifact)
+    if unsupported:
+        sys.stderr.write("This file is %s. This tool does not support that kind of file, so this is not a verdict on the file.\n"
+                         "Check it with: node verify-conformity.mjs FILE TRUST --text, or on the /verify page.\n" % unsupported)
+        return 2
     if reader:
         try:
             extra = {"openings_bytes": openings} if openings is not None else {}
@@ -96,7 +141,10 @@ def main(argv):
         if details.get("registrationExpected") and registration.get("status") in {"PENDING", "NOT_PRESENT"}:
             return 3
         return 0
-    report = verify_artifact(artifact, trust, checked_at=options.get("checkedAt"), expected_status=options.get("expectedStatus"),
+    if unchecked is not None:
+        sys.stderr.write("Downloaded result file: only its record was checked, against the keys in TRUST.%s\n" % (
+            " Not checked: " + ", ".join(unchecked) + ". Add --result-file to check the registration and private fields." if unchecked else ""))
+    report = verify_artifact(record, trust, checked_at=options.get("checkedAt"), expected_status=options.get("expectedStatus"),
                              anchor_trust=options.get("anchorTrust"), status_log=options.get("statusLog"), status_list=options.get("statusList"),
                              referenced=options.get("referenced"))
     sys.stdout.write(json.dumps(report, indent=2, ensure_ascii=False) + "\n")

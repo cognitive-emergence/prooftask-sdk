@@ -6,7 +6,7 @@ import { requestIdOf } from './request-id.ts';
 import { paginate } from './pagination.ts';
 import { signRequest, type AgentSigner } from './signing.ts';
 
-export const SDK_VERSION = '0.1.6';
+export const SDK_VERSION = '0.1.7';
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
 export interface ClientOptions {

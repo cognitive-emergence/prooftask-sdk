@@ -49,6 +49,7 @@ export const OPERATIONS = {
   reportDeployment: {"operationId":"reportDeployment","method":"POST","path":"/projects/{id}/deployments","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   endAgreement: {"operationId":"endAgreement","method":"POST","path":"/projects/{id}/end-agreement","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   exportCheckEvidence: {"operationId":"exportCheckEvidence","method":"POST","path":"/projects/{id}/exports/check-evidence","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+  exportFulfillment: {"operationId":"exportFulfillment","method":"POST","path":"/projects/{id}/exports/fulfillment","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   exportRecord: {"operationId":"exportRecord","method":"POST","path":"/projects/{id}/exports/record","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   getFinanceReference: {"operationId":"getFinanceReference","method":"GET","path":"/projects/{id}/finance-reference","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   setFinanceReference: {"operationId":"setFinanceReference","method":"POST","path":"/projects/{id}/finance-reference","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
@@ -155,6 +156,7 @@ export interface OperationArgs {
   reportDeployment: { id: string; body: T.DeploymentReport; };
   endAgreement: { id: string; body: T.AgreementEndingCommand; };
   exportCheckEvidence: { id: string; body: T.CheckEvidenceRequest; };
+  exportFulfillment: { id: string; body: T.FulfillmentRequest; };
   exportRecord: { id: string; body: T.ExportRequest; };
   getFinanceReference: { id: string; };
   setFinanceReference: { id: string; body: T.FinanceReferenceChoice; };
@@ -261,6 +263,7 @@ export interface OperationResults {
   reportDeployment: T.DeploymentResponse;
   endAgreement: T.ProjectView;
   exportCheckEvidence: T.CheckEvidenceExport;
+  exportFulfillment: T.FulfillmentExport;
   exportRecord: T.ResultRecordFile;
   getFinanceReference: T.FinanceReferenceView;
   setFinanceReference: T.FinanceReferenceView;
@@ -536,6 +539,11 @@ export abstract class GeneratedOperations {
   /** POST /api/agents/v1/projects/{id}/exports/check-evidence (exportCheckEvidence) */
   exportCheckEvidence(args: OperationArgs["exportCheckEvidence"], options?: RequestOptions): Promise<OperationResults["exportCheckEvidence"]> {
     return this.call("exportCheckEvidence", args, options);
+  }
+
+  /** POST /api/agents/v1/projects/{id}/exports/fulfillment (exportFulfillment) */
+  exportFulfillment(args: OperationArgs["exportFulfillment"], options?: RequestOptions): Promise<OperationResults["exportFulfillment"]> {
+    return this.call("exportFulfillment", args, options);
   }
 
   /** POST /api/agents/v1/projects/{id}/exports/record (exportRecord) */

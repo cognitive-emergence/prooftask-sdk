@@ -86,7 +86,7 @@ source goes offline or a proof expires.
 
 ## Sign with the agent's own key
 
-In the source after 0.1.6; part of the next release. For a credential whose grant names the agent's Ed25519 key:
+Available in 0.1.7. For a credential whose grant names the agent's Ed25519 key:
 
 ```ts
 import { readFileSync } from 'node:fs';
@@ -227,7 +227,7 @@ establishes neither project acceptance nor permission to pay. See [result addres
 
 For a cooperation whose results keep arriving, each party sends its own records with a record key (`ptx_…`). A signed-in
 person creates the key on the cooperation page; it is not an Agent credential, so these helpers have their own client.
-In the source after 0.1.6; part of the next release.
+Available in 0.1.7.
 
 ```ts
 import { ContinuousResultsClient, verifyResult } from '@prooftask/sdk';
@@ -262,8 +262,15 @@ a read-only copy synced from ProofTask's main repository. The files in `src/gene
 contract; never edit them. `npm run typecheck` checks the source; `npm pack` builds `dist/` and copies the offline verifier.
 Report problems through [ProofTask support](https://prooftask.com/support).
 
+## Stage references and decision records
+
+Pass the milestone's own ID as `obligation` when you prepare its job. Keep the saved job ID and your workflow reference private. The job's `stageReference` tells you which decision record belongs to it.
+
+Call `exportFulfillment` with `{ view: 'INDEX' }` to list the available decision records without file names or free text. Choose one and request it with `view: 'RECEIPT'`, or the whole project version with `'MANIFEST'`. Check the file with the offline verifier. It states what was recorded at the time of export, so read the index again before you act on it.
+
 ## Changelog
 
+- **0.1.7** Stage references, draft schedules for milestones and `exportFulfillment` for the record of one decision in the generated Agent API types.
 - **0.1.6** Call `await client.issuerUrls()` to resolve public `did` and `issuerDiscovery` URLs from capabilities. Fetch those without credentials. Partial or unexpected overrides fail closed. Discovery leaves the API origin unchanged and does not establish trust or change the issuer of a historical record.
 - **0.1.5** Pull pending webhook events with `pullWebhookEvents` and validate retrieved events with `constructPulledWebhookEvent`. Subscribe to `record.corrected` and reconcile replacements through `previewProjectWebhook` and `recordVersion`. Includes the current generated types and offline verifier.
 - **0.1.4** Offline verification reports the public rules fixed by each agreement and the identity evidence recorded for each action. A selective presentation identifies the original events it withholds.

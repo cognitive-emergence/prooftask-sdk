@@ -49,6 +49,7 @@ OPERATIONS: Dict[str, Dict[str, Any]] = {
     "reportDeployment": {"operationId":"reportDeployment","method":"POST","path":"/projects/{id}/deployments","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "endAgreement": {"operationId":"endAgreement","method":"POST","path":"/projects/{id}/end-agreement","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "exportCheckEvidence": {"operationId":"exportCheckEvidence","method":"POST","path":"/projects/{id}/exports/check-evidence","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+    "exportFulfillment": {"operationId":"exportFulfillment","method":"POST","path":"/projects/{id}/exports/fulfillment","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "exportRecord": {"operationId":"exportRecord","method":"POST","path":"/projects/{id}/exports/record","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
     "getFinanceReference": {"operationId":"getFinanceReference","method":"GET","path":"/projects/{id}/finance-reference","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
     "setFinanceReference": {"operationId":"setFinanceReference","method":"POST","path":"/projects/{id}/finance-reference","basePath":"/api/agents/v1","auth":True,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
@@ -288,6 +289,10 @@ class GeneratedOperations:
     def export_check_evidence(self, *, id: str, body: "T.CheckEvidenceRequest", request_options: Optional[Dict[str, Any]] = None) -> "T.CheckEvidenceExport":
         """POST /api/agents/v1/projects/{id}/exports/check-evidence (exportCheckEvidence)"""
         return self._call("exportCheckEvidence", {"id": id, "body": body}, request_options)
+
+    def export_fulfillment(self, *, id: str, body: "T.FulfillmentRequest", request_options: Optional[Dict[str, Any]] = None) -> "T.FulfillmentExport":
+        """POST /api/agents/v1/projects/{id}/exports/fulfillment (exportFulfillment)"""
+        return self._call("exportFulfillment", {"id": id, "body": body}, request_options)
 
     def export_record(self, *, id: str, body: "T.ExportRequest", request_options: Optional[Dict[str, Any]] = None) -> "T.ResultRecordFile":
         """POST /api/agents/v1/projects/{id}/exports/record (exportRecord)"""

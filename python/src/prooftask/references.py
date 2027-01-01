@@ -29,6 +29,9 @@ def verify_result_reference(
 
     Pass an independently trusted ProofTask trust bundle and a trusted verify-conformity.mjs
     executable file. This optional helper uses Node.js 24 on PATH. No download or API call occurs.
+    Leave packageDigest out of expected_reference to check the record itself: it names the exact file bytes, which change
+    when evidence such as an independent timestamp is added beside the unchanged signed record. After a mismatch, differs
+    names the members that do not match.
     Read selection separately from outcome and currentStatus. A match grants no payment authority.
     """
     if trust is None or (address is None) == (expected_reference is None):

@@ -7,14 +7,14 @@ import re
 
 MODULE_NAMESPACE = "https://humanjudgment.org/ns/conformity-module/"
 MODULES = {name: MODULE_NAMESPACE + name + "/1" for name in
-           ("agent-decision", "agent-signature", "anchoring", "attribution", "delegation", "device-signature", "invited-revision", "invited-statements", "invited-termination", "issues", "jurisdiction", "language", "obligations", "participation", "proposal-terms", "references", "signing",
+           ("agent-decision", "agent-signature", "anchoring", "attribution", "delegation", "device-signature", "invited-concern", "invited-revision", "invited-statements", "invited-termination", "issues", "jurisdiction", "language", "obligations", "participation", "proposal-terms", "references", "signing",
             "representation", "standing", "timing")}
 KNOWN = frozenset(MODULES.values())
 MAX_MODULES = 16
 # The date of the last change to what this verifier accepts; the JavaScript verifier names the same date.
 # `python -m prooftask.conformity --version` prints it; compare with verifier.rules in the issuer's trust bundle.
 VERIFIER_ID = "prooftask-conformity-verifier/v1"
-VERIFIER_RULES = "2026-12-31"
+VERIFIER_RULES = "2027-01-01"
 NEWER_THAN_VERIFIER = "RECORD_NEWER_THAN_VERIFIER"
 NEUTRAL_EXTENSION_NAMESPACE = "org.humanjudgment."
 STANDING_LIMITATIONS = ("NO_DECISION_NOT_ACCEPTANCE", "NON_DELIVERY_NOT_FAULT", "TERMINATION_NOTICE_NOT_ADJUDICATED", "DECISION_AFTER_REVIEW_DEADLINE", "ACCEPTED_WITHOUT_FILE_MATCH", "DECISION_WITHDRAWN", "DECISION_CONTESTED_BY_FIRST_PARTY",

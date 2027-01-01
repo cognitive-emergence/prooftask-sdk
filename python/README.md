@@ -148,7 +148,7 @@ source goes offline or a proof expires.
 
 ## Sign with the agent's own key
 
-In the source after 0.1.5; part of the next release. For a credential whose grant names the agent's Ed25519 key, pass a function that signs bytes.
+Available in 0.1.6. For a credential whose grant names the agent's Ed25519 key, pass a function that signs bytes.
 The standard library has no Ed25519; this example uses the `cryptography` package:
 
 ```python
@@ -208,7 +208,7 @@ verifies one row exactly as a pushed request. Rows that fail verification are no
 
 For a cooperation whose results keep arriving, each party sends its own records with a record key (`ptx_…`). A signed-in
 person creates the key on the cooperation page; it is not an Agent credential, so these helpers have their own client.
-In the source after 0.1.5; part of the next release.
+Available in 0.1.6.
 
 ```python
 import os
@@ -251,8 +251,15 @@ Read those documents without credentials. The API client keeps using its origina
 not establish trust or replace the signed issuer on a historical record. Invalid or incomplete overrides raise
 `ValueError`. The method makes a public capabilities request and never follows a link to another server.
 
+## Stage references and decision records
+
+Pass the milestone's own ID as `obligation` when you prepare its job. Keep the saved job ID and your workflow reference private. The job's `stageReference` tells you which decision record belongs to it.
+
+Call `export_fulfillment` with the `INDEX` view to list the available decision records without file names or free text. Pass both expected hashes and request one with `RECEIPT` and its ID, or the whole project version with `MANIFEST`. Check the file with the offline verifier. It states what was recorded at the time of export, so read the index again before you act on it.
+
 ## Changelog
 
+- **0.1.6** Stage references, draft schedules for milestones and `export_fulfillment` for the record of one decision in the generated Agent API types.
 - **0.1.5** Discover independent issuer URLs, pull signed project events and reconcile corrections. Includes offline verification support for independent issuer status evidence.
 
 - **0.1.4** Offline verification reports the public rules fixed by each agreement and the identity evidence recorded for each action. A selective presentation identifies the original events it withholds.

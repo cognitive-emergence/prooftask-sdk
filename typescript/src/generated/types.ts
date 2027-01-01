@@ -130,6 +130,21 @@ export type AgentStatus = {
 
 export type AgentStatusExport = (AgentStatus | ConformityStatus);
 
+export type AgreedObligation = {
+  criteria: Array<string>;
+  deliveredBy?: Array<string>;
+  dueAt: string;
+  id: string;
+  kind: "MILESTONE" | "PERIOD";
+  notBefore: string;
+  requires?: {
+    accepted?: string;
+    goAhead?: string;
+  };
+  reviewBy: string;
+  title: string;
+};
+
 export type AgreementControl = {
   action: string;
   command: "answer-concern" | "end-agreement" | "close-request" | "termination-notice";
@@ -256,6 +271,7 @@ export type AutomationJobInput = {
   obligation?: string;
   projectId: string;
   requestId: string;
+  summary: string;
   workflowReference: string;
 };
 
@@ -284,6 +300,14 @@ export type AutomationJobStatus = {
   obligation?: string;
   projectState?: ProjectState;
   requestId: string;
+  stageFollowUp?: {
+    confirmEarlier?: boolean;
+    head: (string | null);
+    kind: "GO_AHEAD" | "CHANGES_NEEDED" | "REVIEW_SHARED" | "REVIEW_SUBMISSION" | "RECHECK_SCOPE" | "REVIEW_PAUSE";
+    party: "BUYER" | "SUPPLIER" | "PARTIES";
+    statementId?: string;
+  };
+  stageReference?: string;
   stale?: boolean;
   staleness?: (AutomationJobStaleness | null);
   submitted: boolean;
@@ -313,6 +337,7 @@ export type BlockedAction = {
   action: "CREATE_DRAFT" | "CREATE_PROJECT" | "CREATE_PROPOSAL" | "UPDATE_PROPOSAL" | "PUBLISH_PROPOSAL" | "RESPOND_PROPOSAL" | "WITHDRAW_PROPOSAL" | "RESPOND_TERMS" | "SUBMIT_MATERIALS" | "RUN_CHECKS" | "REVIEW_DELIVERY" | "REJECT_DELIVERY" | "CONFIRM_COMPLETION" | "REQUEST_DATE_CHANGE" | "RAISE_CONCERN" | "SEND_TERMINATION_NOTICE" | "ISSUE_RESULT_RECORD" | "ANSWER_CONCERN" | "END_AGREEMENT" | "REVISE_AGREEMENT" | "CORRECT_RECORD" | "SET_FINANCE_REFERENCE" | "SEND_RESULTS" | "START_CONTINUOUS" | "CONFIRM_COUNT" | "QUESTION_ITEM" | "DECIDE_ITEM" | "READ_WORKSPACE_AUDIT" | "EXPORT_RECORDS";
   humanUrl: string;
   nextAction: "WAIT_FOR_HUMAN";
+  obligation?: string;
   reason: string;
   requiredHumanAction: string;
   requiredHumanActionCode?: "RESUME_AUTOMATION" | "REVIEW_PASSED_DEADLINE" | "AUTHORIZE_NAMED_SUPPLIER_AGENT" | "REVIEW_SIGNING_ROUTE" | "COMPLETE_AGREEMENT_SIGNATURES" | "SIGN_DECISION" | "SIGN_AS_NAMED_PERSON" | "DECIDE_AS_PERSON" | "COMPLETE_SUBJECT_REQUIREMENTS" | "RESTORE_AUTHORIZER_AUTHORITY" | "DECIDE_FAILED_CHECKS" | "ADOPT_COMMUNITY_TEMPLATE" | "CHOOSE_ACTIVE_TEMPLATE" | "REVIEW_TEMPLATE" | "REVIEW_CREATION_REQUIREMENTS" | "BIND_SUPPLIER_INVITATION" | "COMPLETE_IN_WORKSPACE";
@@ -334,6 +359,7 @@ export type ChainMatch = {
   matched: "AGREEMENT" | "RESULT_RECORD";
   role: "BUYER" | "SUPPLIER";
   taskId: string;
+  title: string;
 };
 
 export type CheckActor = {
@@ -543,6 +569,7 @@ export type CommitmentFollowUp = {
   endsAt: (string | null);
   remainingDays: (number | null);
   requirement: string;
+  title: string;
 };
 
 export type Concern = {
@@ -671,15 +698,18 @@ export type ContentKeyWrap = {
 
 export type ContinuousAgreement = {
   agreement: Record<string, unknown>;
+  example: (Record<string, unknown> | null);
   terms: Record<string, unknown>;
   termsSha256: string;
 };
 
 export type ContinuousAgreementRequest = {
+  example?: Array<number>;
   firstDay?: string;
   lastDay?: string;
   locale?: "en" | "zh-CN" | "ja" | "ko" | "ar" | "es" | "pt-BR";
   terms: Record<string, unknown>;
+  title: string;
 };
 
 export type ContinuousAnswer = Record<string, unknown>;
@@ -722,6 +752,7 @@ export type ContinuousResults = {
   } | null);
   taskId: string;
   terms: Record<string, unknown>;
+  title: string;
 };
 
 export type CreateDraft = {
@@ -917,6 +948,7 @@ export type CreateDraft = {
     requirement?: string;
     suggestedJudgedAgainst?: Array<string>;
     templateProvided?: boolean;
+    title?: string;
   }>;
   deadline?: string;
   exclusions?: string;
@@ -947,6 +979,25 @@ export type CreateDraft = {
       };
     };
   };
+  obligations?: Array<{
+    criteria: Array<string>;
+    dueAt?: string;
+    id: string;
+    kind?: "MILESTONE" | "PERIOD";
+    notBefore?: string;
+    recurrence?: {
+      count: number;
+      period: "P1W" | "P2W" | "P1M" | "P3M";
+      reviewDays: number;
+      start: string;
+    };
+    requires?: {
+      accepted?: string;
+      goAhead?: string;
+    };
+    reviewBy?: string;
+    title: string;
+  }>;
   providerName?: string;
   publicRegistration?: boolean;
   recipientActorId?: string;
@@ -1209,6 +1260,7 @@ export type CreateDraft = {
         judgedAgainst?: Array<string>;
         optional?: true;
         requirement: string;
+        title: string;
       }>;
       digest: string;
       exclusions?: string;
@@ -1231,10 +1283,11 @@ export type CreateDraft = {
         purpose?: string;
         versionHint?: string;
       }>;
-      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufacturing-sample" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
+      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufacturing-sample" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "video-promotion" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
       schema: "prooftask.result-template/v1";
       scope: string;
       templateId: string;
+      title: string;
       transactionType?: "GENERAL_DELIVERY_ACCEPTANCE" | "REGULATED_SECTOR" | "STATUTORY_WRITTEN_FORM" | "OTHER";
       translations?: {
         [key: string]: string;
@@ -1422,6 +1475,7 @@ export type CreateDraft = {
         judgedAgainst?: Array<string>;
         optional?: true;
         requirement: string;
+        title: string;
       }>;
       exclusions?: string;
       referenceSlots?: Array<{
@@ -1431,6 +1485,7 @@ export type CreateDraft = {
         versionHint?: string;
       }>;
       scope: string;
+      title: string;
     };
     workDigest: string;
   };
@@ -1444,6 +1499,7 @@ export type CreateDraft = {
     };
     reviewDeadline?: string;
   };
+  title?: string;
 };
 
 export type CreateProject = {
@@ -1500,7 +1556,12 @@ export type CreateProject = {
       reviewDays: number;
       start: string;
     };
+    requires?: {
+      accepted?: string;
+      goAhead?: string;
+    };
     reviewBy?: string;
+    title: string;
   }>;
   parties?: Array<{
     function?: "MEMBER" | "GUARANTOR" | "END_CUSTOMER";
@@ -1722,6 +1783,7 @@ export type CreateProject = {
         judgedAgainst?: Array<string>;
         optional?: true;
         requirement: string;
+        title: string;
       }>;
       digest: string;
       exclusions?: string;
@@ -1744,10 +1806,11 @@ export type CreateProject = {
         purpose?: string;
         versionHint?: string;
       }>;
-      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufacturing-sample" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
+      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufacturing-sample" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "video-promotion" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
       schema: "prooftask.result-template/v1";
       scope: string;
       templateId: string;
+      title: string;
       transactionType?: "GENERAL_DELIVERY_ACCEPTANCE" | "REGULATED_SECTOR" | "STATUTORY_WRITTEN_FORM" | "OTHER";
       translations?: {
         [key: string]: string;
@@ -1935,6 +1998,7 @@ export type CreateProject = {
         judgedAgainst?: Array<string>;
         optional?: true;
         requirement: string;
+        title: string;
       }>;
       exclusions?: string;
       referenceSlots?: Array<{
@@ -1944,11 +2008,13 @@ export type CreateProject = {
         versionHint?: string;
       }>;
       scope: string;
+      title: string;
     };
     workDigest: string;
   };
   termsPolicy: TermsPolicy;
   timeZone?: string;
+  title: string;
   transactionType?: "GENERAL_DELIVERY_ACCEPTANCE" | "REGULATED_SECTOR" | "STATUTORY_WRITTEN_FORM" | "OTHER";
 };
 
@@ -2158,6 +2224,7 @@ export type Criterion = {
   id: string;
   referenceIds?: Array<string>;
   requirement: string;
+  title: string;
 };
 
 export type DateRevision = {
@@ -2182,6 +2249,7 @@ export type DecisionAction = {
   decision: "ACCEPT" | "REQUEST_CHANGES" | "DECLINE" | "REQUEST_EVIDENCE" | "REJECT";
   humanUrl: string;
   nextAction: "EXECUTE" | "WAIT_FOR_HUMAN";
+  obligation?: string;
   reason: (string | null);
   requiredHumanAction?: string;
   requiredHumanActionCode?: "RESUME_AUTOMATION" | "REVIEW_PASSED_DEADLINE" | "AUTHORIZE_NAMED_SUPPLIER_AGENT" | "REVIEW_SIGNING_ROUTE" | "COMPLETE_AGREEMENT_SIGNATURES" | "SIGN_DECISION" | "SIGN_AS_NAMED_PERSON" | "DECIDE_AS_PERSON" | "COMPLETE_SUBJECT_REQUIREMENTS" | "RESTORE_AUTHORIZER_AUTHORITY" | "DECIDE_FAILED_CHECKS" | "ADOPT_COMMUNITY_TEMPLATE" | "CHOOSE_ACTIVE_TEMPLATE" | "REVIEW_TEMPLATE" | "REVIEW_CREATION_REQUIREMENTS" | "BIND_SUPPLIER_INVITATION" | "COMPLETE_IN_WORKSPACE";
@@ -2327,6 +2395,68 @@ export type FinanceReferenceView = {
   side: "BUYER" | "SUPPLIER";
 };
 
+export type FulfillmentExport = (FulfillmentIndex | {
+  body: {
+    canonicalization: string;
+    data: Record<string, unknown>;
+    issuedAt: string;
+    issuer: {
+      keyId: string;
+      service: "Prooftask";
+    };
+    schema: "prooftask.stage-receipt/v1" | "prooftask.fulfillment-manifest/v1";
+  };
+  signature: {
+    algorithm: "Ed25519";
+    value: string;
+  };
+});
+
+export type FulfillmentIndex = {
+  agreementVersion: number;
+  asOf: string;
+  coverage: "COMPLETE" | "PARTIAL";
+  earlierVersions: number;
+  expectedEventHash: string;
+  expectedStatementHash: (string | null);
+  omittedVersions: number;
+  openDuties: number;
+  openPoints: number;
+  outcome: "ACCEPTED" | "REJECTED" | "TERMINATED" | "OPEN";
+  receipts: Array<{
+    at: string;
+    files: Array<{
+      criterionId: string;
+      sha256: string;
+    }>;
+    id: string;
+    kind: "AGREEMENT" | "AMENDMENT" | "GO_AHEAD" | "MILESTONE" | "RESULT";
+    obligation: (string | null);
+    standing: string;
+    statementId?: string;
+    until?: string;
+  }>;
+  requirements: Array<{
+    kind: "MILESTONE" | "GO_AHEAD" | "PREDECESSOR";
+    met: boolean;
+    obligation: (string | null);
+  }>;
+  resultIssued: boolean;
+};
+
+export type FulfillmentRequest = ({
+  view: "INDEX";
+} | {
+  expectedEventHash: string;
+  expectedStatementHash: (string | null);
+  receiptId: string;
+  view: "RECEIPT";
+} | {
+  expectedEventHash: string;
+  expectedStatementHash: (string | null);
+  view: "MANIFEST";
+});
+
 export type Grant = {
   actions: Array<"CREATE_DRAFT" | "CREATE_PROJECT" | "CREATE_PROPOSAL" | "UPDATE_PROPOSAL" | "PUBLISH_PROPOSAL" | "RESPOND_PROPOSAL" | "WITHDRAW_PROPOSAL" | "RESPOND_TERMS" | "SUBMIT_MATERIALS" | "RUN_CHECKS" | "REVIEW_DELIVERY" | "REJECT_DELIVERY" | "CONFIRM_COMPLETION" | "REQUEST_DATE_CHANGE" | "RAISE_CONCERN" | "SEND_TERMINATION_NOTICE" | "ISSUE_RESULT_RECORD" | "ANSWER_CONCERN" | "END_AGREEMENT" | "REVISE_AGREEMENT" | "CORRECT_RECORD" | "SET_FINANCE_REFERENCE" | "SEND_RESULTS" | "START_CONTINUOUS" | "CONFIRM_COUNT" | "QUESTION_ITEM" | "DECIDE_ITEM" | "READ_WORKSPACE_AUDIT" | "EXPORT_RECORDS">;
   agentId: string;
@@ -2466,6 +2596,7 @@ export type IssueRecordCommand = {
 };
 
 export type KnownIssue = {
+  description: string;
   dueDate: string;
   responsibleParties?: Array<string>;
   responsibleParty?: "BUYER" | "SUPPLIER" | "BOTH";
@@ -2511,6 +2642,7 @@ export type LegalContext = {
     sections?: string;
     sha256: string;
     slot?: string;
+    title: string;
     version?: string;
   }>;
   purpose: "BUSINESS" | "TEST" | "DEMO";
@@ -2547,6 +2679,14 @@ export type MilestoneReference = {
   schema: "prooftask.milestone-reference/v1";
   settlementTerms?: Record<string, unknown>;
   signed: false;
+};
+
+export type MilestoneThread = {
+  acceptances: Array<ProjectHistoryEntry>;
+  obligation: (string | null);
+  review?: ProjectHistoryEntry;
+  state: "LOCKED" | "SUBMITTED" | "CHANGES_REQUESTED" | "AWAITING_EVIDENCE" | "BUYER_CONFIRMED" | "BUYER_REJECTED";
+  submission?: ProjectHistoryEntry;
 };
 
 export type Money = {
@@ -2704,6 +2844,7 @@ export type OrganizerEngagement = {
       state: "NOT_ISSUED" | "ISSUED";
     };
     state: ProjectState;
+    title: string;
     updatedAt: string;
   } | null);
   proposals: Array<{
@@ -3045,6 +3186,11 @@ export type ProjectEvent = {
       criterionId: string;
       sha256: Array<string>;
     }>;
+    omitted?: {
+      answers?: number;
+      files?: number;
+      points?: number;
+    };
     points?: Array<{
       about: "FEEDBACK" | "INPUT" | "ISSUE" | "DUTY";
       criterionId?: string;
@@ -3075,6 +3221,7 @@ export type ProjectExperience = {
     projectUrl: string;
     role: string;
     stageLabel: string;
+    title: string;
     workspace: (string | null);
   };
   headEventHash: string;
@@ -3160,6 +3307,7 @@ export type ProjectView = {
       criteria: Array<Criterion>;
       deadline: string;
       digest: string;
+      obligations?: Array<AgreedObligation>;
       version: number;
     };
     agreementTranslations?: Array<AgreementTranslation>;
@@ -3174,6 +3322,7 @@ export type ProjectView = {
         at?: string;
         obligation: (string | null);
         state: "ACCEPTED" | "REJECTED" | "NOT_DECIDED" | "CHANGES_OPEN" | "NOT_DELIVERED";
+        title?: string;
       }>;
       openPoints: number;
     };
@@ -3322,6 +3471,7 @@ export type ProjectView = {
         payload: Record<string, unknown>;
       };
     }>;
+    threads?: Array<MilestoneThread>;
   };
   recordIssuance?: RecordIssuance;
   replayed?: boolean;
@@ -3409,7 +3559,12 @@ export type ProposalTerms = {
       reviewDays: number;
       start: string;
     };
+    requires?: {
+      accepted?: string;
+      goAhead?: string;
+    };
     reviewBy?: string;
+    title: string;
   }>;
   parties?: Array<{
     function?: "MEMBER" | "GUARANTOR" | "END_CUSTOMER";
@@ -3629,6 +3784,7 @@ export type ProposalTerms = {
         judgedAgainst?: Array<string>;
         optional?: true;
         requirement: string;
+        title: string;
       }>;
       digest: string;
       exclusions?: string;
@@ -3651,10 +3807,11 @@ export type ProposalTerms = {
         purpose?: string;
         versionHint?: string;
       }>;
-      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufacturing-sample" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
+      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufacturing-sample" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "video-promotion" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
       schema: "prooftask.result-template/v1";
       scope: string;
       templateId: string;
+      title: string;
       transactionType?: "GENERAL_DELIVERY_ACCEPTANCE" | "REGULATED_SECTOR" | "STATUTORY_WRITTEN_FORM" | "OTHER";
       translations?: {
         [key: string]: string;
@@ -3842,6 +3999,7 @@ export type ProposalTerms = {
         judgedAgainst?: Array<string>;
         optional?: true;
         requirement: string;
+        title: string;
       }>;
       exclusions?: string;
       referenceSlots?: Array<{
@@ -3851,11 +4009,13 @@ export type ProposalTerms = {
         versionHint?: string;
       }>;
       scope: string;
+      title: string;
     };
     workDigest: string;
   };
   termsPolicy: TermsPolicy;
   timeZone?: string;
+  title: string;
   transactionType?: "GENERAL_DELIVERY_ACCEPTANCE" | "REGULATED_SECTOR" | "STATUTORY_WRITTEN_FORM" | "OTHER";
 };
 
@@ -3976,6 +4136,7 @@ export type RecordReference = {
   side: "BUYER" | "SUPPLIER";
   source: "FILED" | "STATED_BEFORE" | "NONE";
   start?: string;
+  title: string;
 };
 
 export type RecordReferenceChanges = {
@@ -4036,6 +4197,7 @@ export type RelatedAgreements = {
     role: "BUYER" | "SUPPLIER";
     state: ProjectState;
     taskId: string;
+    title: string;
   }>;
   next: (NextAgreementStart | null);
   own: {
@@ -4302,6 +4464,7 @@ export type SubmissionItem = {
   criterionId: string;
   files: Array<File>;
   references: Array<(string | SealedReference)>;
+  summary: string;
 };
 
 export type Submit = {
@@ -4311,6 +4474,7 @@ export type Submit = {
     criterionId: string;
     files: Array<File>;
     references: Array<(string | SealedReference)>;
+    summary: string;
   }>;
   obligation?: string;
   previousSubmissionId: (string | null);
@@ -4322,6 +4486,7 @@ export type Submit = {
     taskId: string;
   };
   sealedEnvelope?: SealedEnvelope;
+  summary: string;
 };
 
 export type SubmitCommand = {
@@ -4516,6 +4681,7 @@ export type TemplateBinding = {
       judgedAgainst?: Array<string>;
       optional?: true;
       requirement: string;
+      title: string;
     }>;
     digest: string;
     exclusions?: string;
@@ -4538,10 +4704,11 @@ export type TemplateBinding = {
       purpose?: string;
       versionHint?: string;
     }>;
-    resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufacturing-sample" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
+    resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufacturing-sample" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "video-promotion" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
     schema: "prooftask.result-template/v1";
     scope: string;
     templateId: string;
+    title: string;
     transactionType?: "GENERAL_DELIVERY_ACCEPTANCE" | "REGULATED_SECTOR" | "STATUTORY_WRITTEN_FORM" | "OTHER";
     translations?: {
       [key: string]: string;
@@ -4729,6 +4896,7 @@ export type TemplateBinding = {
       judgedAgainst?: Array<string>;
       optional?: true;
       requirement: string;
+      title: string;
     }>;
     exclusions?: string;
     referenceSlots?: Array<{
@@ -4738,6 +4906,7 @@ export type TemplateBinding = {
       versionHint?: string;
     }>;
     scope: string;
+    title: string;
   };
   workDigest: string;
 };
@@ -4940,9 +5109,11 @@ export type TemplatePrepare = {
       evidenceRequired: string;
       id: string;
       requirement: string;
+      title: string;
     }>;
     exclusions?: string;
     scope: string;
+    title: string;
   };
 };
 
@@ -5127,6 +5298,7 @@ export type TemplateSnapshot = {
     judgedAgainst?: Array<string>;
     optional?: true;
     requirement: string;
+    title: string;
   }>;
   digest: string;
   exclusions?: string;
@@ -5149,10 +5321,11 @@ export type TemplateSnapshot = {
     purpose?: string;
     versionHint?: string;
   }>;
-  resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufacturing-sample" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
+  resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufacturing-sample" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "video-promotion" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
   schema: "prooftask.result-template/v1";
   scope: string;
   templateId: string;
+  title: string;
   transactionType?: "GENERAL_DELIVERY_ACCEPTANCE" | "REGULATED_SECTOR" | "STATUTORY_WRITTEN_FORM" | "OTHER";
   translations?: {
     [key: string]: string;
@@ -5353,6 +5526,7 @@ export type TemplateUseResult = {
         judgedAgainst?: Array<string>;
         optional?: true;
         requirement: string;
+        title: string;
       }>;
       digest: string;
       exclusions?: string;
@@ -5375,10 +5549,11 @@ export type TemplateUseResult = {
         purpose?: string;
         versionHint?: string;
       }>;
-      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufacturing-sample" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
+      resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufacturing-sample" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "video-promotion" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
       schema: "prooftask.result-template/v1";
       scope: string;
       templateId: string;
+      title: string;
       transactionType?: "GENERAL_DELIVERY_ACCEPTANCE" | "REGULATED_SECTOR" | "STATUTORY_WRITTEN_FORM" | "OTHER";
       translations?: {
         [key: string]: string;
@@ -5566,6 +5741,7 @@ export type TemplateUseResult = {
         judgedAgainst?: Array<string>;
         optional?: true;
         requirement: string;
+        title: string;
       }>;
       exclusions?: string;
       referenceSlots?: Array<{
@@ -5575,6 +5751,7 @@ export type TemplateUseResult = {
         versionHint?: string;
       }>;
       scope: string;
+      title: string;
     };
     workDigest: string;
   };
@@ -5612,6 +5789,8 @@ export type TemplateUseResult = {
       };
     };
     notFor: string;
+    summary: string;
+    title: string;
     useWhen: string;
   };
   leftOut?: Array<string>;
@@ -5802,6 +5981,7 @@ export type TemplateUseResult = {
       judgedAgainst?: Array<string>;
       optional?: true;
       requirement: string;
+      title: string;
     }>;
     digest: string;
     exclusions?: string;
@@ -5824,10 +6004,11 @@ export type TemplateUseResult = {
       purpose?: string;
       versionHint?: string;
     }>;
-    resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufacturing-sample" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
+    resultType: "business-automation" | "crm-revops" | "customer-support-agent" | "ai-workflow" | "website-build" | "content-production" | "content-report" | "creative-delivery" | "software-implementation" | "ongoing-operations" | "recurring-delivery" | "onsite-installation" | "manufacturing-sample" | "manufactured-batch" | "event-delivery" | "training-workshop" | "translation-localization" | "video-production" | "video-promotion" | "knowledge-assistant" | "automation-system" | "ai-content-pipeline" | "data-list" | "system-implementation" | "integration-migration" | "data-dashboard" | "agent-service-batch" | "outcome-billing-period" | "custom";
     schema: "prooftask.result-template/v1";
     scope: string;
     templateId: string;
+    title: string;
     transactionType?: "GENERAL_DELIVERY_ACCEPTANCE" | "REGULATED_SECTOR" | "STATUTORY_WRITTEN_FORM" | "OTHER";
     translations?: {
       [key: string]: string;
@@ -6019,6 +6200,7 @@ export type TemplateUseResult = {
       requirement: string;
       suggestedJudgedAgainst?: Array<string>;
       templateProvided: true;
+      title: string;
     }>;
     exclusions?: string;
     scope: string;
@@ -6028,6 +6210,7 @@ export type TemplateUseResult = {
       purpose?: string;
       versionHint?: string;
     }>;
+    title: string;
   };
 };
 
@@ -6309,6 +6492,11 @@ export type WebhookPreviewEnvelope = {
       criterionId: string;
       sha256: Array<string>;
     }>;
+    omitted?: {
+      answers?: number;
+      files?: number;
+      points?: number;
+    };
     points?: Array<{
       about: "FEEDBACK" | "INPUT" | "ISSUE" | "DUTY";
       criterionId?: string;
@@ -6478,6 +6666,7 @@ export type WorkspaceRecordPage = {
     recordId?: string;
     sha256?: string;
     side: "BUYER" | "SUPPLIER";
+    title: string;
     version?: number;
   }>;
 };

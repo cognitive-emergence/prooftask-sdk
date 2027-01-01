@@ -64,11 +64,15 @@ export interface ResultCitation {
   sourceEventDigest?: string;
 }
 
+/** A saved citation. Leave packageDigest out to check the record itself: it names the exact file bytes, which change when
+ * evidence such as an independent timestamp is added beside the unchanged signed record. */
+export type ExpectedCitation = Omit<ResultCitation, 'packageDigest'> & { packageDigest?: string };
+
 export type ResultReferenceInput = Pick<OfflineVerificationInput, 'record' | 'status' | 'checkedAt' | 'verifierPath' | 'timeoutMs'> & {
   /** A ProofTask trust bundle obtained independently of the record. */
   trust: Input;
   predecessors?: readonly Input[];
-} & ({ address: string; expectedReference?: never } | { expectedReference: ResultCitation; address?: never });
+} & ({ address: string; expectedReference?: never } | { expectedReference: ExpectedCitation; address?: never });
 
 interface ReferenceReport {
   outcome: string;
@@ -88,6 +92,8 @@ export type ResultReferenceReport = ReferenceReport & ({
   error?: never;
   citation: ResultCitation;
   targets?: string[];
+  /** Members a match did not compare, because the saved citation leaves them out. */
+  notCompared?: string[];
   fact: {
     kind: 'RECORD' | 'DELIVERY' | 'DECISION' | 'CRITERION';
     agreementDigest: string;
@@ -99,7 +105,9 @@ export type ResultReferenceReport = ReferenceReport & ({
     criterionId?: string;
     verdict?: string;
   };
-} | { selection: 'MISMATCH' | 'UNAVAILABLE'; error: string; citation?: never; fact?: never; targets?: never });
+} | { selection: 'MISMATCH' | 'UNAVAILABLE'; error: string; citation?: never; fact?: never; targets?: never;
+  /** For CITATION_MISMATCH: the members of the saved citation that do not match, and a sentence when only the file differs. */
+  differs?: string[]; note?: string });
 
 /** Resolve a local address, or recheck a saved citation. A match proves no payment or collective acceptance. */
 export async function verifyResultReference(input: ResultReferenceInput): Promise<ResultReferenceReport> {

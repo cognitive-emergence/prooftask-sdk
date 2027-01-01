@@ -14,6 +14,6 @@ export { paginate, rows } from './pagination.ts';
 export { verifyWebhookSignature, constructWebhookEvent, constructPulledWebhookEvent, pullWebhookEvents, signWebhookPayload, SIGNATURE_HEADER, NEXT_SIGNATURE_HEADER, TIMESTAMP_HEADER, EVENT_ID_HEADER, DELIVERY_ID_HEADER,
   DEFAULT_TOLERANCE_SECONDS, type VerifyWebhookInput, type VerifiedWebhook, type HeaderSource, type PulledWebhookEvent, type PullClient } from './webhooks.ts';
 export { verifyRecordOffline, verifyResultReference, defaultVerifierPath, type OfflineVerificationInput, type OfflineVerificationResult,
-  type ResultCitation, type ResultReferenceInput, type ResultReferenceReport } from './verify.ts';
+  type ExpectedCitation, type ResultCitation, type ResultReferenceInput, type ResultReferenceReport } from './verify.ts';
 export { ContinuousResultsClient, verifyResult, verifyConfirmation, RECORD_ERROR_REASONS, BATCH_STATES, BATCH_HOLDS, RESULT_TYPE, CONFIRMATION_TYPE, type ContinuousResultsOptions, type ContinuousRecord, type RecordTime, type RecordError, type RecordErrorReason,
   type SendRecordsOptions, type SendRecordsResult, type Batch, type BatchCounts, type BatchHold, type BatchList, type BatchResult, type BatchCount, type BatchConfirmation, type ConfirmationMethod, type SignedVersion, type BatchState, type GetResultOptions, type ResultFile, type ResultFileStatus } from './continuous-results.ts';
