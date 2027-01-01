@@ -335,6 +335,7 @@ class _AutomationJobInputRequired(TypedDict):
     workflowReference: "str"
 
 class AutomationJobInput(_AutomationJobInputRequired, total=False):
+    ext: "Dict[str, Any]"
     obligation: "str"
 
 

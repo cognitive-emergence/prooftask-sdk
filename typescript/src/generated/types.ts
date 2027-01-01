@@ -267,6 +267,7 @@ export type AutomationJob = {
 };
 
 export type AutomationJobInput = {
+  ext?: Record<string, unknown>;
   materials: Array<SubmissionItem>;
   obligation?: string;
   projectId: string;
