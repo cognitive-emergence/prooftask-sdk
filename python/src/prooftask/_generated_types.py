@@ -4046,7 +4046,7 @@ class _ProjectEventRequired(TypedDict):
     sequence: "int"
     state: "ProjectState"
     submissionId: "Union[str, None]"
-    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\", \"stage.statement_recorded\", \"agreement.version_proposed\"]"
+    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\", \"stage.statement_recorded\", \"agreement.version_proposed\", \"record.status_changed\"]"
 
 class ProjectEvent(_ProjectEventRequired, total=False):
     automation: "ProjectEventAutomation"
@@ -4057,6 +4057,7 @@ class ProjectEvent(_ProjectEventRequired, total=False):
     obligation: "Union[str, None]"
     proposedVersion: "ProjectEventProposedVersion"
     record: "ProjectEventRecord"
+    recordStatus: "ProjectEventRecordStatus"
     result: "ProjectEventResult"
     stage: "ProjectEventStage"
 
@@ -4120,6 +4121,18 @@ class _ProjectEventRecordRequired(TypedDict):
 class ProjectEventRecord(_ProjectEventRecordRequired, total=False):
     buyerReference: "str"
     terminationBasis: "Literal[\"MUTUAL\", \"UNANSWERED\"]"
+
+
+class _ProjectEventRecordStatusRequired(TypedDict):
+    concernOpen: "bool"
+    kind: "Literal[\"RESULT_RECORD\", \"SIGNED_COUNT\"]"
+    lookupPath: "str"
+    sha256: "str"
+    status: "Literal[\"CURRENT\", \"CORRECTED\", \"SUPERSEDED\", \"CONFIRMATION_WITHDRAWN\"]"
+
+class ProjectEventRecordStatus(_ProjectEventRecordStatusRequired, total=False):
+    newerSha256: "str"
+    reason: "Literal[\"LATER_DECISION\", \"ISSUER_CORRECTION\", \"AGREEMENT_REVISED\", \"WITHDRAWN_CONFIRMATION\", \"NEW_COUNT_VERSION\"]"
 
 
 class _ProjectEventResultRequired(TypedDict):
@@ -5468,6 +5481,16 @@ class RecordReferences(_RecordReferencesRequired, total=False):
     next: "Union[int, None]"
 
 
+class RecordStatusRequest(TypedDict):
+    sha256: "List[str]"
+
+
+class RecordStatuses(TypedDict):
+    checkedAt: "str"
+    records: "List[Dict[str, Any]]"
+    schema: "Literal[\"prooftask.record-statuses/v1\"]"
+
+
 RegistrationProof = Union["RegistrationProofOption1", "RegistrationProofOption2"]
 
 
@@ -5789,6 +5812,81 @@ class SettlementReferenceRecordStatus(TypedDict):
 class Signature(TypedDict):
     algorithm: "Literal[\"Ed25519\"]"
     value: "str"
+
+
+class _SignedRecordReferenceRequired(TypedDict):
+    agreement: "SignedRecordReferenceAgreement"
+    decision: "Union[SignedRecordReferenceDecisionOption1, None]"
+    kind: "Literal[\"RESULT_RECORD\", \"SIGNED_COUNT\"]"
+    parties: "Union[SignedRecordReferencePartiesOption1, None]"
+    paymentExecution: "Literal[\"NOT_PERFORMED\"]"
+    record: "SignedRecordReferenceRecord"
+    replaces: "List[str]"
+    schema: "Literal[\"prooftask.record-reference/v1\"]"
+    signed: "Literal[False]"
+
+class SignedRecordReference(_SignedRecordReferenceRequired, total=False):
+    count: "SignedRecordReferenceCount"
+    purpose: "Literal[\"TEST\", \"DEMO\"]"
+
+
+class _SignedRecordReferenceAgreementRequired(TypedDict):
+    digest: "str"
+
+class SignedRecordReferenceAgreement(_SignedRecordReferenceAgreementRequired, total=False):
+    projectId: "str"
+    version: "int"
+
+
+class SignedRecordReferenceCount(TypedDict):
+    amount: "str"
+    currency: "str"
+    end: "str"
+    start: "str"
+    version: "int"
+
+
+class _SignedRecordReferenceDecisionOption1Required(TypedDict):
+    outcome: "Literal[\"ACCEPTED\", \"REJECTED\", \"TERMINATED\", \"CONFIRMED\"]"
+
+class SignedRecordReferenceDecisionOption1(_SignedRecordReferenceDecisionOption1Required, total=False):
+    at: "str"
+
+
+class SignedRecordReferencePartiesOption1(TypedDict):
+    buyer: "SignedRecordReferencePartiesOption1Buyer"
+    supplier: "SignedRecordReferencePartiesOption1Supplier"
+
+
+class _SignedRecordReferenceRecordRequired(TypedDict):
+    issuedAt: "str"
+    sha256: "str"
+
+class SignedRecordReferenceRecord(_SignedRecordReferenceRecordRequired, total=False):
+    id: "str"
+    issuer: "str"
+
+
+class SignedRecordReferencePartiesOption1Buyer(TypedDict):
+    id: "str"
+    name: "str"
+
+
+class SignedRecordReferencePartiesOption1Supplier(TypedDict):
+    id: "str"
+    name: "str"
+
+
+class SignedRecords(TypedDict):
+    earlier: "Union[str, None]"
+    projectId: "str"
+    records: "List[SignedRecordsRecordsItem]"
+    schema: "Literal[\"prooftask.signed-records/v1\"]"
+
+
+class SignedRecordsRecordsItem(TypedDict):
+    reference: "SignedRecordReference"
+    status: "Union[Dict[str, Any], None]"
 
 
 class SignedStatus(TypedDict):
@@ -8412,7 +8510,7 @@ WebhookCreate = "WebhookCreate2"
 
 class _WebhookCreate2Required(TypedDict):
     confirmed: "Literal[True]"
-    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\", \"stage.statement_recorded\", \"agreement.version_proposed\"]]"
+    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\", \"stage.statement_recorded\", \"agreement.version_proposed\", \"record.status_changed\"]]"
     expiresAt: "str"
     requestId: "str"
 
@@ -8479,7 +8577,7 @@ class WebhookPendingEvents(TypedDict):
 
 class _WebhookPreviewRequired(TypedDict):
     body: "Union[WebhookPreviewEnvelope, None]"
-    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\", \"stage.statement_recorded\", \"agreement.version_proposed\"]"
+    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\", \"stage.statement_recorded\", \"agreement.version_proposed\", \"record.status_changed\"]"
     projectId: "str"
     target: "str"
 
@@ -8511,7 +8609,7 @@ class _WebhookPreviewEnvelopeRequired(TypedDict):
     sequence: "int"
     state: "ProjectState"
     submissionId: "Union[str, None]"
-    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\", \"stage.statement_recorded\", \"agreement.version_proposed\"]"
+    type: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\", \"stage.statement_recorded\", \"agreement.version_proposed\", \"record.status_changed\"]"
 
 class WebhookPreviewEnvelope(_WebhookPreviewEnvelopeRequired, total=False):
     automation: "WebhookPreviewEnvelopeAutomation"
@@ -8525,6 +8623,7 @@ class WebhookPreviewEnvelope(_WebhookPreviewEnvelopeRequired, total=False):
     otherPartyReference: "PartyFinanceReference"
     proposedVersion: "WebhookPreviewEnvelopeProposedVersion"
     record: "WebhookPreviewEnvelopeRecord"
+    recordStatus: "WebhookPreviewEnvelopeRecordStatus"
     result: "WebhookPreviewEnvelopeResult"
     resultStatus: "ResultStatusAddress"
     stage: "WebhookPreviewEnvelopeStage"
@@ -8596,6 +8695,18 @@ class WebhookPreviewEnvelopeRecord(_WebhookPreviewEnvelopeRecordRequired, total=
     terminationBasis: "Literal[\"MUTUAL\", \"UNANSWERED\"]"
 
 
+class _WebhookPreviewEnvelopeRecordStatusRequired(TypedDict):
+    concernOpen: "bool"
+    kind: "Literal[\"RESULT_RECORD\", \"SIGNED_COUNT\"]"
+    lookupPath: "str"
+    sha256: "str"
+    status: "Literal[\"CURRENT\", \"CORRECTED\", \"SUPERSEDED\", \"CONFIRMATION_WITHDRAWN\"]"
+
+class WebhookPreviewEnvelopeRecordStatus(_WebhookPreviewEnvelopeRecordStatusRequired, total=False):
+    newerSha256: "str"
+    reason: "Literal[\"LATER_DECISION\", \"ISSUER_CORRECTION\", \"AGREEMENT_REVISED\", \"WITHDRAWN_CONFIRMATION\", \"NEW_COUNT_VERSION\"]"
+
+
 class _WebhookPreviewEnvelopeResultRequired(TypedDict):
     changedBy: "Literal[\"BUYER\", \"SUPPLIER\"]"
     outcome: "Union[Literal[\"ACCEPTED\", \"REJECTED\", \"TERMINATED\"], None]"
@@ -8665,7 +8776,7 @@ class WebhookPreviewEnvelopeStageTargetOption1(TypedDict):
 
 
 class WebhookPreviewRequest(TypedDict):
-    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\", \"stage.statement_recorded\", \"agreement.version_proposed\"]"
+    eventType: "Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\", \"stage.statement_recorded\", \"agreement.version_proposed\", \"record.status_changed\"]"
     projectId: "str"
     target: "str"
 
@@ -8698,7 +8809,7 @@ class WebhookResult(_WebhookResultRequired, total=False):
 
 class _WebhookSubscriptionRequired(TypedDict):
     createdAt: "str"
-    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\", \"stage.statement_recorded\", \"agreement.version_proposed\"]]"
+    eventTypes: "List[Literal[\"agreement.confirmed\", \"delivery.submitted\", \"changes.requested\", \"acceptance.decided\", \"record.changed\", \"check.completed\", \"check.failed\", \"check.pending_human\", \"record.evidence_updated\", \"record.issued\", \"automation.handoff_requested\", \"automation.resumed\", \"result.state_changed\", \"continuity.changed\", \"record.corrected\", \"batch.signed\", \"batch.corrected\", \"batch.waiting\", \"batch.resumed\", \"batch.counted\", \"batch.confirmed\", \"stage.statement_recorded\", \"agreement.version_proposed\", \"record.status_changed\"]]"
     expiresAt: "str"
     id: "str"
     projectIds: "List[str]"

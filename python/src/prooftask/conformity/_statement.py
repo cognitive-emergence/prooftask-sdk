@@ -15,7 +15,7 @@ import re
 from . import _issuer_history, _translations
 from ._json import InputError, canonical_bytes, decode_utf8, parse_text
 from ._sessions import PRIVATE_CONTENT
-from .verifier import PACKAGE, Fail, KeyPolicy, REASONS, _fail, b64url_decode, canonical_time, verify_artifact, verify_record_jwt
+from .verifier import PACKAGE, Fail, KeyPolicy, REASONS, _fail, b64url_decode, canonical_time, parse_presentation, verify_artifact, verify_record_jwt
 
 STATEMENT_LOCALES = ("en", "zh-CN", "ja", "ko", "ar", "es", "pt-BR")
 STATEMENT_SCHEMA = "prooftask.evidence-statement/v1"
@@ -851,7 +851,7 @@ def _resolved(artifact, trust):
     if isinstance(artifact, str):
         presentation, full = artifact, False
     elif is_object(artifact) and "payload" in artifact and "signatures" in artifact:
-        # S11: a partial presentation in the SD-JWT JSON serialization, fingerprinted in its canonical form.
+        # S11: a partial presentation in the SD-JWT JSON serialization, in its canonical form.
         presentation, full = canonical_bytes(artifact).decode("utf-8"), False
     elif is_object(artifact) and artifact.get("schema") == PACKAGE:
         # Either serialization (S11: a dual-signed record is record.sd-jwt.json).
@@ -862,7 +862,7 @@ def _resolved(artifact, trust):
     else:
         return None, None
     record = verify_record_jwt(presentation, KeyPolicy(trust, weigh_revoked=True), full, {PRIVATE_CONTENT})[0]
-    return record, "sha256:" + hashlib.sha256(presentation.encode("utf-8")).hexdigest()
+    return record, "sha256:" + hashlib.sha256(parse_presentation(presentation)[0].encode("ascii")).hexdigest()
 
 
 def evidence_statement(artifact_bytes, trust, *, checked_at, locale="en", anchor_trust=None):

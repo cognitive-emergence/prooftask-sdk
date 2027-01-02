@@ -77,6 +77,7 @@ export const OPERATIONS = {
   reviewDelivery: {"operationId":"reviewDelivery","method":"POST","path":"/projects/{id}/review","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   getRevision: {"operationId":"getRevision","method":"GET","path":"/projects/{id}/revision","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
   getSettlementReference: {"operationId":"getSettlementReference","method":"GET","path":"/projects/{id}/settlement-reference","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"none","status":200},
+  listSignedRecords: {"operationId":"listSignedRecords","method":"GET","path":"/projects/{id}/signed-records","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":["before"],"body":"none","status":200},
   getStatus: {"operationId":"getStatus","method":"POST","path":"/projects/{id}/status","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   submitMaterials: {"operationId":"submitMaterials","method":"POST","path":"/projects/{id}/submit","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   sendTerminationNotice: {"operationId":"sendTerminationNotice","method":"POST","path":"/projects/{id}/termination-notice","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
@@ -88,6 +89,7 @@ export const OPERATIONS = {
   respondProposal: {"operationId":"respondProposal","method":"POST","path":"/proposals/{id}/respond","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   updateProposal: {"operationId":"updateProposal","method":"POST","path":"/proposals/{id}/update","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
   withdrawProposal: {"operationId":"withdrawProposal","method":"POST","path":"/proposals/{id}/withdraw","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":[],"body":"required","status":200},
+  getRecordStatuses: {"operationId":"getRecordStatuses","method":"POST","path":"/record-status","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":[],"body":"required","status":200},
   getSigningMethods: {"operationId":"getSigningMethods","method":"GET","path":"/signing-methods","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":[],"body":"none","status":200},
   listUsableTemplates: {"operationId":"listUsableTemplates","method":"GET","path":"/templates","basePath":"/api/agents/v1","auth":true,"pathParams":[],"queryParams":[],"body":"none","status":200},
   getUsableTemplate: {"operationId":"getUsableTemplate","method":"GET","path":"/templates/{id}","basePath":"/api/agents/v1","auth":true,"pathParams":["id"],"queryParams":["version"],"body":"none","status":200},
@@ -184,6 +186,7 @@ export interface OperationArgs {
   reviewDelivery: { id: string; body: T.ReviewCommand; };
   getRevision: { id: string; };
   getSettlementReference: { id: string; };
+  listSignedRecords: { id: string; before?: string; };
   getStatus: { id: string; body: T.NonceRequest; };
   submitMaterials: { id: string; body: T.SubmitCommand; };
   sendTerminationNotice: { id: string; body: T.TerminationNoticeCommand; };
@@ -195,6 +198,7 @@ export interface OperationArgs {
   respondProposal: { id: string; body: T.ProposalResponseCommand; };
   updateProposal: { id: string; body: T.ProposalUpdateCommand; };
   withdrawProposal: { id: string; body: T.ProposalWithdrawCommand; };
+  getRecordStatuses: { body: T.RecordStatusRequest; };
   getSigningMethods: {  };
   listUsableTemplates: {  };
   getUsableTemplate: { id: string; version: number; };
@@ -291,6 +295,7 @@ export interface OperationResults {
   reviewDelivery: T.ProjectView;
   getRevision: T.Revision;
   getSettlementReference: T.SettlementReference;
+  listSignedRecords: T.SignedRecords;
   getStatus: T.AgentStatusExport;
   submitMaterials: T.ProjectView;
   sendTerminationNotice: T.ProjectView;
@@ -302,6 +307,7 @@ export interface OperationResults {
   respondProposal: T.ProposalView;
   updateProposal: T.ProposalView;
   withdrawProposal: T.ProposalView;
+  getRecordStatuses: T.RecordStatuses;
   getSigningMethods: T.SigningMethods;
   listUsableTemplates: T.TemplateList;
   getUsableTemplate: T.TemplateSnapshot;
@@ -681,6 +687,11 @@ export abstract class GeneratedOperations {
     return this.call("getSettlementReference", args, options);
   }
 
+  /** GET /api/agents/v1/projects/{id}/signed-records (listSignedRecords) */
+  listSignedRecords(args: OperationArgs["listSignedRecords"], options?: RequestOptions): Promise<OperationResults["listSignedRecords"]> {
+    return this.call("listSignedRecords", args, options);
+  }
+
   /** POST /api/agents/v1/projects/{id}/status (getStatus) */
   getStatus(args: OperationArgs["getStatus"], options?: RequestOptions): Promise<OperationResults["getStatus"]> {
     return this.call("getStatus", args, options);
@@ -734,6 +745,11 @@ export abstract class GeneratedOperations {
   /** POST /api/agents/v1/proposals/{id}/withdraw (withdrawProposal) */
   withdrawProposal(args: OperationArgs["withdrawProposal"], options?: RequestOptions): Promise<OperationResults["withdrawProposal"]> {
     return this.call("withdrawProposal", args, options);
+  }
+
+  /** POST /api/agents/v1/record-status (getRecordStatuses) */
+  getRecordStatuses(args: OperationArgs["getRecordStatuses"], options?: RequestOptions): Promise<OperationResults["getRecordStatuses"]> {
+    return this.call("getRecordStatuses", args, options);
   }
 
   /** GET /api/agents/v1/signing-methods (getSigningMethods) */

@@ -3162,6 +3162,15 @@ export type ProjectEvent = {
     packagePath: string;
     terminationBasis?: "MUTUAL" | "UNANSWERED";
   };
+  recordStatus?: {
+    concernOpen: boolean;
+    kind: "RESULT_RECORD" | "SIGNED_COUNT";
+    lookupPath: string;
+    newerSha256?: string;
+    reason?: "LATER_DECISION" | "ISSUER_CORRECTION" | "AGREEMENT_REVISED" | "WITHDRAWN_CONFIRMATION" | "NEW_COUNT_VERSION";
+    sha256: string;
+    status: "CURRENT" | "CORRECTED" | "SUPERSEDED" | "CONFIRMATION_WITHDRAWN";
+  };
   result?: {
     changedBy: "BUYER" | "SUPPLIER";
     outcome: ("ACCEPTED" | "REJECTED" | "TERMINATED" | null);
@@ -3209,7 +3218,7 @@ export type ProjectEvent = {
   };
   state: ProjectState;
   submissionId: (string | null);
-  type: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed" | "record.corrected" | "batch.signed" | "batch.corrected" | "batch.waiting" | "batch.resumed" | "batch.counted" | "batch.confirmed" | "stage.statement_recorded" | "agreement.version_proposed";
+  type: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed" | "record.corrected" | "batch.signed" | "batch.corrected" | "batch.waiting" | "batch.resumed" | "batch.counted" | "batch.confirmed" | "stage.statement_recorded" | "agreement.version_proposed" | "record.status_changed";
 };
 
 export type ProjectExperience = {
@@ -4157,6 +4166,16 @@ export type RecordReferences = {
   rows: Array<RecordReference>;
 };
 
+export type RecordStatusRequest = {
+  sha256: Array<string>;
+};
+
+export type RecordStatuses = {
+  checkedAt: string;
+  records: Array<Record<string, unknown>>;
+  schema: "prooftask.record-statuses/v1";
+};
+
 export type RegistrationProof = ({
   entries: Array<{
     auditPath: Array<string>;
@@ -4398,6 +4417,57 @@ export type SettlementReference = {
 export type Signature = {
   algorithm: "Ed25519";
   value: string;
+};
+
+export type SignedRecordReference = {
+  agreement: {
+    digest: string;
+    projectId?: string;
+    version?: number;
+  };
+  count?: {
+    amount: string;
+    currency: string;
+    end: string;
+    start: string;
+    version: number;
+  };
+  decision: ({
+    at?: string;
+    outcome: "ACCEPTED" | "REJECTED" | "TERMINATED" | "CONFIRMED";
+  } | null);
+  kind: "RESULT_RECORD" | "SIGNED_COUNT";
+  parties: ({
+    buyer: {
+      id: string;
+      name: string;
+    };
+    supplier: {
+      id: string;
+      name: string;
+    };
+  } | null);
+  paymentExecution: "NOT_PERFORMED";
+  purpose?: "TEST" | "DEMO";
+  record: {
+    id?: string;
+    issuedAt: string;
+    issuer?: string;
+    sha256: string;
+  };
+  replaces: Array<string>;
+  schema: "prooftask.record-reference/v1";
+  signed: false;
+};
+
+export type SignedRecords = {
+  earlier: (string | null);
+  projectId: string;
+  records: Array<{
+    reference: SignedRecordReference;
+    status: (Record<string, unknown> | null);
+  }>;
+  schema: "prooftask.signed-records/v1";
 };
 
 export type SignedStatus = {
@@ -6329,7 +6399,7 @@ export type WebhookCreate = ({
   confirmed: true;
   coversFutureProjects?: true;
   delivery?: "PUSH" | "PULL";
-  eventTypes: Array<"agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed" | "record.corrected" | "batch.signed" | "batch.corrected" | "batch.waiting" | "batch.resumed" | "batch.counted" | "batch.confirmed" | "stage.statement_recorded" | "agreement.version_proposed">;
+  eventTypes: Array<"agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed" | "record.corrected" | "batch.signed" | "batch.corrected" | "batch.waiting" | "batch.resumed" | "batch.counted" | "batch.confirmed" | "stage.statement_recorded" | "agreement.version_proposed" | "record.status_changed">;
   expiresAt: string;
   projectIds?: Array<string>;
   requestId: string;
@@ -6383,7 +6453,7 @@ export type WebhookPendingEvents = {
 
 export type WebhookPreview = {
   body: (WebhookPreviewEnvelope | null);
-  eventType: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed" | "record.corrected" | "batch.signed" | "batch.corrected" | "batch.waiting" | "batch.resumed" | "batch.counted" | "batch.confirmed" | "stage.statement_recorded" | "agreement.version_proposed";
+  eventType: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed" | "record.corrected" | "batch.signed" | "batch.corrected" | "batch.waiting" | "batch.resumed" | "batch.counted" | "batch.confirmed" | "stage.statement_recorded" | "agreement.version_proposed" | "record.status_changed";
   projectId: string;
   recordVersion?: {
     asOfSequence: number;
@@ -6467,6 +6537,15 @@ export type WebhookPreviewEnvelope = {
     packagePath: string;
     terminationBasis?: "MUTUAL" | "UNANSWERED";
   };
+  recordStatus?: {
+    concernOpen: boolean;
+    kind: "RESULT_RECORD" | "SIGNED_COUNT";
+    lookupPath: string;
+    newerSha256?: string;
+    reason?: "LATER_DECISION" | "ISSUER_CORRECTION" | "AGREEMENT_REVISED" | "WITHDRAWN_CONFIRMATION" | "NEW_COUNT_VERSION";
+    sha256: string;
+    status: "CURRENT" | "CORRECTED" | "SUPERSEDED" | "CONFIRMATION_WITHDRAWN";
+  };
   result?: {
     changedBy: "BUYER" | "SUPPLIER";
     outcome: ("ACCEPTED" | "REJECTED" | "TERMINATED" | null);
@@ -6515,11 +6594,11 @@ export type WebhookPreviewEnvelope = {
   };
   state: ProjectState;
   submissionId: (string | null);
-  type: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed" | "record.corrected" | "batch.signed" | "batch.corrected" | "batch.waiting" | "batch.resumed" | "batch.counted" | "batch.confirmed" | "stage.statement_recorded" | "agreement.version_proposed";
+  type: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed" | "record.corrected" | "batch.signed" | "batch.corrected" | "batch.waiting" | "batch.resumed" | "batch.counted" | "batch.confirmed" | "stage.statement_recorded" | "agreement.version_proposed" | "record.status_changed";
 };
 
 export type WebhookPreviewRequest = {
-  eventType: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed" | "record.corrected" | "batch.signed" | "batch.corrected" | "batch.waiting" | "batch.resumed" | "batch.counted" | "batch.confirmed" | "stage.statement_recorded" | "agreement.version_proposed";
+  eventType: "agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed" | "record.corrected" | "batch.signed" | "batch.corrected" | "batch.waiting" | "batch.resumed" | "batch.counted" | "batch.confirmed" | "stage.statement_recorded" | "agreement.version_proposed" | "record.status_changed";
   projectId: string;
   target: string;
 };
@@ -6552,7 +6631,7 @@ export type WebhookSubscription = {
   coversFutureProjects?: true;
   createdAt: string;
   delivery?: "PUSH" | "PULL";
-  eventTypes: Array<"agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed" | "record.corrected" | "batch.signed" | "batch.corrected" | "batch.waiting" | "batch.resumed" | "batch.counted" | "batch.confirmed" | "stage.statement_recorded" | "agreement.version_proposed">;
+  eventTypes: Array<"agreement.confirmed" | "delivery.submitted" | "changes.requested" | "acceptance.decided" | "record.changed" | "check.completed" | "check.failed" | "check.pending_human" | "record.evidence_updated" | "record.issued" | "automation.handoff_requested" | "automation.resumed" | "result.state_changed" | "continuity.changed" | "record.corrected" | "batch.signed" | "batch.corrected" | "batch.waiting" | "batch.resumed" | "batch.counted" | "batch.confirmed" | "stage.statement_recorded" | "agreement.version_proposed" | "record.status_changed">;
   expiresAt: string;
   expiresSoon?: true;
   financeReference?: FinanceReference;
